@@ -288,10 +288,10 @@ function resize() {
 }
 addEventListener("resize", layout);
 
-function drawImg(key, x, y, size, rot = 0) {
+function drawImg(key, x, y, size, rot = 0, flip = 1, alpha = 1) {
   const im = IMG[key]; if (!im) return false;
   const a = ASSETS.sprites[key] || ASSETS.tiles[key], fw = im.width / (a.frames || 1), f = Math.floor(time * 8) % (a.frames || 1);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(flip, 1); ctx.globalAlpha = alpha;
   ctx.drawImage(im, f * fw, 0, fw, im.height, -size / 2, -size / 2, size, size); ctx.restore();
   return true;
 }
@@ -317,7 +317,7 @@ function drawGoat(g) {
   const a = ASSETS.sprites[key];
   const jit = key === "goatScared" ? Math.sin(time * 60) * T * .03 : 0;
   if (g.st !== "dead") shadow(x, y, s / 2);
-  if (!drawImg(key, x + jit, y, s)) {
+  if (!drawImg(key, x + jit, y, s, 0, Math.cos(g.face) < 0 ? -1 : 1, g.st === "dead" ? 0.4 : 1)) {
     ctx.save(); ctx.translate(x + jit, y);
     if (g.st === "dead") ctx.translate(0, -Math.min(1, -g.t) * T * .3), g.t -= 1 / 60;
     ctx.fillStyle = a.fill; ctx.strokeStyle = a.trim; ctx.lineWidth = Math.max(1, T / 22);
@@ -346,7 +346,7 @@ function drawGoat(g) {
 function drawHero() {
   const a = ASSETS.sprites.hero, s = a.size * T, x = hero.x * T, y = hero.y * T;
   shadow(x, y, s / 2);
-  if (drawImg("hero", x, y, s)) return;
+  if (drawImg("hero", x, y - s * .12, s, 0, Math.cos(hero.face) < 0 ? -1 : 1)) return;
   ctx.fillStyle = a.fill; ctx.beginPath(); ctx.arc(x, y, s / 2, 0, 7); ctx.fill();
   ctx.fillStyle = a.trim; ctx.beginPath(); ctx.arc(x + Math.cos(hero.face) * s * .25, y + Math.sin(hero.face) * s * .25, s * .13, 0, 7); ctx.fill();
   ctx.strokeStyle = a.trim; ctx.lineWidth = Math.max(1.5, T / 16); ctx.beginPath(); ctx.moveTo(x - s * .55, y + s * .4); ctx.lineTo(x - s * .4, y - s * .6); ctx.arc(x - s * .3, y - s * .6, s * .1, Math.PI, 0); ctx.stroke();

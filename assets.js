@@ -11,19 +11,19 @@ window.ASSETS = {
   artTile: 64,
 
   tiles: {
-    wall:   { src: "", fill: "#5d6170", edge: "#474a56" },
-    floor:  { src: "", fill: "#dcd8cd", edge: "#cfcabd" },
+    wall:   { src: "art/wall.png", fill: "#5d6170", edge: "#474a56" },
+    floor:  { src: "art/floor.png", fill: "#dcd8cd", edge: "#cfcabd" },
     ledge:  { src: "", fill: "#b9b1a0", hatch: "#7e7462" },  // goats that faint here fall
     shrine: { src: "", fill: "#d3e6d2", mark: "#4f8a5b" },   // calms goats
     pen:    { src: "", fill: "#eadcb2", mark: "#9a7b2f" }    // exit, goats are saved here
   },
 
   sprites: {
-    hero:        { src: "", frames: 1, fill: "#2c55c9", trim: "#f2efe6", size: 0.72 },
-    goat:        { src: "", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
-    goatScared:  { src: "", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
-    goatFainted: { src: "", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
-    goatLost:    { src: "", frames: 1, fill: "rgba(255,255,255,0.35)", trim: "#8a8a8a", size: 0.62 },
+    hero:        { src: "art/hero-walk.png", frames: 2, fill: "#2c55c9", trim: "#f2efe6", size: 0.95 },
+    goat:        { src: "art/goat.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
+    goatScared:  { src: "art/goat-scared.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
+    goatFainted: { src: "art/goat-fainted.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
+    goatLost:    { src: "art/goat-fainted.png", frames: 1, fill: "rgba(255,255,255,0.35)", trim: "#8a8a8a", size: 0.62 },
     cyclops:     { src: "", frames: 1, fill: "#9a4330", trim: "#f2efe6", size: 1.0 }
   },
 
