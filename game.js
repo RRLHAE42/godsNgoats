@@ -299,13 +299,26 @@ function drawImg(key, x, y, size, rot = 0, flip = 1, alpha = 1) {
 function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], a = ASSETS.tiles[k], px = x * T, py = y * T;
-    if (IMG[k]) { ctx.drawImage(IMG[k], px, py, T, T); continue; }
+    if (IMG[k] && !(k === "wall" && a.overlap)) { ctx.drawImage(IMG[k], px, py, T, T); continue; }
+    if (k === "wall" && IMG[k]) { ctx.fillStyle = a.ground; ctx.fillRect(px, py, T, T); continue; }  // hedge art is drawn in the second pass
     ctx.fillStyle = a.fill; ctx.fillRect(px, py, T, T);
     if (k === "wall") { ctx.fillStyle = a.edge; ctx.fillRect(px, py + T * .78, T, T * .22); }
     else if (k === "floor") { ctx.strokeStyle = a.edge; ctx.lineWidth = 1; ctx.strokeRect(px + .5, py + .5, T - 1, T - 1); }
     else if (k === "ledge") { ctx.strokeStyle = a.hatch; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = -T; i < T; i += T / 4) { ctx.moveTo(px + i, py + T); ctx.lineTo(px + i + T, py); } ctx.save(); ctx.clip(new Path2D(`M${px} ${py}h${T}v${T}h-${T}z`)); ctx.stroke(); ctx.restore(); }
     else if (k === "shrine") { ctx.fillStyle = a.mark; ctx.fillRect(px + T * .3, py + T * .2, T * .1, T * .6); ctx.fillRect(px + T * .6, py + T * .2, T * .1, T * .6); ctx.fillRect(px + T * .22, py + T * .16, T * .56, T * .1); }
     else if (k === "pen") { ctx.strokeStyle = a.mark; ctx.lineWidth = Math.max(1, T / 16); for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(px + i * T / 4, py + T * .15); ctx.lineTo(px + i * T / 4, py + T * .85); ctx.stroke(); } }
+  }
+  // second pass: hedges drawn larger than their cell, over the ground, so they overlap into one hedgerow.
+  // Alternate mirroring breaks up repeats; rows go top to bottom so lower hedges sit in front.
+  const wa = ASSETS.tiles.wall, wi = IMG.wall;
+  if (wi && wa.overlap) {
+    const hw = T * wa.overlap.w, hh = T * wa.overlap.h;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y * W + x] !== "wall") continue;
+      const cx = x * T + T / 2, cy = y * T + T / 2;
+      ctx.save(); ctx.translate(cx, cy); if ((x + y) % 2) ctx.scale(-1, 1);
+      ctx.drawImage(wi, -hw / 2, -hh / 2, hw, hh); ctx.restore();
+    }
   }
 }
 

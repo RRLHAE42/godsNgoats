@@ -11,7 +11,8 @@ window.ASSETS = {
   artTile: 64,
 
   tiles: {
-    wall:   { src: "art/wall.png", fill: "#5d6170", edge: "#474a56" },
+    wall:   { src: "art/hedge.png", fill: "#5d6170", edge: "#474a56",
+            ground: "#4f7a2b", overlap: { w: 1.36, h: 1.16 } },  // hedge art is drawn bigger than its cell so hedges overlap into a hedgerow,
     floor:  { src: "art/floor.png", fill: "#dcd8cd", edge: "#cfcabd" },
     ledge:  { src: "", fill: "#b9b1a0", hatch: "#7e7462" },  // goats that faint here fall
     shrine: { src: "", fill: "#d3e6d2", mark: "#4f8a5b" },   // calms goats
