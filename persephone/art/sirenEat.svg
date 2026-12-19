@@ -29,6 +29,13 @@
 <path d="M195.75 141.75L204 159L211.5 144.75L195.75 141.75Z" fill="#FFF0C9" stroke-width="6.75" stroke-linecap="round" stroke-linejoin="round" stroke="#20252A"/>
 <path d="M103.5 106.5C86.2502 70.5 108 36.75 146.25 29.25C183 14.25 233.25 30.75 249 62.25C258.5 78.25 260.5 95.5 255 114C237 108.5 222 96 210 76.5C192 94 173.25 95 153.75 79.5C142.75 93 126 102 103.5 106.5Z" fill="#154E55" stroke-width="6.75" stroke-linecap="round" stroke-linejoin="round" stroke="#20252A"/>
 <path d="M117.75 75C122.75 60 133.5 51.25 150 48.75M170.25 43.5C195.25 39.5 215.25 48.25 230.25 69.75" stroke-width="6.75" stroke-linecap="round" stroke-linejoin="round" stroke="#2A6970"/>
+<g id="goat-legs" transform="translate(101.5 152) scale(0.8)" stroke="#20242a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+<path d="M70 20 L32 92 L58 106 L96 36 Z" fill="#5a4a42"/>
+<path d="M28 88 L14 112 Q28 130 52 122 L62 106 Z" fill="#14100e"/>
+<path d="M112 34 L140 108 L168 98 L138 18 Z" fill="#6f6053"/>
+<path d="M138 106 L144 132 Q166 140 182 122 L170 96 Z" fill="#14100e"/>
+<path d="M58 16 Q100 -2 146 16 L142 46 L128 38 L118 62 L106 46 L94 66 L84 46 L70 58 L64 40 Z" fill="#6f6053"/>
+</g>
 </g>
 <defs>
 <clipPath id="clip0_5_403">
