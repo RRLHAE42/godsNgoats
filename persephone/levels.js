@@ -1,21 +1,43 @@
 // ============================================================
-//  PERSEPHONE  —  one row of letters per maze row.
+//  PERSEPHONE  —  three maps: easy, medium and hard.
+//  One row of letters per maze row.
 //    #  hedge wall      .  path          F  fence (shepherd hops it, goats can't)
 //    O  pond (water in summer, ice in winter)
-//    S  shrine (drop goats off, pick them up again)
+//    S  shrine (goats brought here are sent to the pen)
 //    P  pen, 2 x 2 (goats here are saved). Its gate faces down, so only the
 //       row under the pen is open; keep hedges on its other three sides.
-//    M  where the Siren starts (she wanders from there)      @  shepherd start      g  goat
+//    M  where the Siren starts (she wanders from there)
+//    @  shepherd start      g  goat
 //  Every path joins up, so you can walk the whole maze.
-//  Layout, goat count, timings and radius are AI assumption.
+//  Layouts, goat counts, timings and Siren settings are AI assumption.
+//  siren: radius in tiles, speed in tiles a second, range = how many
+//  steps from her start she patrols.
 // ============================================================
 window.LEVELS = [
   {
-    name: "Persephone's garden",
-    need: 6,
-    summer: 35,          // seconds of summer before winter comes
-    winter: 25,          // seconds of winter before the thaw
-    siren: { radius: 3, speed: 0.8, range: 8 },   // she wanders singing, up to 8 steps from where she starts; speed in tiles a second
+    name: "Persephone's garden", difficulty: "Easy",
+    summer: 45, winter: 30,
+    siren: { radius: 2.5, speed: 0.6, range: 5 },
+    map: [
+      "#################",
+      "#@....g.#.......#",
+      "#.####..#.####..#",
+      "#.#g......#..M#.#",
+      "#.#.###.#.#.###.#",
+      "#...#S..........#",
+      "###.#.#.OOO.#.#.#",
+      "#g....#.OOO.F.#.#",
+      "#.###.#.....#.###",
+      "#...g...#.g.##PP#",
+      "#.#.#.#.S.#.##PP#",
+      "#...#.........g.#",
+      "#################"
+    ]
+  },
+  {
+    name: "Persephone's garden", difficulty: "Medium",
+    summer: 35, winter: 25,
+    siren: { radius: 3, speed: 0.8, range: 8 },
     map: [
       "#####################",
       "#@....g#............#",
@@ -30,6 +52,31 @@ window.LEVELS = [
       "#.#.#.###.#g##.#.#PP#",
       "#.g...#.....g..F....#",
       "#####################"
+    ]
+  },
+  {
+    name: "Persephone's garden", difficulty: "Hard",
+    summer: 28, winter: 22,
+    siren: { radius: 3.3, speed: 1.0, range: 8 },
+    map: [
+      "#########################",
+      "#@....#...........#.....#",
+      "#.###.#.###.#####.#.###.#",
+      "#.#g......#.....M.#...#.#",
+      "#.#.####.##.###.###.#.#.#",
+      "#...#........#......#...#",
+      "###.#.##F###.#.####.###.#",
+      "#g..g.#.OOOO.#....#....g#",
+      "#.###.#.OOOO.F.#.##.###.#",
+      "#...#.#.OOOO.#.#....#.#.#",
+      "#.#.#...........#.#.#...#",
+      "#.#.#####.##F##.#.#.##.##",
+      "#...g...#.g.#.S.#..g.####",
+      "#.#####.#.###.#.###.##PP#",
+      "#g......#.....F.....##PP#",
+      "#.##g####.###.###.#.#...#",
+      "#.....................g.#",
+      "#########################"
     ]
   }
 ];

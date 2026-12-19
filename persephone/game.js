@@ -11,8 +11,8 @@ const TUNE = {
 
 const cv = document.getElementById("game"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
-const hud = { saved: $("saved"), total: $("total"), alive: $("alive"), lose: $("lose"), msg: $("msg") };
-const overlay = $("overlay"), ovTitle = $("ovTitle"), ovText = $("ovText"), ovRule = $("ovRule"), ovBtn = $("ovBtn"), ovImg = $("ovImg"), ovIcons = $("ovIcons");
+const hud = { saved: $("saved"), total: $("total"), alive: $("alive"), msg: $("msg") };
+const overlay = $("overlay"), ovTitle = $("ovTitle"), ovText = $("ovText"), ovRule = $("ovRule"), ovImg = $("ovImg"), ovIcons = $("ovIcons");
 
 // ---------- art loading ----------
 const IMG = {};
@@ -26,7 +26,7 @@ const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
 const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(a.frames[f]); };
 
 // ---------- state ----------
-let L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
+let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
 let puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
@@ -54,8 +54,7 @@ function loadLevel(i) {
   document.body.classList.remove("winter");
   if (siren) { mapSirenHome(); pickSirenStep(); }
   mapSiren();
-  hud.lose.textContent = goats.length - L.need;
-  $("levelName").textContent = L.name;
+  $("levelName").textContent = `${L.name} · ${L.difficulty}`;
   resize(); updateHud();
 }
 
@@ -127,7 +126,8 @@ const KEYMAP = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], 
 addEventListener("keydown", e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (KEYMAP[k]) { keys.add(k); e.preventDefault(); }
-  if (state !== "play" && (k === "Enter" || k === " ")) { e.preventDefault(); ovBtn.click(); }
+  if (state !== "play" && (k === "Enter" || k === " ")) { e.preventDefault(); go(level); }
+  if (state !== "play" && "123".includes(k)) go(+k - 1);
   if (k === "r" && state === "play") start();
 });
 addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
@@ -211,25 +211,26 @@ if (screen.orientation && screen.orientation.addEventListener) screen.orientatio
 
 // ---------- start / end ----------
 function start() {
-  loadLevel(0); state = "play"; overlay.hidden = true; tiltBase = null;
-  say("Find the goats and lead every one into the pen.");
+  loadLevel(level); state = "play"; overlay.hidden = true; tiltBase = null; $("ovGoal").hidden = false;
+  say("Find the goats and get every one into the pen.");
 }
-ovBtn.addEventListener("click", () => {
-  askTilt(); lockLandscape(); start();
+function go(i) {
+  level = i; askTilt(); lockLandscape(); start();
   setTimeout(() => {
     $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still."
       : isPhone() ? "Drag anywhere on the maze to steer." : "Arrow keys or WASD to move. R restarts.";
   }, 1200);
-});
+}
+document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => go(+b.dataset.level)));
+function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.classList.toggle("on", +b.dataset.level === level)); }
 function finish(won) {
   state = won ? "won" : "lost";
-  const s = goats.filter(g => g.st === "saved").length;
-  ovImg.src = won ? "art/penS.svg" : (lastCause === "siren" ? "art/sirenEat.svg" : "art/goatFrost.png");
-  ovTitle.textContent = won ? "Level complete" : lastCause === "siren" ? "The Siren sang too sweetly" : "Winter caught the herd";
-  ovText.textContent = won ? `You saved ${s} of ${goats.length} goats from Persephone's garden.`
-    : lastCause === "siren" ? `Too many goats followed her song. You need at least ${L.need} in the pen.` : "Get your goats to the pen or a shrine before the season turns.";
-  ovRule.textContent = won ? "" : "Lead every goat into the pen. Shrines only hold them for you."; ovIcons.hidden = true;
-  ovBtn.textContent = won ? "Play again" : "Try again"; overlay.hidden = false;
+  const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
+  ovImg.src = all || won ? "art/penS.svg" : (lastCause === "siren" ? "art/sirenEat.svg" : "art/goatFrost.png");
+  ovTitle.textContent = all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The Siren ate the herd" : "Winter caught the herd";
+  ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
+  ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
+  $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false;
 }
 let msgTimer = 0;
 function say(t) { hud.msg.textContent = t; msgTimer = 3.5; }
@@ -286,25 +287,14 @@ function step(dt) {
   const last = trail[trail.length - 1];
   if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > .06) { trail.push({ x: hero.x, y: hero.y }); if (trail.length > 600) trail.shift(); }
 
-  // shrines: arrive with goats to drop them, arrive empty-handed to pick them up
+  // shrines: bring goats to one and they're sent straight into the pen
   const ht = idx(hero.x, hero.y);
   if (ht !== heroTile) {
     heroTile = ht;
     if (grid[ht] === "shrine") {
       const near = flock.filter(g => dist(g, hero) < 3);
-      const parked = goats.filter(g => g.st === "shrine" && g.home === ht);
-      if (near.length) {
-        near.forEach((g, i) => {
-          const a = (parked.length + i) * 2.4;
-          g.st = "shrine"; g.home = ht; g.spot = { x: (ht % W) + .5 + Math.cos(a) * .28, y: ((ht / W) | 0) + .5 + Math.sin(a) * .22 };
-          flock.splice(flock.indexOf(g), 1);
-        });
-        say(`Dropped ${near.length} goat${near.length === 1 ? "" : "s"} at the shrine. They're safe here, but they still need to reach the pen.`);
-        pop(hero.x, hero.y, "safe");
-      } else if (parked.length) {
-        parked.forEach(g => { g.st = "follow"; g.grace = TUNE.grace; flock.push(g); });
-        say(`Picked up ${parked.length} goat${parked.length === 1 ? "" : "s"} from the shrine.`);
-      }
+      near.forEach(teleport);
+      if (near.length) say(`The shrine sent ${near.length} goat${near.length === 1 ? "" : "s"} to the pen!`);
     }
   }
 
@@ -372,10 +362,10 @@ function step(dt) {
       const tgt = home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap);
       const dx = tgt.x - g.x, dy = tgt.y - g.y, d = Math.hypot(dx, dy);
       if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * dt * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
+      if (tileAt(g.x, g.y) === "shrine") { teleport(g); continue; }
       if (tileAt(g.x, g.y) === "pen") {
-        g.st = "saved"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "saved!");
-        const n = goats.filter(o => o.st === "saved").length - 1;
-        g.spot = { x: penBox.x + .45 + (n % 3) * .55, y: penBox.y + .7 + ((n / 3) | 0) * .5 }; continue;
+        flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "saved!");
+        g.spot = penSpot(); g.st = "saved"; continue;
       }
       if (dist(g, hero) > TUNE.loseTrail) {
         g.st = "idle"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "baa?");
@@ -386,10 +376,8 @@ function step(dt) {
   }
   updateHud();
   const saved = goats.filter(g => g.st === "saved").length, dead = goats.filter(g => g.st === "dead").length;
-  // the goal is the pen: the level ends when every goat still standing is in it
-  if (goats.length - dead < L.need) finish(false);
-  else if (saved + dead === goats.length) finish(true);
-  else if (saved + dead + goats.filter(g => g.st === "shrine").length === goats.length && !hintedPen) { hintedPen = true; say("Shrines only hold goats. Pick them up and lead them into the pen to finish."); }
+  // the level ends once every goat is in the pen or gone; the score is the count saved
+  if (saved + dead === goats.length) finish(saved > 0);
 }
 
 function moveAxis(o, ax, d, r, blocks, bounce) {
@@ -416,6 +404,17 @@ function trailPoint(back) {
   return trail[0] || hero;
 }
 
+function penSpot() {
+  const n = goats.filter(o => o.st === "saved").length;
+  return { x: penBox.x + .45 + (n % 3) * .55, y: penBox.y + .7 + ((n / 3) | 0) * .5 };
+}
+function teleport(g) {
+  const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
+  for (let k = 0; k < 6; k++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(k * 1.05) * 1.2, vy: Math.sin(k * 1.05) * 1.2 - .8, life: .7 });
+  pop(g.x, g.y, "to the pen!");
+  const sp = penSpot(); g.st = "saved"; g.spot = sp; g.x = sp.x; g.y = sp.y;
+  for (let k = 0; k < 6; k++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(k * 1.05) * 1.2, vy: Math.sin(k * 1.05) * 1.2 - .8, life: .7 });
+}
 function thud() {
   shake = .25; say("Thud! Easy on the hedges.");
   for (const g of flock) if (dist(g, hero) < TUNE.thudRange) g.fear += TUNE.thudFear * (1 - dist(g, hero) / TUNE.thudRange / 1.5);
@@ -616,8 +615,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 layout();
-loadLevel(0);
+loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, step };
+window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, step, go };
 }
