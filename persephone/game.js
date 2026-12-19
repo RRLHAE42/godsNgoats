@@ -5,7 +5,7 @@ const TUNE = {
   thudSpeed: 2.9, thudFear: 48, thudRange: 3.2,
   followGap: 0.72, goatSpeed: 6.5, pickup: 1.0, loseTrail: 3.4,
   calmRate: 14, shrineRate: 90, faintTime: 3.0, seasonFaint: 3.5, startle: 26, startleRange: 1.3,
-  lureSpeed: 2.3, eatRange: 0.55, chompRange: 1.5, grabRange: 0.8, grace: 1.5,
+  lureSpeed: 3.4, eatRange: 0.55, chompRange: 1.5, grabRange: 0.8, grace: 1.5,
   tiltMax: 22, tiltDead: 3
 };
 
@@ -52,7 +52,7 @@ function loadLevel(i) {
   penBox = box("P");
   season = "summer"; seasonT = L.summer; flipFx = 0; heroTile = -1; hintedPen = false;
   document.body.classList.remove("winter");
-  if (siren) pickSirenStep();
+  if (siren) { mapSirenHome(); pickSirenStep(); }
   mapSiren();
   hud.lose.textContent = goats.length - L.need;
   $("levelName").textContent = L.name;
@@ -84,12 +84,25 @@ function mapSiren() {
     }
   }
 }
+let sirenHome = new Set();   // the paths she patrols: up to L.siren.range steps from her start
+function mapSirenHome() {
+  sirenHome = new Set(); if (!siren) return;
+  const s0 = idx(siren.x, siren.y), d = { [s0]: 0 }, q = [s0]; sirenHome.add(s0);
+  while (q.length) {
+    const c = q.shift(), cx = c % W, cy = (c / W) | 0;
+    if (d[c] >= L.siren.range) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = (cy + dy) * W + cx + dx;
+      if (!(n in d) && sirenWalks(tileAt(cx + dx, cy + dy))) { d[n] = d[c] + 1; sirenHome.add(n); q.push(n); }
+    }
+  }
+}
 const sirenWalks = t => t === "floor";   // AI assumption: she keeps to plain paths (no pond, fences, shrines or pen)
 function pickSirenStep() {
   const cx = siren.tx, cy = siren.ty, opts = [];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const nx = cx + dx, ny = cy + dy;
-    if (sirenWalks(tileAt(nx, ny)) && !(nx === siren.px && ny === siren.py)) opts.push([nx, ny]);
+    if (sirenWalks(tileAt(nx, ny)) && sirenHome.has(ny * W + nx) && !(nx === siren.px && ny === siren.py)) opts.push([nx, ny]);
   }
   const pick = opts.length ? opts[(Math.random() * opts.length) | 0] : [siren.px, siren.py];
   siren.px = cx; siren.py = cy; siren.tx = pick[0]; siren.ty = pick[1];
@@ -326,11 +339,11 @@ function step(dt) {
       continue;
     }
     // the song
-    // AI assumption: goats you haven't found yet are hiding and can't hear her
-    if (siren && siren.mode === "sing" && (g.st === "follow" || (g.st === "idle" && g.found)) && g.grace <= 0 && !safeTile(tile)
+    // any goat her circle touches runs to her (only the pen and shrines keep them safe)
+    if (siren && (g.st === "follow" || g.st === "idle") && g.grace <= 0 && !safeTile(tile)
         && dist(g, siren) < L.siren.radius) {
       g.st = "lured"; const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
-      pop(g.x, g.y, "♪"); say("The Siren's song is pulling a goat to her. Touch it to pull it back!");
+      pop(g.x, g.y, "♪"); say("A goat is running to the Siren! Touch it to pull it back.");
     }
     if (g.st !== "lured" && g.st !== "fainted") g.fear = Math.max(0, Math.min(100, g.fear - (tile === "shrine" ? TUNE.shrineRate : TUNE.calmRate) * dt));
 
@@ -353,7 +366,7 @@ function step(dt) {
       if (dist(g, hero) < TUNE.grabRange) { g.st = "follow"; g.grace = TUNE.grace; flock.push(g); pop(g.x, g.y, "got you"); }
       continue;
     }
-    if (g.st === "idle" && dist(g, hero) < TUNE.pickup && hero.lift < .5) { g.st = "follow"; g.found = true; flock.push(g); pop(g.x, g.y, "baa"); }
+    if (g.st === "idle" && dist(g, hero) < TUNE.pickup && hero.lift < .5) { g.st = "follow"; flock.push(g); pop(g.x, g.y, "baa"); }
     if (g.st === "follow") {
       const home = tileAt(hero.x, hero.y) === "pen";
       const tgt = home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap);

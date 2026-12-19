@@ -15,19 +15,19 @@ window.LEVELS = [
     need: 6,
     summer: 35,          // seconds of summer before winter comes
     winter: 25,          // seconds of winter before the thaw
-    siren: { radius: 3, speed: 0.8 },   // she wanders the paths singing; speed in tiles a second
+    siren: { radius: 3, speed: 0.8, range: 8 },   // she wanders singing, up to 8 steps from where she starts; speed in tiles a second
     map: [
       "#####################",
-      "#@.....#.....g......#",
+      "#@....g#............#",
       "#.###.##.###.#####..#",
-      "#.#g......g#.....M#.#",
+      "#.#g.......#.....M#.#",
       "#.#.###.##...###.##.#",
       "#...#S.........#....#",
       "###.#.#.OOOO.#.#.##.#",
-      "#g....#.OOOO.#...#.g#",
+      "#g....#gOOOO.#...#..#",
       "#.###.#.OOOO.F.#.####",
       "#...#....g..S..#.#PP#",
-      "#.#.#.###.#.##.#.#PP#",
+      "#.#.#.###.#g##.#.#PP#",
       "#.g...#.....g..F....#",
       "#####################"
     ]
