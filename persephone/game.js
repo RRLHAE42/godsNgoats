@@ -1,8 +1,9 @@
 {
 // ---------- tuning (tile units, seconds) ----------
 const TUNE = {
-  accel: 26, maxSpeed: 4.4, friction: 7, iceFriction: 0.9, heroR: 0.3, goatR: 0.22,
-  thudSpeed: 2.9, thudFear: 48, thudRange: 3.2,
+  accel: 16, maxSpeed: 3.0, runSpeed: 4.6, friction: 7, iceFriction: 0.9, heroR: 0.26, goatR: 0.22,
+  rushFear: 32, assist: 6,
+  thudSpeed: 3.7, thudFear: 48, thudRange: 3.2,
   followGap: 0.72, goatSpeed: 6.5, pickup: 1.0, loseTrail: 3.4,
   calmRate: 14, shrineRate: 90, faintTime: 3.0, seasonFaint: 3.5, startle: 26, startleRange: 1.3,
   lureSpeed: 3.4, eatRange: 0.55, chompRange: 1.5, grabRange: 0.8, grace: 1.5,
@@ -127,6 +128,24 @@ function pickPerStep() {
   const pick = opts.length ? opts[(Math.random() * opts.length) | 0] : (per.px >= 0 ? [per.px, per.py] : [cx, cy]);
   per.px = cx; per.py = cy; per.tx = pick[0]; per.ty = pick[1];
 }
+// a path tile between lo and hi steps from someone, to put Persephone where you can see her
+function spotNear(o, lo, hi) {
+  const s0 = idx(o.x, o.y), d = { [s0]: 0 }, q = [s0]; let best = null;
+  while (q.length) {
+    const c = q.shift(), cx = c % W, cy = (c / W) | 0;
+    if (d[c] >= lo && sirenWalks(grid[c]) && (!siren || Math.hypot(cx + .5 - siren.x, cy + .5 - siren.y) > L.siren.radius + 1)) { best = { x: cx, y: cy }; if (d[c] >= hi - 1) break; }
+    if (d[c] >= hi) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!(n in d) && sirenWalks(tileAt(cx + dx, cy + dy))) { d[n] = d[c] + 1; q.push(n); } }
+  }
+  return best;
+}
+// leave: Hades a (1 s), Hades b (1 s), then the season turns and the poof (0.9 s). back: poof (0.7 s), then she arrives (1.3 s)
+function stepScene(dt) {
+  const sc = per.scene, t0 = sc.t; sc.t += dt;
+  if (sc.k === "leave" && t0 < 2 && sc.t >= 2) flipSeason();
+  if (sc.k === "leave" && sc.t > 2.9) { per.scene = null; per.gone = true; }
+  else if (sc.k === "back" && sc.t > 2.0) per.scene = null;
+}
 function popBig(x, y, t) { popups.push({ x, y, t, life: 1.8, big: true }); }
 function pickSirenStep() {
   const cx = siren.tx, cy = siren.ty, opts = [];
@@ -205,19 +224,22 @@ cv.addEventListener("pointerdown", e => {
 cv.addEventListener("pointermove", e => {
   if (!stick || e.pointerId !== stick.id) return;
   const p = toLocal(e.clientX, e.clientY); stick.cx = p.x; stick.cy = p.y;
-  const dx = stick.cx - stick.x, dy = stick.cy - stick.y, r = 50, m = Math.hypot(dx, dy);
+  const dx = stick.cx - stick.x, dy = stick.cy - stick.y, r = 70, m = Math.hypot(dx, dy);
   const k = m > r ? r / m : 1;
   input.sx = dx * k / r; input.sy = dy * k / r;
 });
 const endStick = e => { if (stick && e.pointerId === stick.id) { stick = null; input.sx = input.sy = 0; } };
 cv.addEventListener("pointerup", endStick); cv.addEventListener("pointercancel", endStick);
 
+let shiftDown = false;
+addEventListener("keydown", e => { shiftDown = e.shiftKey; }); addEventListener("keyup", e => { shiftDown = e.shiftKey; });
 function moveInput() {
   let x = 0, y = 0;
   for (const k of keys) { x += KEYMAP[k][0]; y += KEYMAP[k][1]; }
-  x += input.tx + input.sx; y += input.ty + input.sy;
-  const m = Math.hypot(x, y);
-  return m > 1 ? [x / m, y / m] : [x, y];
+  const ax = input.tx + input.sx, ay = input.ty + input.sy;
+  x += ax; y += ay;
+  const m = Math.hypot(x, y), run = shiftDown || Math.hypot(ax, ay) > .96;
+  return m > 1 ? [x / m, y / m, run] : [x, y, run];
 }
 
 // ---------- always landscape on phones ----------
@@ -259,7 +281,7 @@ const INTRO = [
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(siren), art: "art/siren-sing.png", title: () => "The Siren", text: () => "She wanders and sings. Any goat in her circle runs to her and gets eaten. Walk into it and your whole herd leaves you for her. Step out, then touch a running goat to pull it back." },
   { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud and ice", text: () => "Mud slows everyone down. In winter it freezes to ice and speeds everyone up, and you can walk across the frozen pond." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer." : "Arrow keys or WASD to move. R restarts." }
+  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -316,9 +338,11 @@ function flipSeason() {
   // Kelly's season scene plays first; the maze waits under it (pause is AI assumption)
   // Persephone: she goes below with Hades for the winter and comes back up for the summer, on the map
   if (per) {
-    if (!thaw) per.scene = { k: "poof", t: 0 };
-    else {
-      Object.assign(per, { x: per.sx + .5, y: per.sy + .5, tx: per.sx, ty: per.sy, px: -1, py: -1, gone: false, scene: { k: "back", t: 0 }, spawnT: L.persephone.every });
+    if (thaw) {
+      // she comes back up near the shepherd, so you see her arrive (AI assumption)
+      const sp = spotNear(hero, 2, 4) || { x: per.sx, y: per.sy };
+      Object.assign(per, { x: sp.x + .5, y: sp.y + .5, tx: sp.x, ty: sp.y, px: -1, py: -1, gone: false, scene: { k: "back", t: 0 }, spawnT: L.persephone.every });
+      perHome = homeAround(per, L.persephone.range);
       popBig(per.x, per.y, "Persephone is back!"); pickPerStep();
     }
   }
@@ -348,23 +372,35 @@ function step(dt) {
   time += dt;
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) hud.msg.textContent = "";
   if ((levelT -= dt) <= 0) { levelT = 0; updateHud(); finish(goats.some(g => g.st === "saved"), true); return; }
-  if ((seasonT -= dt) <= 0) flipSeason();
+  // Persephone's season scenes hold the game still and the camera on her, so you always see them
+  if (per && per.scene) { stepScene(dt); return; }
+  if ((seasonT -= dt) <= 0) {
+    if (per && season === "summer" && !per.gone) { per.scene = { k: "leave", t: 0 }; popBig(per.x, per.y, "Hades comes for Persephone!"); return; }
+    flipSeason();
+  }
   flipFx = Math.max(0, flipFx - dt);
 
   // shepherd
-  const [ix, iy] = moveInput();
+  const [ix, iy, run] = moveInput();
   const onIce = season === "winter" && tileAt(hero.x, hero.y) === "pond";
   hero.vx += ix * TUNE.accel * dt * (onIce ? .45 : 1); hero.vy += iy * TUNE.accel * dt * (onIce ? .45 : 1);
   const fk = onIce ? TUNE.iceFriction : TUNE.friction;
   const fr = Math.max(0, 1 - fk * dt * (ix || iy ? 0.35 : 1));
   hero.vx *= fr; hero.vy *= fr;
   const sp = Math.hypot(hero.vx, hero.vy);
-  const top = TUNE.maxSpeed * groundPace(hero);
+  // AI assumption: walking is the normal pace; Shift, or pushing the drag or tilt all the way, runs
+  const top = (run ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero);
   if (sp > top) { hero.vx *= top / sp; hero.vy *= top / sp; }
   if (Math.abs(hero.vx) > .3) hero.face = Math.sign(hero.vx);
   hero.walk = sp > .5 ? hero.walk + dt : 0;
+  // corner help: when you push along a path, ease toward the middle of it so you don't snag on hedge corners
+  const cx = Math.floor(hero.x) + .5, cy = Math.floor(hero.y) + .5, ea = Math.min(1, TUNE.assist * dt);
+  if (Math.abs(ix) > Math.abs(iy) && !heroBlocks(tileAt(hero.x + Math.sign(ix) * .6, cy))) hero.y += (cy - hero.y) * ea;
+  if (Math.abs(iy) > Math.abs(ix) && !heroBlocks(tileAt(cx, hero.y + Math.sign(iy) * .6))) hero.x += (cx - hero.x) * ea;
   const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
   if (Math.max(hitX, hitY) > TUNE.thudSpeed) thud();
+  // rushing scares the herd: run near your goats and they start to shake, and can faint
+  if (sp > TUNE.maxSpeed * 1.15) for (const g of flock) if (dist(g, hero) < 3.5) g.fear += TUNE.rushFear * dt;
   const onFence = tileAt(hero.x, hero.y) === "fence";
   hero.lift += ((onFence ? 1 : 0) - hero.lift) * Math.min(1, dt * 14);
 
@@ -405,12 +441,7 @@ function step(dt) {
   // Persephone strolls the paths in summer; goats in her circle multiply
   if (per) {
     per.poseT = Math.max(0, per.poseT - dt);
-    if (season === "summer" && !per.gone && !per.scene && seasonT <= 2) { per.scene = { k: "leave", t: 0 }; popBig(per.x, per.y, "Hades comes for Persephone!"); }
-    if (per.scene) {
-      per.scene.t += dt;
-      if (per.scene.k === "poof" && per.scene.t > .9) { per.scene = null; per.gone = true; }
-      else if (per.scene.k === "back" && per.scene.t > 2.0) per.scene = null;
-    } else if (!per.gone) {
+    if (!per.gone) {
       if (per.poseT <= 0) {
         const gx = per.tx + .5, gy = per.ty + .5, dx = gx - per.x, dy = gy - per.y, d = Math.hypot(dx, dy), mv = L.persephone.speed * dt * groundPace(per);
         if (d <= mv) { per.x = gx; per.y = gy; pickPerStep(); } else { per.x += dx / d * mv; per.y += dy / d * mv; }
@@ -497,7 +528,7 @@ function moveAxis(o, ax, d, r, blocks, bounce) {
     if (!blocks(tileAt(tx, ty))) continue;
     const v = bounce ? (ax === "x" ? o.vx : o.vy) : 0;
     if (ax === "x") o.x = d > 0 ? tx - r - 1e-4 : tx + 1 + r + 1e-4; else o.y = d > 0 ? ty - r - 1e-4 : ty + 1 + r + 1e-4;
-    if (bounce) { if (ax === "x") o.vx = -o.vx * .15; else o.vy = -o.vy * .15; }
+    if (bounce) { if (ax === "x") o.vx = 0; else o.vy = 0; }   // slide along the hedge instead of bouncing off it
     return Math.abs(v);
   }
   return 0;
@@ -574,6 +605,7 @@ let VW = 400, VH = 300, cam = { x: 0, y: 0, z: 1 };
 // where the camera wants to be: on the shepherd during play, or on the intro's subject
 function camTarget() {
   if (state === "intro" && INTRO[intro.i]) return INTRO[intro.i].view();
+  if (state === "play" && per && per.scene) { const cl0 = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v)); return { x: cl0(per.x * T, VW, W * T), y: cl0(per.y * T, VH, H * T), z: 1 }; }
   const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v));
   return { x: cl(hero.x * T, VW, W * T), y: cl(hero.y * T, VH, H * T), z: 1 };
 }
@@ -735,13 +767,13 @@ function drawPersephone() {
     ctx.globalAlpha = 1; ctx.textAlign = "start";
   }
   let key = "persephone", h = T * 1.35, flip = false;
-  if (sc && sc.k === "leave") { key = sc.t < 1 ? "hadesA" : "hadesB"; h = T * 1.75; }
-  else if (sc && sc.k === "poof") { key = "hadesPoof"; h = T * 1.7 * (1 + sc.t * .3); }
+  if (sc && sc.k === "leave" && sc.t < 2) { key = sc.t < 1 ? "hadesA" : "hadesB"; h = T * 1.75; }
+  else if (sc && sc.k === "leave") { key = "hadesPoof"; h = T * 1.7 * (1 + (sc.t - 2) * .3); }
   else if (sc && sc.k === "back") { const p = sc.t < .7; key = p ? "hadesPoof" : "comesBack"; h = T * (p ? 1.7 * (1.3 - sc.t * .4) : 1.7); }
   else if (per.poseT > 0) { key = "spawnGoats"; h = T * 1.6; }
   else { const mv = Math.hypot(per.x - (per.lx ?? per.x), per.y - (per.ly ?? per.y)) > .0005; if (mv) { key = "persephoneWalk"; flip = per.x < per.lx - .0005; } }
   per.lx = per.x; per.ly = per.y;
-  const fade = sc && sc.k === "poof" ? Math.max(0, 1 - sc.t / .9) : sc && sc.k === "back" ? Math.min(1, sc.t * 4) : 1;
+  const fade = sc && sc.k === "leave" && sc.t >= 2 ? Math.max(0, 1 - (sc.t - 2) / .9) : sc && sc.k === "back" ? Math.min(1, sc.t * 4) : 1;
   shadow(x, y + T * .38, T * .38);
   drawFeet(sprite(key, time), x, y + T * .45, h, flip, fade);
 }

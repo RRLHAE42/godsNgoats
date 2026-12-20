@@ -25,7 +25,7 @@ were cut out, and each was trimmed and scaled down for the game.
 | Goats multiply in her circle | spawn-goats.png | persephone + spawns goats |
 | Path, summer | path-1.png, path-2.png, path-3.png | drawn by Claude (round 2): Kelly asked for a less textured path; her floor.png is kept but unused |
 | Mud, summer | floor-mud.png | floor-Mud |
-| Path, winter | floor-snow.png | floor-snow |
+| Path, winter | path-snow-1.png, path-snow-2.png, path-snow-3.png | drawn by Claude (round 4): Kelly asked for a flatter winter floor; her floor-snow.png is kept but unused |
 | Mud turned to ice, winter | floor-ice.png | floor-ice ("Mud ice") |
 | Hedge, summer | hedge.png | hedge |
 | Hedge, winter (mixed at random) | hedge-winter-1.png, hedge-winter-2.png | hedge-winter 1, hedge-winter 2 |

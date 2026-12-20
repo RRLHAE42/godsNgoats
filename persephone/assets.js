@@ -13,7 +13,7 @@ window.ASSETS = {
     icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
   },
   winter: {
-    floor: "art/floor-snow.png", mud: "art/floor-ice.png", hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "art/fence-winter.png",
+    floor: ["art/path-snow-1.png", "art/path-snow-2.png", "art/path-snow-3.png"], mud: "art/floor-ice.png", hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "art/fence-winter.png",
     shrine: "art/shrine-winter.png", pen: "art/pen-winter.png", pond: "art/pond-ice-rim.png", pondDecor: "art/pond-ice-lily.png", pondMedium: "art/pond-ice-medium.png", pondLarge: "art/pond-ice-large.png",
     icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
   },
