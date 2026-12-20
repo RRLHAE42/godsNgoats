@@ -20,14 +20,17 @@ function load(src) {
   if (!src || IMG[src]) return;
   const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; IMG[src] = im;
 }
-for (const s of ["summer", "winter"]) for (const k in ASSETS[s]) if (/\.(png|svg)$/.test(ASSETS[s][k])) load(ASSETS[s][k]);
+for (const s of ["summer", "winter"]) for (const k in ASSETS[s]) [].concat(ASSETS[s][k]).forEach(v => { if (/\.(png|svg)$/.test(v)) load(v); });
 for (const k in ASSETS.sprites) ASSETS.sprites[k].frames.forEach(load);
+for (const k in ASSETS.story) ASSETS.story[k].frames.forEach(load);
+// a steady per-tile pick, so a tile keeps the same hedge art every frame
+const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
 const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(a.frames[f]); };
 
 // ---------- state ----------
 let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
-let puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
+let story = null, puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
 const KIND = { "#": "wall", ".": "floor", "F": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "@": "floor", "g": "floor" };
@@ -50,7 +53,7 @@ function loadLevel(i) {
     if (c === "M") siren = { x: x + .5, y: y + .5, mode: "sing", eatT: 0, tx: x, ty: y, px: -1, py: -1 };
   }));
   penBox = box("P");
-  season = "summer"; seasonT = L.summer; flipFx = 0; heroTile = -1; hintedPen = false;
+  season = "summer"; seasonT = L.summer; flipFx = 0; story = null; heroTile = -1; hintedPen = false;
   document.body.classList.remove("winter");
   if (siren) { mapSirenHome(); pickSirenStep(); }
   mapSiren();
@@ -226,7 +229,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/penS.svg" : (lastCause === "siren" ? "art/sirenEat.svg" : "art/goatFrost.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/siren-eat.png" : "art/goat-faint.png");
   ovTitle.textContent = all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The Siren ate the herd" : "Winter caught the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
@@ -240,6 +243,9 @@ function pop(x, y, t) { popups.push({ x, y, t, life: 1.2 }); }
 function flipSeason() {
   const thaw = season === "winter";
   season = thaw ? "summer" : "winter"; seasonT = L[season]; flipFx = 1.4; shake = .3;
+  // Kelly's season scene plays first; the maze waits under it (pause is AI assumption)
+  const sc = ASSETS.story[thaw ? "toSummer" : "toWinter"];
+  story = { sc, t: 0, dur: sc.frames.length * sc.each };
   document.body.classList.toggle("winter", season === "winter");
   let fainted = 0;
   for (const g of goats) {
@@ -470,13 +476,13 @@ function drawFit(im, x, y, w, h) {
 }
 
 function drawTiles() {
-  const A = ASSETS[season], floor = art(A.floor), hedge = art(A.hedge), fence = art(A.fence), shrine = art(A.shrine);
+  const A = ASSETS[season], floor = art(A.floor), fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
     if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = season === "summer" ? "#dacf64" : "#eaf1f6"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
-      drawFit(hedge, px - T * .08, py, T * 1.16, T);
+      drawFit(art(hedges[tileHash(x, y) % hedges.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
     }
   }
   // the pond is squared to the tiles: water in summer, ice in winter, inked on its outer edges
@@ -484,45 +490,42 @@ function drawTiles() {
   if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
-    if (k === "shrine") drawFit(shrine, px - T * .05, py - T * .2, T * 1.1, T * 1.1);
+    if (k === "shrine") drawFit(shrine, px - T * .08, py - T * .28, T * 1.16, T * 1.2);
     if (k === "fence" && fence) {
-      // the art is a fence across a vertical path; turn it for a sideways path
-      const side = tileAt(x - 1, y) !== "wall" && tileAt(x + 1, y) !== "wall";
-      ctx.save(); ctx.translate(px + T / 2, py + T / 2); if (side) ctx.rotate(Math.PI / 2);
-      ctx.drawImage(fence, -T * .55, -T * .55, T * 1.1, T * 1.1); ctx.restore();
+      // Kelly's fence is drawn face-on, so it stays upright on both kinds of path
+      drawFit(fence, px - T * .08, py - T * .1, T * 1.16, T * 1.1);
     }
   }
 }
 
 function drawPondTile(x, y) {
-  const px = x * T, py = y * T, w = season === "winter";
-  ctx.fillStyle = w ? "#cfe9f5" : "#58bfe6"; ctx.fillRect(px, py, T + .5, T + .5);
-  ctx.strokeStyle = w ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.55)"; ctx.lineWidth = Math.max(1.5, T / 16); ctx.lineCap = "round";
-  const r = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 4;   // a little variety per tile
-  ctx.beginPath();
-  if (w) { ctx.moveTo(px + T * .2, py + T * (.3 + r * .1)); ctx.lineTo(px + T * .5, py + T * .5); ctx.lineTo(px + T * .8, py + T * (.35 + r * .08)); ctx.moveTo(px + T * .5, py + T * .5); ctx.lineTo(px + T * .45, py + T * .85); }
-  else { const yy = py + T * (.35 + r * .12); ctx.moveTo(px + T * .2, yy); ctx.quadraticCurveTo(px + T * .35, yy - T * .08, px + T * .5, yy); ctx.quadraticCurveTo(px + T * .65, yy + T * .08, px + T * .8, yy); }
-  ctx.stroke();
-  if (!w && r === 0) { ctx.fillStyle = "#6aa84f"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(1, T / 30); ctx.beginPath(); ctx.arc(px + T * .7, py + T * .7, T * .13, .4, 6); ctx.lineTo(px + T * .7, py + T * .7); ctx.fill(); ctx.stroke(); }
-  // ink the edges that touch land, like the rest of the art
-  ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(2, T / 11); ctx.beginPath();
-  if (tileAt(x, y - 1) !== "pond") { ctx.moveTo(px, py); ctx.lineTo(px + T, py); }
-  if (tileAt(x, y + 1) !== "pond") { ctx.moveTo(px, py + T); ctx.lineTo(px + T, py + T); }
-  if (tileAt(x - 1, y) !== "pond") { ctx.moveTo(px, py); ctx.lineTo(px, py + T); }
-  if (tileAt(x + 1, y) !== "pond") { ctx.moveTo(px + T, py); ctx.lineTo(px + T, py + T); }
-  ctx.stroke(); ctx.lineCap = "butt";
+  const im = art(ASSETS[season].pond), px = x * T, py = y * T;
+  if (!im) { ctx.fillStyle = season === "winter" ? "#cfe9f5" : "#58bfe6"; ctx.fillRect(px, py, T + .5, T + .5); return; }
+  // Kelly's pond art is one tile with a stone rim. Each quarter of a tile takes the rim
+  // from the art where it touches land, and plain water from the middle where it doesn't.
+  const iw = im.width, ih = im.height, h = T / 2;
+  const open = (dx, dy) => tileAt(x + dx, y + dy) === "pond";
+  for (const qy of [0, 1]) for (const qx of [0, 1]) {
+    const dx = qx ? 1 : -1, dy = qy ? 1 : -1;
+    const sx = open(dx, 0) ? iw * .3 : (qx ? iw / 2 : 0);
+    const sy = open(0, dy) ? ih * .3 : (qy ? ih / 2 : 0);
+    ctx.drawImage(im, sx, sy, iw / 2 - (open(dx, 0) ? iw * .1 : 0), ih / 2 - (open(0, dy) ? ih * .1 : 0), px + qx * h, py + qy * h, h + .5, h + .5);
+  }
+  // Kelly's lily pad and flower, on about one pond tile in three
+  const decor = art(ASSETS[season].pondDecor);
+  if (decor && tileHash(x, y) % 3 === 0) drawFit(decor, px + T * .18, py + T * .3, T * .64, T * .4);
 }
 function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y, r, r * .35, 0, 0, 7); ctx.fill(); }
 
 function drawGoat(g) {
-  const x = g.x * T, foot = (g.y + .3) * T, h = T * .78;
+  const x = g.x * T, foot = (g.y + .3) * T, h = T * (g.st === "fainted" ? .6 : .82);
   const key = g.st === "dead" ? null : g.st === "fainted" ? "faint" : (g.st === "lured" || g.fear > 55) ? "scared" : "calm";
   if (g.st === "dead") return;
   shadow(x, foot, T * .3);
-  const im = key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : art(ASSETS[season].goat);
-  // AI assumption: one frame per state for now; a bob stands in for a walk cycle
-  const moving = g.st === "follow" || g.st === "lured";
-  const bob = moving ? Math.abs(Math.sin(time * 12 + g.x)) * T * .05 : 0;
+  const moving = (g.st === "follow" || g.st === "lured" || g.st === "shrine") && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
+  g.lx = g.x; g.ly = g.y;
+  const im = key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : moving ? sprite("goatWalk", time + g.x * .13) : sprite("goatIdle");
+  const bob = 0;
   const jit = key === "scared" ? Math.sin(time * 60) * T * .025 : 0;
   if (!drawFeet(im, x + jit, foot - bob, h, g.face < 0)) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
   if (g.st === "idle") { ctx.fillStyle = "#1d1b18"; ctx.globalAlpha = .5 + .5 * Math.sin(time * 4); ctx.font = `700 ${T * .32}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText("?", x, foot - h - T * .05); ctx.globalAlpha = 1; ctx.textAlign = "start"; }
@@ -538,8 +541,9 @@ function drawGoat(g) {
 function drawHero() {
   const x = hero.x * T, foot = (hero.y + .32) * T - hero.lift * T * .38, h = T * 1.18;
   shadow(x, (hero.y + .32) * T, T * .32 * (1 - hero.lift * .3));
-  const im = hero.walk > 0 ? sprite("shepWalk", hero.walk) : sprite("shepStand");
-  if (!drawFeet(im, x, foot, h, hero.face < 0 && hero.walk > 0)) { ctx.fillStyle = "#2c55c9"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
+  const up = hero.walk > 0 && hero.vy < -.3 && -hero.vy > Math.abs(hero.vx) * .8;   // walking up the screen: show his back
+  const im = hero.walk > 0 ? sprite(up ? "shepBack" : "shepWalk", hero.walk) : sprite("shepStand");
+  if (!drawFeet(im, x, foot, h, !up && hero.face < 0 && hero.walk > 0)) { ctx.fillStyle = "#2c55c9"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
 }
 
 function drawSiren() {
@@ -565,19 +569,36 @@ function drawSiren() {
     ctx.stroke(); ctx.restore();
   }
   const near = goats.some(g => g.st === "lured" && dist(g, siren) < TUNE.chompRange);
-  const pose = siren.eatT > 0 ? "sirenEat" : near ? "sirenChomp" : singing ? "sirenSing" : "sirenIdle";
+  const pulling = goats.some(g => g.st === "lured");
+  const pose = state !== "play" ? "sirenIdle" : siren.eatT > 0 ? "sirenEat" : near ? "sirenChomp" : pulling ? "sirenSing" : singing ? "sirenWander" : "sirenIdle";
   shadow(x, y + T * .38, T * .4);
   const bob = singing ? Math.sin(time * 5) * T * .04 : 0;
   const big = siren.eatT > 0 ? 1 + .18 * Math.sin(Math.min(1, (1.4 - siren.eatT) * 3) * Math.PI) : 1;
-  drawFeet(sprite(pose), x, y + T * .45 + bob, T * 1.55 * big, false);
+  const flipH = pose === "sirenWander" && siren.x < (siren.lx ?? siren.x) - .001;   // her wander art faces right
+  siren.lx = siren.x;
+  drawFeet(sprite(pose, time), x, y + T * .45 + bob, T * 1.55 * big, flipH);
 }
 
 function drawFlip() {
-  if (flipFx <= 0) return;
-  const k = flipFx / 1.4, cx = W * T / 2, cy = H * T / 2, s = Math.min(W, H) * T * .55;
+  if (flipFx <= 0 || story) return;
+  const k = flipFx / 1.4;
   ctx.fillStyle = season === "winter" ? `rgba(225,240,250,${.55 * k})` : `rgba(255,235,150,${.45 * k})`; ctx.fillRect(0, 0, W * T, H * T);
-  const im = sprite("flip");
-  if (im) { ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6); ctx.translate(cx, cy); ctx.rotate((1 - k) * Math.PI * 2); ctx.drawImage(im, -s / 2, -s / 2, s, s); ctx.restore(); }
+}
+
+// the season scene: Kelly's Persephone and Hades frames, one after another, over the maze
+function drawStory() {
+  if (!story) return;
+  const { sc, t } = story, i = Math.min(sc.frames.length - 1, Math.floor(t / sc.each)), im = art(sc.frames[i]);
+  const fade = Math.min(1, t * 4, (story.dur - t) * 4);
+  ctx.save(); ctx.globalAlpha = fade;
+  ctx.fillStyle = season === "winter" ? "rgba(30,40,60,.55)" : "rgba(60,40,10,.45)"; ctx.fillRect(0, 0, W * T, H * T);
+  const bw = W * T * .72, bh = H * T * .78, bx = (W * T - bw) / 2, by = (H * T - bh) / 2;
+  ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(3, T / 9);
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, T * .4); ctx.fill(); ctx.stroke();
+  if (im) { const pop = 1 + .04 * Math.sin(Math.min(1, (t % sc.each) / sc.each * 3) * Math.PI); const cw = bw * .9 * pop, ch = bh * .74 * pop; drawFit(im, bx + (bw - cw) / 2, by + bh * .05, cw, ch); }
+  ctx.fillStyle = "#1d1b18"; ctx.font = `800 ${Math.max(14, T * .6)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  ctx.fillText(sc.caption[i] || "", W * T / 2, by + bh * .92); ctx.textAlign = "start";
+  ctx.restore();
 }
 
 function draw() {
@@ -599,6 +620,7 @@ function draw() {
   }
   ctx.globalAlpha = 1; ctx.textAlign = "start";
   drawFlip();
+  drawStory();
   if (stick) { ctx.restore(); ctx.save(); ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 40, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(stick.cx, stick.cy, 14, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
@@ -607,7 +629,8 @@ function draw() {
 let prev = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-  if (state === "play") step(dt); else time += dt;
+  if (state === "play" && story) { time += dt; if ((story.t += dt) >= story.dur) story = null; }
+  else if (state === "play") step(dt); else time += dt;
   shake = Math.max(0, shake - dt);
   for (const p of popups) p.life -= dt; popups = popups.filter(p => p.life > 0);
   for (const f of puffs) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; } puffs = puffs.filter(f => f.life > 0);
