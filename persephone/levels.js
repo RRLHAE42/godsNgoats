@@ -18,13 +18,15 @@
 //  steps from her start she patrols. persephone: the same, plus every =
 //  seconds between new goats while goats stand in her circle, max = the
 //  most new goats she makes in a level (AI assumption).
+//  time: seconds on the level clock; save as many goats as you can before it
+//  runs out (Kelly's rule; the lengths are AI assumption).
 //  pond: which of Kelly's pond pictures covers the pond ("medium" is
 //  her rectangle, "large" her stepped pond; the map's O tiles follow it).
 // ============================================================
 window.LEVELS = [
   {
     name: "Persephone's garden", difficulty: "Easy",
-    summer: 45, winter: 30,
+    summer: 45, winter: 30, time: 150,
     siren: { radius: 2.5, speed: 0.6, range: 5 }, pond: "medium",
     persephone: { radius: 2, speed: 0.7, range: 5, every: 4, max: 4 },
     map: [
@@ -45,7 +47,7 @@ window.LEVELS = [
   },
   {
     name: "Persephone's garden", difficulty: "Medium",
-    summer: 35, winter: 25,
+    summer: 35, winter: 25, time: 180,
     siren: { radius: 3, speed: 0.8, range: 5 }, pond: "large",
     persephone: { radius: 2, speed: 0.7, range: 6, every: 5, max: 4 },
     map: [
@@ -66,7 +68,7 @@ window.LEVELS = [
   },
   {
     name: "Persephone's garden", difficulty: "Hard",
-    summer: 28, winter: 22,
+    summer: 28, winter: 22, time: 210,
     siren: { radius: 3.3, speed: 1.0, range: 8 }, pond: "large",
     persephone: { radius: 2, speed: 0.75, range: 6, every: 6, max: 4 },
     map: [

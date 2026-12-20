@@ -29,7 +29,7 @@ const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length 
 
 // ---------- state ----------
 let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
-let per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
+let levelT = 0, per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
 const KIND = { "#": "wall", ".": "floor", "m": "mud", "F": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
@@ -53,7 +53,7 @@ function loadLevel(i) {
     if (c === "E") per = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, gone: false, scene: null, poseT: 0, born: 0, spawnT: 0 };
   }));
   penBox = box("P"); pondBox = box("O");
-  season = "summer"; seasonT = L.summer; flipFx = 0; heroTile = -1; hintedPen = false;
+  season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; hintedPen = false;
   document.body.classList.remove("winter");
   if (siren) { mapSirenHome(); pickSirenStep(); }
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
@@ -66,6 +66,7 @@ const tileAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? "wall" : grid[(y
 const idx = (x, y) => (y | 0) * W + (x | 0);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const safeTile = t => t === "pen" || t === "shrine";
+const heroInSong = () => siren && dist(hero, siren) < L.siren.radius;   // while you stand in her circle you can't win goats back
 // Kelly's rule: mud slows everything down; in winter the mud turns to ice and speeds everything up.
 // The amounts (half speed, one and a half) are AI assumption.
 const groundPace = o => tileAt(o.x, o.y) !== "mud" ? 1 : season === "summer" ? .5 : 1.5;
@@ -253,10 +254,10 @@ function start(withIntro) {
 let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
-  { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in it.` },
-  { view: () => focus(per), art: "art/persephone.png", title: () => "Persephone", text: () => "She brings the summer. Goats in her flower circle multiply. When Hades takes her below, winter comes, and every goat outside the pen faints." },
-  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Your score is how many you save." },
-  { view: () => focus(siren), art: "art/siren-sing.png", title: () => "The Siren", text: () => "She wanders and sings. Any goat in her circle runs to her and gets eaten. Touch a running goat to pull it back." },
+  { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in it. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
+  { view: () => focus(per), art: "art/persephone.png", title: () => "Persephone", text: () => "She brings the summer. Bring your herd into her flower circle and she adds goats to it. When Hades takes her below, winter comes, and every goat outside the pen faints." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(siren), art: "art/siren-sing.png", title: () => "The Siren", text: () => "She wanders and sings. Any goat in her circle runs to her and gets eaten. Walk into it and your whole herd leaves you for her. Step out, then touch a running goat to pull it back." },
   { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud and ice", text: () => "Mud slows everyone down. In winter it freezes to ice and speeds everyone up, and you can walk across the frozen pond." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer." : "Arrow keys or WASD to move. R restarts." }
 ];
@@ -295,11 +296,11 @@ function go(i) {
 }
 document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => go(+b.dataset.level)));
 function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.classList.toggle("on", +b.dataset.level === level)); }
-function finish(won) {
+function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
   ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/siren-eat.png" : "art/goat-faint.png");
-  ovTitle.textContent = all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The Siren ate the herd" : "Winter caught the herd";
+  ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The Siren ate the herd" : "Winter caught the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
   $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false;
@@ -346,6 +347,7 @@ function pushOffPond() {
 function step(dt) {
   time += dt;
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) hud.msg.textContent = "";
+  if ((levelT -= dt) <= 0) { levelT = 0; updateHud(); finish(goats.some(g => g.st === "saved"), true); return; }
   if ((seasonT -= dt) <= 0) flipSeason();
   flipFx = Math.max(0, flipFx - dt);
 
@@ -390,10 +392,11 @@ function step(dt) {
       else { siren.x += dx / d * mv; siren.y += dy / d * mv; }
     }
     // walk into her circle with goats and they all leave you for her
-    if (flock.length && dist(hero, siren) < L.siren.radius && !safeTile(tileAt(hero.x, hero.y))) {
-      const n = flock.filter(g => g.grace <= 0).length;
-      if (n) { for (const g of [...flock]) if (g.grace <= 0) { g.st = "lured"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "♪"); }
-        say(`You walked into the Siren's song and ${n} goat${n === 1 ? "" : "s"} left you for her! Touch them to pull them back.`); }
+    // Kelly's rule: walk into her circle and every goat with you breaks away, runs to her and is eaten
+    if (flock.length && heroInSong() && !safeTile(tileAt(hero.x, hero.y))) {
+      const n = flock.length;
+      if (n) { for (const g of [...flock]) { g.st = "lured"; g.grace = 0; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "♪"); }
+        say(`You walked into the Siren's song and ${n} goat${n === 1 ? "" : "s"} left you for her! Get out of her circle, then touch them to pull them back.`); }
     }
     const hd = dist(siren, hero);
     if (hd < .8) { hero.vx += (hero.x - siren.x) / hd * 6; hero.vy += (hero.y - siren.y) / hd * 6; }
@@ -412,14 +415,14 @@ function step(dt) {
         const gx = per.tx + .5, gy = per.ty + .5, dx = gx - per.x, dy = gy - per.y, d = Math.hypot(dx, dy), mv = L.persephone.speed * dt * groundPace(per);
         if (d <= mv) { per.x = gx; per.y = gy; pickPerStep(); } else { per.x += dx / d * mv; per.y += dy / d * mv; }
       }
-      const P = L.persephone, near = goats.filter(g => (g.st === "idle" || g.st === "follow") && dist(g, per) < P.radius && canHear(per, g));
+      const P = L.persephone, near = flock.filter(g => dist(g, per) < P.radius && canHear(per, g));   // Kelly's rule: only goats you bring her
       if (near.length && per.born < P.max && (per.spawnT -= dt) <= 0) {
         per.spawnT = P.every; per.born++; per.poseT = 1.2;
         const m = near[(Math.random() * near.length) | 0], a = Math.random() * 6.28;
-        const kid = { x: m.x, y: m.y, fear: 0, st: "idle", t: 0, face: -m.face || 1, grace: 1.2, stuck: 0 };
-        goatMove(kid, Math.cos(a) * .3, Math.sin(a) * .3); goats.push(kid);
+        const kid = { x: m.x, y: m.y, fear: 0, st: "follow", t: 0, face: -m.face || 1, grace: 1.2, stuck: 0 };
+        goatMove(kid, Math.cos(a) * .3, Math.sin(a) * .3); goats.push(kid); flock.push(kid);
         for (let k = 0; k < 6; k++) puffs.push({ x: kid.x, y: kid.y, vx: Math.cos(k * 1.05) * 1.2, vy: Math.sin(k * 1.05) * 1.2 - .8, life: .7 });
-        pop(kid.x, kid.y, "+1 goat!"); say("Persephone's circle made a new goat!"); updateHud();
+        pop(kid.x, kid.y, "+1 goat!"); say("Persephone blessed your herd with a new goat!"); updateHud();
       }
     }
   }
@@ -460,7 +463,7 @@ function step(dt) {
         for (let i = 0; i < 8; i++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(i * .785) * 1.6, vy: Math.sin(i * .785) * 1.6 - .6, life: .8 });
         continue;
       }
-      if (dist(g, hero) < TUNE.grabRange) { g.st = "follow"; g.grace = TUNE.grace; flock.push(g); pop(g.x, g.y, "got you"); }
+      if (dist(g, hero) < TUNE.grabRange && !heroInSong()) { g.st = "follow"; g.grace = TUNE.grace; flock.push(g); pop(g.x, g.y, "got you"); }
       continue;
     }
     if (g.st === "idle" && dist(g, hero) < TUNE.pickup && hero.lift < .5) { g.st = "follow"; flock.push(g); pop(g.x, g.y, "baa"); }
@@ -547,6 +550,8 @@ function updateHud() {
   const s = Math.max(0, Math.ceil(seasonT));
   $("seasonName").textContent = season === "summer" ? "Summer" : "Winter";
   $("seasonTime").textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, "0")}`;
+  const lt = Math.max(0, Math.ceil(levelT)); $("levelTime").textContent = `${(lt / 60) | 0}:${String(lt % 60).padStart(2, "0")}`;
+  $("levelTime").parentNode.classList.toggle("low", lt <= 15);
   const ic = ASSETS[season].icon; if (!$("seasonIcon").src.endsWith(ic)) $("seasonIcon").src = ic;
 }
 
@@ -792,5 +797,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, step, go };
+window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, step, go };
 }
