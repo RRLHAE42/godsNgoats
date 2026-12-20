@@ -1,4 +1,4 @@
-# Persephone level art (skinned build, Dec 20 2026)
+# Persephone level art (skinned build, Dec 20 2026; round 2 the same day)
 
 All art is Kelly's, from the Figma file "Gods and Goats – Persephone",
 page "persephone". Files were exported from Figma, the white backgrounds
@@ -19,26 +19,30 @@ were cut out, and each was trimmed and scaled down for the game.
 | Siren goat in reach | siren-chomp.png | siren-chomp |
 | Siren eating | siren-eat.png | siren-eat |
 | Intro card | persephone.png | persephone |
-| Season scene, to winter | hades-a.png, hades-b.png, hades-poof.png | persephone + Hades a, persephone + Hades b, persephone + Hades poof |
-| Season scene, to summer | comes-back.png, persephone-walk-a.png, persephone-walk-b.png, spawn-goats.png | persephone + comes back, persephone walk a, persephone walk b, persephone + spawns goats |
-| Path, summer | floor.png | floor |
+| Persephone on the map | persephone.png, persephone-walk-a.png, persephone-walk-b.png | persephone, persephone walk a, persephone walk b |
+| Hades takes her (on the map, end of summer) | hades-a.png, hades-b.png, then hades-poof.png | persephone + Hades a, persephone + Hades b, persephone + Hades poof |
+| She comes back (on the map, start of summer) | hades-poof.png, then comes-back.png | persephone + Hades poof, persephone + comes back |
+| Goats multiply in her circle | spawn-goats.png | persephone + spawns goats |
+| Path, summer | path-1.png, path-2.png, path-3.png | drawn by Claude (round 2): Kelly asked for a less textured path; her floor.png is kept but unused |
+| Mud, summer | floor-mud.png | floor-Mud |
 | Path, winter | floor-snow.png | floor-snow |
+| Mud turned to ice, winter | floor-ice.png | floor-ice ("Mud ice") |
 | Hedge, summer | hedge.png | hedge |
 | Hedge, winter (mixed at random) | hedge-winter-1.png, hedge-winter-2.png | hedge-winter 1, hedge-winter 2 |
 | Fence, summer / winter | fence.png, fence-winter.png | fence-summer (first), fence-winter (first) |
-| Pond, summer / winter | pond-rim.png + pond-lily.png, pond-ice-rim.png + pond-ice-lily.png | pond-summer, pond-ice (cut so a pond of any size keeps one stone rim) |
+| Pond, Easy map | pond-medium.png, pond-ice-medium.png | "pond medium", "pond ice medium" (round 2) |
+| Pond, Medium and Hard maps | pond-large.png, pond-ice-large.png | "pond large", "pond ice large" (round 2) |
+| Pond of any other shape | pond-rim.png + pond-lily.png, pond-ice-rim.png + pond-ice-lily.png | "pond small", "pond ice small", cut so a pond of any size keeps one stone rim |
 | Shrine, summer / winter | shrine.png, shrine-winter.png | shrine-summer, shrine-winter |
 | Pen, summer / winter | pen.png, pen-winter.png | pen-summer, pen-winter (gate on the right, so the maps open the pen on its right) |
 
 ## Exported but not used yet
 
-- floor-mud.png (floor-Mud) and floor-ice.png (floor-ice, labeled "Mud ice"): the maze has no mud tile yet.
 - hedge-magic.png (magic hedge): no magic hedge in the game yet.
 - fence-corner.png, fence-winter-corner.png (the second fence-summer and fence-winter frames): corner fences; every fence in the maps sits in a straight path.
 
 ## Loose images on the page, not exported
 
 - Persephone and Hades together (Designer (44) 1).
-- Two big summer ponds and two big ice ponds (Designer (42), (43), (46), (47)).
 
 sun.svg and snow.svg (the season icons) are the old code-drawn ones.

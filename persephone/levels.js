@@ -7,76 +7,86 @@
 //    P  pen, 2 x 2 (goats here are saved). Kelly's pen art has its gate on
 //       the right, so only the column to the right of the pen is open; keep
 //       hedges on its other three sides.
+//    m  mud in summer, ice in winter (mud slows everyone, ice speeds them up)
 //    M  where the Siren starts (she wanders from there)
+//    E  where Persephone starts (she strolls the paths near there in summer;
+//       goats in her circle multiply)
 //    @  shepherd start      g  goat
 //  Every path joins up, so you can walk the whole maze.
 //  Layouts, goat counts, timings and Siren settings are AI assumption.
 //  siren: radius in tiles, speed in tiles a second, range = how many
-//  steps from her start she patrols.
+//  steps from her start she patrols. persephone: the same, plus every =
+//  seconds between new goats while goats stand in her circle, max = the
+//  most new goats she makes in a level (AI assumption).
+//  pond: which of Kelly's pond pictures covers the pond ("medium" is
+//  her rectangle, "large" her stepped pond; the map's O tiles follow it).
 // ============================================================
 window.LEVELS = [
   {
     name: "Persephone's garden", difficulty: "Easy",
     summer: 45, winter: 30,
-    siren: { radius: 2.5, speed: 0.6, range: 5 },
+    siren: { radius: 2.5, speed: 0.6, range: 5 }, pond: "medium",
+    persephone: { radius: 2, speed: 0.7, range: 5, every: 4, max: 4 },
     map: [
       "#################",
       "#@....g.#.......#",
       "#.####..#.####..#",
       "#.#g......#..M#.#",
       "#.#.###.#.#.###.#",
-      "#...#S..........#",
-      "###.#.#.OOO.#.#.#",
-      "#g....#.OOO.F.#.#",
+      "#...#S...mmm....#",
+      "###.#.#.OOOO#.#.#",
+      "#g....#.OOOOF.#.#",
       "#.###.#.....###.#",
       "#...g...#.g.#PP.#",
       "#.#.#.#.S.#.#PP.#",
-      "#...#.....g..##.#",
+      "#.E.#.mm..g..##.#",
       "#################"
     ]
   },
   {
     name: "Persephone's garden", difficulty: "Medium",
     summer: 35, winter: 25,
-    siren: { radius: 3, speed: 0.8, range: 5 },
+    siren: { radius: 3, speed: 0.8, range: 5 }, pond: "large",
+    persephone: { radius: 2, speed: 0.7, range: 6, every: 5, max: 4 },
     map: [
       "#####################",
-      "#@....g#............#",
+      "#@....g#.mmm........#",
       "#.###.##.###.#####..#",
       "#.#g.......#.....M#.#",
       "#.#.###.##...###.##.#",
-      "#...#S.........#....#",
+      "#...#S.mmm.....#....#",
       "###.#.#.OOOO.#.#.##.#",
-      "#g....#gOOOO.#...#..#",
+      "#g...g#OOOOOO#...#..#",
       "#.###.#.OOOO.F.#.##.#",
       "#...#....g..S..##PP.#",
       "#.#.#.###.#g##.##PP.#",
-      "#.g...#.....g..F.##.#",
+      "#.g...#.E...g..F.##.#",
       "#####################"
     ]
   },
   {
     name: "Persephone's garden", difficulty: "Hard",
     summer: 28, winter: 22,
-    siren: { radius: 3.3, speed: 1.0, range: 8 },
+    siren: { radius: 3.3, speed: 1.0, range: 8 }, pond: "large",
+    persephone: { radius: 2, speed: 0.75, range: 6, every: 6, max: 4 },
     map: [
       "#########################",
       "#@....#...........#.....#",
       "#.###.#.###.#####.#.###.#",
       "#.#g......#.....M.#...#.#",
       "#.#.####.##.###.###.#.#.#",
-      "#...#........#......#...#",
+      "#...#.mmm....#......#...#",
       "###.#.##F###.#.####.###.#",
-      "#g..g.#.OOOO.#....#....g#",
-      "#.###.#.OOOO.F.#.##.###.#",
+      "#g..g.##OOOO.#....#....g#",
+      "#.###.#OOOOOOF.#.##.###.#",
       "#...#.#.OOOO.#.#....#.#.#",
-      "#.#.#...........#.#.#...#",
+      "#.#.#mmm........#.#.#...#",
       "#.#.#####.##F##.#.#.##.##",
       "#...g...#.g.#.S.#..g.####",
       "#.#####.#.###.#.###.#PP.#",
       "#g......#.....F.....#PP.#",
       "#.##g####.###.###.#.###.#",
-      "#.....................g.#",
+      "#.......E....mmm......g.#",
       "#########################"
     ]
   }

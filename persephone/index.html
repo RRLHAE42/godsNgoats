@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gods and Goats: Persephone level, skinned</title>
-<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. You steer the shepherd with arrow keys or by dragging, gather goats and get them into a pen, directly or through shrines that send them there, on easy, medium or hard maps, while the seasons flip between summer and winter and a wandering, singing Siren pulls goats in and eats them. Bright hand-picked cartoon art, with a short Persephone and Hades scene at each change of season. Similar to a top-down maze or herding arcade game.">
+<title>Gods and Goats: Persephone level, round 2</title>
+<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. You steer the shepherd with arrow keys or by dragging, gather goats and get them into a pen, directly or through shrines that send them there, on easy, medium or hard maps, while the seasons flip between summer and winter and a wandering, singing Siren pulls goats in and eats them. Bright cartoon art in a zoomed, scrolling view with a mini-map; Persephone strolls the maze and multiplies goats, and Hades takes her below each winter right on the map. Similar to a top-down maze or herding arcade game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -93,7 +93,7 @@ body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:1
     </div>
   </div>
   <p id="msg" aria-live="polite"></p>
-  <p class="note" id="controlsNote">Test build of the Persephone level. Art is from the Persephone Figma file; motion is still single frames.</p>
+  <p class="note" id="controlsNote">Round 2 test build of the Persephone level, with art from the Persephone Figma file.</p>
   <details>
     <summary>How this test level plays (AI assumptions marked)</summary>
     <ul>
@@ -102,7 +102,10 @@ body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:1
       <li>Shrines are shortcuts: step onto one with goats behind you and they're sent straight into the pen.</li>
       <li>You can hop fences. Goats can't, so they drop out of line if you go over one.</li>
       <li>Every season change, goats outside the pen faint for a few seconds.</li>
-      <li>AI assumption: in winter the pond is ice you can cross. When it thaws, any goat on it is lost.</li>
+      <li>In winter the pond freezes and you can walk across it. AI assumption: when it thaws, any goat on it is lost.</li>
+      <li>Mud slows everyone down. In winter the mud turns to ice and speeds everyone up. AI assumption: half speed in mud, one and a half on ice.</li>
+      <li>Persephone strolls the paths in summer. Goats in her flower circle multiply. When winter comes, Hades takes her below in a puff of smoke, and she comes back in another puff when summer returns. AI assumption: one new goat every few seconds, up to 4 a level.</li>
+      <li>The view follows the shepherd; the little map in the corner shows the whole maze. Each level opens with a short tour of the map and the rules (tap to go on, Esc skips). AI assumption: about 13 by 8 tiles in view.</li>
       <li>The Siren wanders the paths singing. Whenever her circle touches a goat, it runs to her and she eats it. Walk into her circle with goats behind you and they all leave you for her. Touch a running goat to get it back.</li>
       <li>AI assumption: she moves slower than you and patrols the paths near where she starts, goats in the pen are safe from her, and the shepherd isn't affected.</li>
       <li>AI assumption, three maps: Easy is smaller, with 6 goats, two shrines, longer seasons (45 and 30 seconds) and a slower Siren with a smaller circle and patrol. Medium has 8 goats, two shrines, 35 and 25 second seasons. Hard is bigger, with 10 goats, one shrine, more fences, shorter seasons (28 and 22 seconds) and a faster Siren with a wider circle.</li>

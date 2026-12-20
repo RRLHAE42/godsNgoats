@@ -22,7 +22,6 @@ function load(src) {
 }
 for (const s of ["summer", "winter"]) for (const k in ASSETS[s]) [].concat(ASSETS[s][k]).forEach(v => { if (/\.(png|svg)$/.test(v)) load(v); });
 for (const k in ASSETS.sprites) ASSETS.sprites[k].frames.forEach(load);
-for (const k in ASSETS.story) ASSETS.story[k].frames.forEach(load);
 // a steady per-tile pick, so a tile keeps the same hedge art every frame
 const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
@@ -30,11 +29,11 @@ const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length 
 
 // ---------- state ----------
 let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
-let story = null, puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
+let per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "#": "wall", ".": "floor", "F": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "@": "floor", "g": "floor" };
-let penBox = null;
+const KIND = { "#": "wall", ".": "floor", "m": "mud", "F": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
+let penBox = null, pondBox = null;
 
 function box(ch) {
   let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
@@ -45,17 +44,19 @@ function box(ch) {
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
-  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; siren = null;
+  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; siren = null; per = null;
   L.map.forEach((row, y) => [...row].forEach((c, x) => {
     grid[y * W + x] = KIND[c] || "floor";
     if (c === "@") hero = { x: x + .5, y: y + .5, vx: 0, vy: 0, face: 1, walk: 0, lift: 0 };
     if (c === "g") goats.push({ x: x + .5, y: y + .5, fear: 0, st: "idle", t: 0, face: Math.random() < .5 ? -1 : 1, grace: 0, stuck: 0 });
     if (c === "M") siren = { x: x + .5, y: y + .5, mode: "sing", eatT: 0, tx: x, ty: y, px: -1, py: -1 };
+    if (c === "E") per = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, gone: false, scene: null, poseT: 0, born: 0, spawnT: 0 };
   }));
-  penBox = box("P");
-  season = "summer"; seasonT = L.summer; flipFx = 0; story = null; heroTile = -1; hintedPen = false;
+  penBox = box("P"); pondBox = box("O");
+  season = "summer"; seasonT = L.summer; flipFx = 0; heroTile = -1; hintedPen = false;
   document.body.classList.remove("winter");
   if (siren) { mapSirenHome(); pickSirenStep(); }
+  if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
   mapSiren();
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
   resize(); updateHud();
@@ -65,6 +66,9 @@ const tileAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? "wall" : grid[(y
 const idx = (x, y) => (y | 0) * W + (x | 0);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const safeTile = t => t === "pen" || t === "shrine";
+// Kelly's rule: mud slows everything down; in winter the mud turns to ice and speeds everything up.
+// The amounts (half speed, one and a half) are AI assumption.
+const groundPace = o => tileAt(o.x, o.y) !== "mud" ? 1 : season === "summer" ? .5 : 1.5;
 // the Siren's song stops at hedges
 function canHear(a, b) {
   const n = Math.ceil(dist(a, b) / .2);
@@ -99,7 +103,30 @@ function mapSirenHome() {
     }
   }
 }
-const sirenWalks = t => t === "floor";   // AI assumption: she keeps to plain paths (no pond, fences, shrines or pen)
+const sirenWalks = t => t === "floor" || t === "mud";   // AI assumption: she keeps to paths (no pond, fences, shrines or pen)
+// the paths Persephone strolls: up to `range` steps from where she starts (same idea as the Siren's patrol)
+function homeAround(w, range) {
+  const home = new Set(), s0 = idx(w.x, w.y), d = { [s0]: 0 }, q = [s0]; home.add(s0);
+  while (q.length) {
+    const c = q.shift(), cx = c % W, cy = (c / W) | 0;
+    if (d[c] >= range) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = (cy + dy) * W + cx + dx;
+      if (!(n in d) && sirenWalks(tileAt(cx + dx, cy + dy))) { d[n] = d[c] + 1; home.add(n); q.push(n); }
+    }
+  }
+  return home;
+}
+function pickPerStep() {
+  const cx = per.tx, cy = per.ty, opts = [];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = cx + dx, ny = cy + dy;
+    if (sirenWalks(tileAt(nx, ny)) && perHome.has(ny * W + nx) && !(nx === per.px && ny === per.py)) opts.push([nx, ny]);
+  }
+  const pick = opts.length ? opts[(Math.random() * opts.length) | 0] : (per.px >= 0 ? [per.px, per.py] : [cx, cy]);
+  per.px = cx; per.py = cy; per.tx = pick[0]; per.ty = pick[1];
+}
+function popBig(x, y, t) { popups.push({ x, y, t, life: 1.8, big: true }); }
 function pickSirenStep() {
   const cx = siren.tx, cy = siren.ty, opts = [];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -129,6 +156,7 @@ const KEYMAP = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], 
 addEventListener("keydown", e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (KEYMAP[k]) { keys.add(k); e.preventDefault(); }
+  if (state === "intro") { if (k === "Enter" || k === " ") { e.preventDefault(); nextIntro(); } if (k === "Escape") skipIntro(); return; }
   if (state !== "play" && (k === "Enter" || k === " ")) { e.preventDefault(); go(level); }
   if (state !== "play" && "123".includes(k)) go(+k - 1);
   if (k === "r" && state === "play") start();
@@ -161,11 +189,12 @@ async function askTilt() {
 function toLocal(x, y) {
   const r = cv.getBoundingClientRect(), sx = x - (r.left + r.width / 2), sy = y - (r.top + r.height / 2);
   const [lx, ly] = rot ? [sy, -sx] : [sx, sy];
-  return { x: lx + W * T / 2, y: ly + H * T / 2 };
+  return { x: lx + VW / 2, y: ly + VH / 2 };
 }
 
 // ---------- input: drag stick ----------
 let stick = null;
+cv.addEventListener("pointerdown", e => { if (state === "intro") { nextIntro(); return; } });
 cv.addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" || state !== "play") return;
   const p = toLocal(e.clientX, e.clientY);
@@ -213,12 +242,52 @@ addEventListener("orientationchange", () => setTimeout(layout, 150));
 if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", layout);
 
 // ---------- start / end ----------
-function start() {
-  loadLevel(level); state = "play"; overlay.hidden = true; tiltBase = null; $("ovGoal").hidden = false;
-  say("Find the goats and get every one into the pen.");
+function start(withIntro) {
+  loadLevel(level); overlay.hidden = true; tiltBase = null; $("ovGoal").hidden = false;
+  if (withIntro) { state = "intro"; intro = { i: 0, t: 0 }; const o = overview(); cam.x = o.x; cam.y = o.y; cam.z = o.z; return; }
+  state = "play"; say("Find the goats and get every one into the pen.");
+}
+// ---------- level opening: show the map, the god and the rules, then drop in ----------
+// Kelly's ask: "introduce you to the map... the god and the concept... then drop you into the map."
+// Wording, order and timing are AI assumption. Tap, click, Space or Enter moves on; Esc skips.
+let intro = { i: 0, t: 0 };
+const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
+const INTRO = [
+  { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in it.` },
+  { view: () => focus(per), art: "art/persephone.png", title: () => "Persephone", text: () => "She brings the summer. Goats in her flower circle multiply. When Hades takes her below, winter comes, and every goat outside the pen faints." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Your score is how many you save." },
+  { view: () => focus(siren), art: "art/siren-sing.png", title: () => "The Siren", text: () => "She wanders and sings. Any goat in her circle runs to her and gets eaten. Touch a running goat to pull it back." },
+  { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud and ice", text: () => "Mud slows everyone down. In winter it freezes to ice and speeds everyone up, and you can walk across the frozen pond." },
+  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer." : "Arrow keys or WASD to move. R restarts." }
+];
+const INTRO_SECS = 4.5;
+function nextIntro() {
+  if (state !== "intro") return;
+  intro.i++; intro.t = 0;
+  if (intro.i >= INTRO.length) { state = "play"; say("Find the goats and get every one into the pen."); }
+}
+function skipIntro() { if (state === "intro") { intro.i = INTRO.length - 1; nextIntro(); } }
+function drawIntro() {
+  if (state !== "intro" || !INTRO[intro.i]) return;
+  const s = INTRO[intro.i], im = s.art && art(s.art), pad = 14, bw = Math.min(VW - 24, 620);
+  const fs = Math.max(13, Math.min(17, VW / 48)), lh = fs * 1.35;
+  ctx.save(); ctx.font = `500 ${fs}px Inter, system-ui, sans-serif`;
+  const tw = bw - pad * 2 - (im ? 84 : 0), words = s.text().split(" "), lines = [];
+  let ln = ""; for (const w of words) { const t = ln ? ln + " " + w : w; if (ctx.measureText(t).width > tw && ln) { lines.push(ln); ln = w; } else ln = t; } lines.push(ln);
+  const bh = Math.max(im ? 96 : 0, pad * 2 + fs * 1.5 + lines.length * lh + fs * 1.2), bx = (VW - bw) / 2, by = VH - bh - 12;
+  ctx.globalAlpha = Math.min(1, intro.t * 5);
+  ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14); ctx.fill(); ctx.stroke();
+  let tx = bx + pad;
+  if (im) { drawFit(im, bx + 8, by + 8, 72, bh - 16); tx += 84; }
+  ctx.fillStyle = "#1d1b18"; ctx.font = `800 ${fs * 1.2}px Inter, system-ui, sans-serif`; ctx.fillText(s.title(), tx, by + pad + fs * 1.1);
+  ctx.font = `500 ${fs}px Inter, system-ui, sans-serif`; lines.forEach((l, i) => ctx.fillText(l, tx, by + pad + fs * 1.5 + (i + 1) * lh));
+  ctx.fillStyle = "#6b6153"; ctx.font = `600 ${fs * .8}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
+  ctx.fillText(`${intro.i + 1} of ${INTRO.length} · tap to go on · Esc skips`, bx + bw - pad, by + bh - pad * .7);
+  ctx.restore();
 }
 function go(i) {
-  level = i; askTilt(); lockLandscape(); start();
+  level = i; askTilt(); lockLandscape(); start(true);
   setTimeout(() => {
     $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still."
       : isPhone() ? "Drag anywhere on the maze to steer." : "Arrow keys or WASD to move. R restarts.";
@@ -244,8 +313,14 @@ function flipSeason() {
   const thaw = season === "winter";
   season = thaw ? "summer" : "winter"; seasonT = L[season]; flipFx = 1.4; shake = .3;
   // Kelly's season scene plays first; the maze waits under it (pause is AI assumption)
-  const sc = ASSETS.story[thaw ? "toSummer" : "toWinter"];
-  story = { sc, t: 0, dur: sc.frames.length * sc.each };
+  // Persephone: she goes below with Hades for the winter and comes back up for the summer, on the map
+  if (per) {
+    if (!thaw) per.scene = { k: "poof", t: 0 };
+    else {
+      Object.assign(per, { x: per.sx + .5, y: per.sy + .5, tx: per.sx, ty: per.sy, px: -1, py: -1, gone: false, scene: { k: "back", t: 0 }, spawnT: L.persephone.every });
+      popBig(per.x, per.y, "Persephone is back!"); pickPerStep();
+    }
+  }
   document.body.classList.toggle("winter", season === "winter");
   let fainted = 0;
   for (const g of goats) {
@@ -282,7 +357,8 @@ function step(dt) {
   const fr = Math.max(0, 1 - fk * dt * (ix || iy ? 0.35 : 1));
   hero.vx *= fr; hero.vy *= fr;
   const sp = Math.hypot(hero.vx, hero.vy);
-  if (sp > TUNE.maxSpeed) { hero.vx *= TUNE.maxSpeed / sp; hero.vy *= TUNE.maxSpeed / sp; }
+  const top = TUNE.maxSpeed * groundPace(hero);
+  if (sp > top) { hero.vx *= top / sp; hero.vy *= top / sp; }
   if (Math.abs(hero.vx) > .3) hero.face = Math.sign(hero.vx);
   hero.walk = sp > .5 ? hero.walk + dt : 0;
   const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
@@ -309,7 +385,7 @@ function step(dt) {
     siren.eatT = Math.max(0, siren.eatT - dt);
     // she wanders the paths, singing the whole time (she stops to eat)
     if (siren.eatT <= 0) {
-      const gx = siren.tx + .5, gy = siren.ty + .5, dx = gx - siren.x, dy = gy - siren.y, d = Math.hypot(dx, dy), mv = L.siren.speed * dt;
+      const gx = siren.tx + .5, gy = siren.ty + .5, dx = gx - siren.x, dy = gy - siren.y, d = Math.hypot(dx, dy), mv = L.siren.speed * dt * groundPace(siren);
       if (d <= mv) { siren.x = gx; siren.y = gy; pickSirenStep(); mapSiren(); }
       else { siren.x += dx / d * mv; siren.y += dy / d * mv; }
     }
@@ -321,6 +397,31 @@ function step(dt) {
     }
     const hd = dist(siren, hero);
     if (hd < .8) { hero.vx += (hero.x - siren.x) / hd * 6; hero.vy += (hero.y - siren.y) / hd * 6; }
+  }
+
+  // Persephone strolls the paths in summer; goats in her circle multiply
+  if (per) {
+    per.poseT = Math.max(0, per.poseT - dt);
+    if (season === "summer" && !per.gone && !per.scene && seasonT <= 2) { per.scene = { k: "leave", t: 0 }; popBig(per.x, per.y, "Hades comes for Persephone!"); }
+    if (per.scene) {
+      per.scene.t += dt;
+      if (per.scene.k === "poof" && per.scene.t > .9) { per.scene = null; per.gone = true; }
+      else if (per.scene.k === "back" && per.scene.t > 2.0) per.scene = null;
+    } else if (!per.gone) {
+      if (per.poseT <= 0) {
+        const gx = per.tx + .5, gy = per.ty + .5, dx = gx - per.x, dy = gy - per.y, d = Math.hypot(dx, dy), mv = L.persephone.speed * dt * groundPace(per);
+        if (d <= mv) { per.x = gx; per.y = gy; pickPerStep(); } else { per.x += dx / d * mv; per.y += dy / d * mv; }
+      }
+      const P = L.persephone, near = goats.filter(g => (g.st === "idle" || g.st === "follow") && dist(g, per) < P.radius && canHear(per, g));
+      if (near.length && per.born < P.max && (per.spawnT -= dt) <= 0) {
+        per.spawnT = P.every; per.born++; per.poseT = 1.2;
+        const m = near[(Math.random() * near.length) | 0], a = Math.random() * 6.28;
+        const kid = { x: m.x, y: m.y, fear: 0, st: "idle", t: 0, face: -m.face || 1, grace: 1.2, stuck: 0 };
+        goatMove(kid, Math.cos(a) * .3, Math.sin(a) * .3); goats.push(kid);
+        for (let k = 0; k < 6; k++) puffs.push({ x: kid.x, y: kid.y, vx: Math.cos(k * 1.05) * 1.2, vy: Math.sin(k * 1.05) * 1.2 - .8, life: .7 });
+        pop(kid.x, kid.y, "+1 goat!"); say("Persephone's circle made a new goat!"); updateHud();
+      }
+    }
   }
 
   for (const g of goats) {
@@ -350,7 +451,7 @@ function step(dt) {
     if (g.fear >= 100) { faint(g, TUNE.faintTime); continue; }
     if (g.st === "lured") {
       const tg = lureTarget(g), dx = tg.x - g.x, dy = tg.y - g.y, d = Math.hypot(dx, dy) || 1;
-      const mv = Math.min(d, TUNE.lureSpeed * dt);
+      const mv = Math.min(d, TUNE.lureSpeed * dt * groundPace(g));
       goatMove(g, dx / d * mv, dy / d * mv);
       g.face = Math.sign(dx) || g.face;
       if (dist(g, siren) < TUNE.eatRange) {
@@ -367,7 +468,7 @@ function step(dt) {
       const home = tileAt(hero.x, hero.y) === "pen";
       const tgt = home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap);
       const dx = tgt.x - g.x, dy = tgt.y - g.y, d = Math.hypot(dx, dy);
-      if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * dt * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
+      if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * dt * groundPace(g) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
       if (tileAt(g.x, g.y) === "shrine") { teleport(g); continue; }
       if (tileAt(g.x, g.y) === "pen") {
         flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "saved!");
@@ -455,9 +556,44 @@ function resize() {
   const availW = (rot ? innerHeight : innerWidth) - (isPhone() ? 30 : 0);
   const wrapW = Math.min(st.clientWidth - 16, availW);
   const availH = (rot ? innerWidth : innerHeight) - st.offsetTop - (isPhone() ? 40 : 70);
-  T = Math.max(10, Math.floor(Math.min(wrapW / W, availH / H)));
-  cv.style.width = W * T + "px"; cv.style.height = H * T + "px";
-  cv.width = W * T * dpr; cv.height = H * T * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Kelly's ask: zoom in so the art is bigger; the view scrolls with the shepherd and a
+  // little map shows the whole maze. About 13 x 8 tiles in view is AI assumption.
+  const fitT = Math.floor(Math.min(wrapW / W, availH / H));
+  T = Math.max(10, fitT, Math.min(96, Math.floor(Math.min(wrapW / 13, availH / 8))));
+  VW = Math.min(W * T, Math.floor(wrapW)); VH = Math.min(H * T, Math.floor(availH));
+  cv.style.width = VW + "px"; cv.style.height = VH + "px";
+  cv.width = VW * dpr; cv.height = VH * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  aimCamera(1);
+}
+let VW = 400, VH = 300, cam = { x: 0, y: 0, z: 1 };
+// where the camera wants to be: on the shepherd during play, or on the intro's subject
+function camTarget() {
+  if (state === "intro" && INTRO[intro.i]) return INTRO[intro.i].view();
+  const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v));
+  return { x: cl(hero.x * T, VW, W * T), y: cl(hero.y * T, VH, H * T), z: 1 };
+}
+const overview = () => ({ x: W * T / 2, y: H * T / 2, z: Math.min(1, VW / (W * T), VH / (H * T)) });
+const focus = (o, z = .85) => o ? { x: o.x * T, y: o.y * T, z } : overview();
+function aimCamera(k) {
+  if (!hero || !grid) return;
+  const t = camTarget(); cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k; cam.z += (t.z - cam.z) * k;
+}
+function drawMiniMap() {
+  if ((VW >= W * T && VH >= H * T) || state === "intro") return;   // the whole maze already shows
+  const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
+  const winter = season === "winter";
+  const col = { wall: winter ? "#4d5a4a" : "#3f7a2c", floor: winter ? "#eef1f4" : "#efc27a", mud: winter ? "#a9d3ee" : "#7a4a2a", pond: winter ? "#bfe3f5" : "#2f8fd0", fence: "#a5642c", shrine: "#b07ad8", pen: "#e9b23a" };
+  ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
+  const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
+  for (const g of goats) if (g.st !== "dead") dot(g, Math.max(1.5, c * .35), g.st === "lured" ? "#ff7aa8" : "#ffffff");
+  if (siren) dot(siren, Math.max(2.5, c * .55), "#e8335f");
+  if (per && !per.gone) dot(per, Math.max(2.5, c * .55), "#7ccf5a");
+  dot(hero, Math.max(3, c * .6), "#2c55c9");
+  ctx.globalAlpha = 1; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+  const vw = VW / cam.z / T, vh = VH / cam.z / T;
+  ctx.strokeRect(mx + (cam.x / T - vw / 2) * c, my + (cam.y / T - vh / 2) * c, vw * c, vh * c);
+  ctx.restore();
 }
 addEventListener("resize", layout);
 
@@ -476,9 +612,10 @@ function drawFit(im, x, y, w, h) {
 }
 
 function drawTiles() {
-  const A = ASSETS[season], floor = art(A.floor), fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
+  const A = ASSETS[season], floors = [].concat(A.floor), mud = art(A.mud), fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
+    const floor = k === "mud" && mud ? mud : art(floors[tileHash(x, y) % floors.length]);
     if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = season === "summer" ? "#dacf64" : "#eaf1f6"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
@@ -486,7 +623,9 @@ function drawTiles() {
     }
   }
   // the pond is squared to the tiles: water in summer, ice in winter, inked on its outer edges
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === "pond") drawPondTile(x, y);
+  const big = pondBox && L.pond && art(ASSETS[season]["pond" + (L.pond === "large" ? "Large" : "Medium")]);
+  if (big) drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24);
+  else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === "pond") drawPondTile(x, y);
   if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
@@ -579,36 +718,46 @@ function drawSiren() {
   drawFeet(sprite(pose, time), x, y + T * .45 + bob, T * 1.55 * big, flipH);
 }
 
+function drawPersephone() {
+  const x = per.x * T, y = per.y * T, sc = per.scene, P = L.persephone;
+  if (!sc && !per.gone) {
+    const R = P.radius * T;
+    ctx.save(); ctx.fillStyle = "rgba(120,190,70,0.14)"; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+    ctx.setLineDash([T * .22, T * .16]); ctx.lineDashOffset = time * T * .6; ctx.strokeStyle = "rgba(60,130,40,0.7)"; ctx.lineWidth = Math.max(2, T / 14);
+    ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "#d9577a"; ctx.font = `700 ${T * .42}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.globalAlpha = .8;
+    for (let i = 0; i < 3; i++) { const a = -time * .6 + i * 2.09; ctx.fillText("✿", x + Math.cos(a) * R * .8, y + Math.sin(a) * R * .8); }
+    ctx.globalAlpha = 1; ctx.textAlign = "start";
+  }
+  let key = "persephone", h = T * 1.35, flip = false;
+  if (sc && sc.k === "leave") { key = sc.t < 1 ? "hadesA" : "hadesB"; h = T * 1.75; }
+  else if (sc && sc.k === "poof") { key = "hadesPoof"; h = T * 1.7 * (1 + sc.t * .3); }
+  else if (sc && sc.k === "back") { const p = sc.t < .7; key = p ? "hadesPoof" : "comesBack"; h = T * (p ? 1.7 * (1.3 - sc.t * .4) : 1.7); }
+  else if (per.poseT > 0) { key = "spawnGoats"; h = T * 1.6; }
+  else { const mv = Math.hypot(per.x - (per.lx ?? per.x), per.y - (per.ly ?? per.y)) > .0005; if (mv) { key = "persephoneWalk"; flip = per.x < per.lx - .0005; } }
+  per.lx = per.x; per.ly = per.y;
+  const fade = sc && sc.k === "poof" ? Math.max(0, 1 - sc.t / .9) : sc && sc.k === "back" ? Math.min(1, sc.t * 4) : 1;
+  shadow(x, y + T * .38, T * .38);
+  drawFeet(sprite(key, time), x, y + T * .45, h, flip, fade);
+}
+
 function drawFlip() {
-  if (flipFx <= 0 || story) return;
+  if (flipFx <= 0) return;
   const k = flipFx / 1.4;
   ctx.fillStyle = season === "winter" ? `rgba(225,240,250,${.55 * k})` : `rgba(255,235,150,${.45 * k})`; ctx.fillRect(0, 0, W * T, H * T);
 }
 
-// the season scene: Kelly's Persephone and Hades frames, one after another, over the maze
-function drawStory() {
-  if (!story) return;
-  const { sc, t } = story, i = Math.min(sc.frames.length - 1, Math.floor(t / sc.each)), im = art(sc.frames[i]);
-  const fade = Math.min(1, t * 4, (story.dur - t) * 4);
-  ctx.save(); ctx.globalAlpha = fade;
-  ctx.fillStyle = season === "winter" ? "rgba(30,40,60,.55)" : "rgba(60,40,10,.45)"; ctx.fillRect(0, 0, W * T, H * T);
-  const bw = W * T * .72, bh = H * T * .78, bx = (W * T - bw) / 2, by = (H * T - bh) / 2;
-  ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(3, T / 9);
-  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, T * .4); ctx.fill(); ctx.stroke();
-  if (im) { const pop = 1 + .04 * Math.sin(Math.min(1, (t % sc.each) / sc.each * 3) * Math.PI); const cw = bw * .9 * pop, ch = bh * .74 * pop; drawFit(im, bx + (bw - cw) / 2, by + bh * .05, cw, ch); }
-  ctx.fillStyle = "#1d1b18"; ctx.font = `800 ${Math.max(14, T * .6)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
-  ctx.fillText(sc.caption[i] || "", W * T / 2, by + bh * .92); ctx.textAlign = "start";
-  ctx.restore();
-}
-
 function draw() {
+  ctx.fillStyle = "#2f4a22"; ctx.fillRect(0, 0, VW, VH);
   ctx.save();
+  ctx.translate(VW / 2, VH / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   if (shake > 0) ctx.translate((Math.random() - .5) * T * .25, (Math.random() - .5) * T * .25);
   drawTiles();
   ctx.fillStyle = ASSETS[season].tint; ctx.fillRect(0, 0, W * T, H * T);
   const things = goats.filter(g => g.st !== "dead").map(g => ({ y: g.y, d: () => drawGoat(g) }));
   things.push({ y: hero.y + .01, d: drawHero });
   if (siren) things.push({ y: siren.y, d: drawSiren });
+  if (per && (!per.gone || per.scene)) things.push({ y: per.y, d: drawPersephone });
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
   for (const f of puffs) { ctx.globalAlpha = Math.max(0, f.life / .8); ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * .14 * (1.6 - f.life), 0, 7); ctx.fill(); ctx.stroke(); }
@@ -620,8 +769,9 @@ function draw() {
   }
   ctx.globalAlpha = 1; ctx.textAlign = "start";
   drawFlip();
-  drawStory();
-  if (stick) { ctx.restore(); ctx.save(); ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 40, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(stick.cx, stick.cy, 14, 0, 7); ctx.stroke(); }
+  ctx.restore(); ctx.save();
+  drawMiniMap(); drawIntro();
+  if (stick) { ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 40, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(stick.cx, stick.cy, 14, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
 
@@ -629,8 +779,9 @@ function draw() {
 let prev = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-  if (state === "play" && story) { time += dt; if ((story.t += dt) >= story.dur) story = null; }
-  else if (state === "play") step(dt); else time += dt;
+  if (state === "play") step(dt); else time += dt;
+  if (state === "intro" && (intro.t += dt) > INTRO_SECS) nextIntro();
+  aimCamera(Math.min(1, dt * 8));
   shake = Math.max(0, shake - dt);
   for (const p of popups) p.life -= dt; popups = popups.filter(p => p.life > 0);
   for (const f of puffs) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; } puffs = puffs.filter(f => f.life > 0);

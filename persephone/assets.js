@@ -8,13 +8,13 @@
 // ============================================================
 window.ASSETS = {
   summer: {
-    floor: "art/floor.png", hedge: ["art/hedge.png"], fence: "art/fence.png",
-    shrine: "art/shrine.png", pen: "art/pen.png", pond: "art/pond-rim.png", pondDecor: "art/pond-lily.png",
+    floor: ["art/path-1.png", "art/path-2.png", "art/path-3.png"], mud: "art/floor-mud.png", hedge: ["art/hedge.png"], fence: "art/fence.png",
+    shrine: "art/shrine.png", pen: "art/pen.png", pond: "art/pond-rim.png", pondDecor: "art/pond-lily.png", pondMedium: "art/pond-medium.png", pondLarge: "art/pond-large.png",
     icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
   },
   winter: {
-    floor: "art/floor-snow.png", hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "art/fence-winter.png",
-    shrine: "art/shrine-winter.png", pen: "art/pen-winter.png", pond: "art/pond-ice-rim.png", pondDecor: "art/pond-ice-lily.png",
+    floor: "art/floor-snow.png", mud: "art/floor-ice.png", hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "art/fence-winter.png",
+    shrine: "art/shrine-winter.png", pen: "art/pen-winter.png", pond: "art/pond-ice-rim.png", pondDecor: "art/pond-ice-lily.png", pondMedium: "art/pond-ice-medium.png", pondLarge: "art/pond-ice-large.png",
     icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
   },
   sprites: {
@@ -31,13 +31,8 @@ window.ASSETS = {
     sirenChomp: { frames: ["art/siren-chomp.png"] },
     sirenEat: { frames: ["art/siren-eat.png"] },
     persephone: { frames: ["art/persephone.png"] },
-    persephoneWalk: { frames: ["art/persephone-walk-a.png", "art/persephone-walk-b.png"], fps: 4 }
-  },
-  // the short scene that plays when the season turns (the game waits for it)
-  story: {
-    toWinter: { frames: ["art/hades-a.png", "art/hades-b.png", "art/hades-poof.png"], each: 0.85,
-                caption: ["Hades comes for Persephone…", "…and she goes with him.", "Winter!"] },
-    toSummer: { frames: ["art/comes-back.png", "art/persephone-walk-a.png", "art/persephone-walk-b.png", "art/spawn-goats.png"], each: 0.65,
-                caption: ["Persephone comes back…", "Persephone comes back…", "Persephone comes back…", "Summer!"] }
+    persephoneWalk: { frames: ["art/persephone-walk-a.png", "art/persephone-walk-b.png"], fps: 4 },
+    hadesA: { frames: ["art/hades-a.png"] }, hadesB: { frames: ["art/hades-b.png"] }, hadesPoof: { frames: ["art/hades-poof.png"] },
+    comesBack: { frames: ["art/comes-back.png"] }, spawnGoats: { frames: ["art/spawn-goats.png"] }
   }
 };
