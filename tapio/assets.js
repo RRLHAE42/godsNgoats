@@ -4,7 +4,7 @@
 // ============================================================
 window.ASSETS = {
   summer: {
-    floor: ["art/floor.png"], hedge: ["art/hedge.png"], rock: "art/boulder.png",
+    land: "pine-forest", floor: ["../terrain/art/pine-floor.png"], hedge: ["art/hedge.png"], rock: "art/boulder.png",
     tree: ["art/tree-spruce.png", "art/tree-twin.png", "art/tree-pine.png", "art/tree-log.png", "art/tree-stump.png"],
     pen: "art/pen.png", shrine: "art/pen.png", mist: "art/mist.png",
     smashHedge: "art/goat-hedge-smash.png", smashRock: "art/goat-boulder-smash.png", smashShepherd: "art/goat-shepherd-smash.png",

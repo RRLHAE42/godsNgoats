@@ -107,7 +107,9 @@ const safeTile = t => t === "pen" || t === "shrine";
 const heroInSong = () => siren && dist(hero, siren) < L.cerberus.radius;   // while you stand in her circle you can't win goats back
 // Kelly's rule: mud slows everything down; in winter the mud turns to ice and speeds everything up.
 // The amounts (half speed, one and a half) are AI assumption.
-const groundPace = o => tileAt(o.x, o.y) !== "mud" ? 1 : .5;
+// shared terrain pack (../terrain/terrain.js): each tile is a lane with a speed, or an obstacle that blocks
+const kindOf = t => t === "lava" ? (lavaHot() ? "lava" : "hardened-lava") : t;
+const groundPace = o => TERRAIN.pace(kindOf(tileAt(o.x, o.y)), o === hero ? "hero" : "herd");
 // the Siren's song stops at hedges
 function canHear(a, b) {
   const n = Math.ceil(dist(a, b) / .2);
@@ -205,8 +207,8 @@ function lureTarget(g) {
   if (best && (Math.abs(g.x - (cx + .5)) > .15 && best.y !== cy + .5 || Math.abs(g.y - (cy + .5)) > .15 && best.x !== cx + .5)) return { x: cx + .5, y: cy + .5 };
   return best || siren;
 }
-const heroBlocks = t => t === "wall" || t === "pond" || blockLava(t);
-const goatBlocks = t => t === "wall" || t === "fence" || t === "pond" || blockLava(t);
+const heroBlocks = t => TERRAIN.blocks(kindOf(t), "hero");
+const goatBlocks = t => TERRAIN.blocks(kindOf(t), "herd");
 
 // ---------- input: keyboard ----------
 const KEYMAP = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };

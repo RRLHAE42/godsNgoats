@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "Q": "floor", "A": "floor", "T": "wall", "B": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
+const KIND = { "Q": "floor", "A": "floor", "T": "wall", "B": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor", "W": "water" };
 let penBox = null, pondBox = null, ponds = [];
 // Tapio: his magic mist moves the hedges, trees and rocks (Kelly's rule). obst says what each wall tile is.
 let layoutI = 0, mistT = 0, fx = [], obst = [];
@@ -41,6 +41,90 @@ let layoutI = 0, mistT = 0, fx = [], obst = [];
 // the way, until the llamas mow them. crop: 0 bare, 1 potatoes, 2 sprouting, 3 grown, 4 overgrown.
 // (Room for the Amaru later: a serpent hidden in the potato plants, found once llamas mow a path.)
 let crop = [], cropT = [];
+// Kelly's water feature (Dec 23): "should block the person's ability to move. But when it rains potatoes,
+// the water... should go down and then come back up": full flood (blocks), partial flood (you can wade
+// through), dry, then back up. The beats are the shared terrain pack's water tiles. Timings: AI assumption.
+let flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 };
+const WATER_ART = ["full", "partial", "dry"];
+const floodBeats = () => [["partial", L.flood.partial], ["dry", L.flood.dry], ["partial", L.flood.rising], ["full", 0]];
+function setFlood(st) {
+  if (flood.state === st) return;
+  flood.prev = flood.state; flood.state = st; flood.fade = .6;
+  if (st === "full") washAshore();
+  else if (st === "dry") say("The water has drained. You can cross the dry bed, for now.");
+  else if (flood.prev === "dry") say("The water is coming back up!");
+}
+function startFlood() { flood.beat = 0; flood.t = L.flood.partial; setFlood("partial"); }
+function stepFlood(dt) {
+  flood.fade = Math.max(0, flood.fade - dt);
+  if (flood.beat < 0 || (flood.t -= dt) > 0) return;
+  const b = floodBeats()[++flood.beat]; flood.t = b[1]; setFlood(b[0]); if (b[0] === "full") flood.beat = -1;
+}
+// AI assumption: when the water comes back up, anyone standing in it is washed onto the nearest bank
+function washAshore() {
+  const dry = c => grid[c] !== "water" && grid[c] !== "wall" && grid[c] !== "fence" && grid[c] !== "over" && grid[c] !== "pen";
+  let any = false;
+  for (const o of [hero, ...goats.filter(g => g.st !== "dead" && g.st !== "saved")]) {
+    if (tileAt(o.x, o.y) !== "water") continue;
+    any = true; const s0 = idx(o.x, o.y), seen = new Set([s0]), q = [s0];
+    for (let k = 0; k < q.length; k++) {
+      const c = q[k], cx = c % W, cy = (c / W) | 0;
+      if (dry(c)) { o.x = cx + .5; o.y = cy + .5; if (o.vx !== undefined) o.vx = o.vy = 0; break; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < H && !seen.has(n) && grid[n] !== "wall") { seen.add(n); q.push(n); } }
+    }
+  }
+  if (any) say("The water rose and washed you onto the bank.");
+}
+// The Amaru (Kelly, Dec 23): "it flaps in place, it lays coiled and sleeping, or it slithers around and...
+// swallows llamas like a snake." AI assumption: it sleeps coiled, and wakes on a timer or when the potatoes
+// rain; it flaps in place for a moment as a warning (llamas near it get scared); then it slithers after the
+// nearest llama it can see, through water and plants alike, and swallows it. Llamas in the pen are safe.
+// Get close to it while it hunts and it slinks back to sleep.
+let amaru = null;
+const amaruWalks = c => grid[c] !== "wall" && grid[c] !== "fence" && grid[c] !== "pen";
+function amaruPrey() {
+  let best = null, bd = L.amaru.sight;
+  for (const g of goats) { if (g.st === "dead" || g.st === "saved" || g.st === "shrine" || tileAt(g.x, g.y) === "pen") continue; const d = dist(g, amaru); if (d < bd) { bd = d; best = g; } }
+  return best;
+}
+function amaruNext(goal) {   // the next spot on its way to goal, by the paths
+  const s0 = idx(amaru.x, amaru.y), t = idx(goal.x, goal.y);
+  if (s0 === t) return { x: goal.x, y: goal.y };
+  const nxt = new Map([[t, -1]]), q = [t];
+  for (let k = 0; k < q.length && !nxt.has(s0); k++) {
+    const c = q[k], cx = c % W, cy = (c / W) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * W + nx; if (nx >= 0 && ny >= 0 && nx < W && ny < H && !nxt.has(n) && (amaruWalks(n) || n === s0)) { nxt.set(n, c); q.push(n); } }
+  }
+  if (!nxt.has(s0)) return null;
+  const n = nxt.get(s0); return { x: n % W + .5, y: ((n / W) | 0) + .5 };
+}
+function wakeAmaru() {
+  if (!amaru || amaru.mode !== "sleep") return;
+  amaru.mode = "flap"; amaru.t = L.amaru.flap; popBig(amaru.x, amaru.y, "The Amaru wakes!");
+  say("The Amaru is awake! Keep your llamas clear of it, or get close and shoo it back to sleep.");
+}
+function sleepAmaru(msg) { amaru.mode = "sleep"; amaru.t = L.amaru.sleep; amaru.prey = null; if (msg) say(msg); }
+function stepAmaru(dt) {
+  if (!amaru) return;
+  const A = L.amaru; amaru.t -= dt;
+  if (amaru.mode === "sleep") { if (amaru.t <= 0) wakeAmaru(); return; }
+  if (amaru.mode === "flap") {
+    for (const g of goats) if (g.st !== "dead" && g.st !== "saved" && dist(g, amaru) < A.scare) g.fear += 45 * dt;
+    if (amaru.t <= 0) { amaru.mode = "slither"; amaru.t = A.hunt; }
+    return;
+  }
+  if (amaru.mode === "jaw") {
+    if (amaru.t <= 0) { const g = amaru.prey; if (g && g.st !== "dead" && g.st !== "saved") kill(g, "was swallowed by the Amaru", "amaru"); amaru.mode = "eat"; amaru.t = 2.2; }
+    return;
+  }
+  if (amaru.mode === "eat") { if (amaru.t <= 0) sleepAmaru(); return; }
+  if (dist(hero, amaru) < A.shoo && hero.stunT <= 0) { pop(amaru.x, amaru.y, "hiss"); sleepAmaru("You shooed the Amaru. It coils up and sleeps."); return; }
+  const prey = amaruPrey(), nxt = prey && amaruNext(prey);
+  if (!nxt || amaru.t <= 0) { sleepAmaru("The Amaru coils up and goes back to sleep."); return; }
+  if (dist(prey, amaru) < .6) { amaru.mode = "jaw"; amaru.t = .7; amaru.prey = prey; prey.stunT = Math.max(prey.stunT || 0, 1); return; }
+  const dx = nxt.x - amaru.x, dy = nxt.y - amaru.y, d = Math.hypot(dx, dy) || 1, mv = Math.min(d, A.speed * dt);
+  amaru.x += dx / d * mv; amaru.y += dy / d * mv; if (Math.abs(dx) > .01) amaru.face = Math.sign(dx);
+}
 const STAGE = ["floor", "floor", "floor", "grown", "over"];
 function setCrop(i, s) { crop[i] = s; cropT[i] = 0; if (grid[i] === "floor" || grid[i] === "grown" || grid[i] === "over") grid[i] = STAGE[s]; }
 const occupied = i => idx(hero.x, hero.y) === i || goats.some(g => g.st !== "dead" && g.st !== "saved" && idx(g.x, g.y) === i);
@@ -109,13 +193,14 @@ function findPonds() {
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
-  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; siren = null; per = null; thieves = [];
+  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; siren = null; per = null; thieves = []; amaru = null;
   L.map.forEach((row, y) => [...row].forEach((c, x) => {
     grid[y * W + x] = KIND[c] || "floor";
     if (c === "@") hero = { x: x + .5, y: y + .5, vx: 0, vy: 0, face: 1, walk: 0, lift: 0 };
     if (c === "g") goats.push({ x: x + .5, y: y + .5, fear: 0, st: "idle", t: 0, face: Math.random() < .5 ? -1 : 1, grace: 0, stuck: 0 });
     if (c === "M") siren = { x: x + .5, y: y + .5, mode: "sing", eatT: 0, tx: x, ty: y, px: -1, py: -1 };
     // ghost hounds (G) and Cernunnos (K) share the wandering code that Pan and the satyr used
+    if (c === "A") amaru = { x: x + .5, y: y + .5, mode: "sleep", t: 0, face: 1, prey: null };
     if (c === "Q") thieves.push({ who: "pacha", x: x + .5, y: y + .5, tx: x, ty: y, px: -1, py: -1, home: null, mode: "walk", t: 0, next: 0, swapped: false });
     if (c === "E") per = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, gone: false, scene: null, poseT: 0, born: 0, spawnT: 0 };
   }));
@@ -125,6 +210,7 @@ function loadLevel(i) {
   if (siren) { mapSirenHome(); pickSirenStep(); }
   for (const th of thieves) { th.home = homeAround(th, L.pacha.range); th.next = L.pacha.first; pickThiefStep(th); }
   crop = new Array(W * H).fill(0); cropT = new Array(W * H).fill(0); hero.stunKind = "";
+  flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 }; if (amaru) amaru.t = L.amaru.sleep;
   layoutI = 0; mistT = 0; fx = []; obst = []; hero.stunT = 0;
   L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge"; }));
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
@@ -140,7 +226,9 @@ const safeTile = t => t === "pen" || t === "shrine";
 const heroInSong = () => siren && dist(hero, siren) < L.siren.radius;   // while you stand in her circle you can't win goats back
 // Kelly's rule: mud slows everything down; in winter the mud turns to ice and speeds everything up.
 // The amounts (half speed, one and a half) are AI assumption.
-const groundPace = o => { const t = tileAt(o.x, o.y); return t === "grown" ? .6 : t === "over" ? .3 : 1; };   // AI assumption: grown plants slow you, overgrown ones much more
+// shared terrain pack (../terrain/terrain.js): each tile is a lane with a speed, or an obstacle that blocks
+const kindOf = t => t === "floor" ? "potato-bare" : t === "grown" ? "potato-grown" : t === "over" ? "potato-overgrown" : t === "water" ? "water-" + flood.state : t;
+const groundPace = o => TERRAIN.pace(kindOf(tileAt(o.x, o.y)), o === hero ? "hero" : "herd");
 // the Siren's song stops at hedges
 function canHear(a, b) {
   const n = Math.ceil(dist(a, b) / .2);
@@ -259,8 +347,8 @@ function lureTarget(g) {
   if (best && (Math.abs(g.x - (cx + .5)) > .15 && best.y !== cy + .5 || Math.abs(g.y - (cy + .5)) > .15 && best.x !== cx + .5)) return { x: cx + .5, y: cy + .5 };
   return best || siren;
 }
-const heroBlocks = t => t === "wall" || t === "pond";   // AI assumption: you can wade through overgrown plants, slowly; llamas can't
-const goatBlocks = t => t === "wall" || t === "over" || t === "fence" || t === "pond";
+const heroBlocks = t => TERRAIN.blocks(kindOf(t), "hero");
+const goatBlocks = t => TERRAIN.blocks(kindOf(t), "herd");
 
 // ---------- input: keyboard ----------
 const KEYMAP = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
@@ -370,6 +458,8 @@ const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} llamas are loose in the high Andes. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
   { view: () => focus(thieves[0]), art: "art/pachamama.png", title: () => "Pachamama", text: () => "Mother Earth walks the paths. Now and then she raises her arms and potatoes rain from the sky. Everyone gets pummeled and stunned for a moment." },
   { view: () => overview(), art: "art/tile-overgrown.png", title: () => "The potatoes grow", text: () => "Where they land, the potatoes sprout, grow, and then overgrow the path so nobody can get through. Your llamas mow any big plants next to them, so bring them along to clear the way." },
+  { view: () => focus(amaru), art: "art/amaru-coiled.png", title: () => "The Amaru", text: () => "A winged serpent sleeps coiled on the path. When it wakes it flaps in place, then slithers after your llamas and swallows them whole. Get close to it and it slinks back to sleep." },
+  { view: () => focus(firstOf("W")), art: "../terrain/art/water-full.png", title: () => "The water", text: () => "Deep water blocks everyone. When the potatoes rain, it drains to shallow water you can wade through, then dries out, then floods back up." },
   { view: () => focus(goats[0]), art: "art/llama-spit.png", title: () => "Llamas spit", text: () => "Rush near your llamas and they get scared. A scared llama spits, and if you're close you'll stop to wipe your face." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead llamas in through its gate. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
@@ -544,6 +634,7 @@ function step(dt) {
         hero.stunT = P.stun; hero.stunKind = "pummel"; hero.vx = hero.vy = 0;
         for (const g of goats) if (g.st !== "dead" && g.st !== "saved") { g.stunT = P.stun; g.fear = Math.min(95, g.fear + 40); }
         shake = .6; say("Potato rain! Everyone is pummeled. The potatoes will grow over the paths, and only the llamas can mow them.");
+        startFlood(); wakeAmaru();
       }
       if (th.t <= 0) th.mode = "walk";
       continue;
@@ -552,6 +643,7 @@ function step(dt) {
     if (d <= mv) { th.x = gx; th.y = gy; pickThiefStep(th); } else { th.x += dx / d * mv; th.y += dy / d * mv; }
     if ((th.next -= dt) <= 0) { th.next = P.every; th.mode = "rain"; th.t = 2.2; th.swapped = false; popBig(th.x, th.y, "Potato rain!"); }
   }
+  stepFlood(dt); stepAmaru(dt);
   // the potatoes grow: sprouting, grown (slow to walk through), then overgrown (blocks the way)
   for (let i = 0; i < W * H; i++) if (crop[i] >= 1 && crop[i] < 4 && (cropT[i] += dt) >= L.pacha.grow) {
     if (crop[i] === 3 && occupied(i)) { cropT[i] = 0; continue; }   // it never closes over someone standing in it
@@ -727,7 +819,7 @@ function faint(g, secs, quiet) {
 function kill(g, why, cause) {
   g.st = "dead"; g.t = 0; lastCause = cause; shake = .35;
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
-  say(`Oh no, a goat ${why}.`);
+  say(`Oh no, a llama ${why}.`);
 }
 
 function updateHud() {
@@ -776,13 +868,14 @@ function drawMiniMap() {
   if ((VW >= W * T && VH >= H * T) || state === "intro") return;   // the whole maze already shows
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const winter = season === "winter";
-  const col = { wall: "#2f5a22", floor: "#e0a050", grown: "#8fc060", over: "#4f8a32", pen: "#e9b23a" };
+  const col = { wall: "#2f5a22", floor: "#e0a050", grown: "#8fc060", over: "#4f8a32", pen: "#e9b23a", water: flood.state === "full" ? "#2f9fb0" : flood.state === "partial" ? "#7cc6c0" : "#c9a070" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
   for (const g of goats) if (g.st !== "dead") dot(g, Math.max(1.5, c * .35), g.st === "panic" ? "#ff7aa8" : "#ffffff");
   if (siren) dot(siren, Math.max(2.5, c * .55), "#e8335f");
   for (const th of thieves) dot(th, Math.max(2.5, c * .55), "#c0392b");
+  if (amaru) dot(amaru, Math.max(2.5, c * .55), "#7a2fb0");
   if (per && !per.gone) dot(per, Math.max(2.5, c * .55), "#7ccf5a");
   dot(hero, Math.max(3, c * .6), "#2c55c9");
   ctx.globalAlpha = 1; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
@@ -811,9 +904,21 @@ function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, k = grid[i], px = x * T, py = y * T;
     if (k === "wall") {
-      // AI assumption: the page has no wall art yet, so walls use the overgrown tile, darkened
-      const im = art(stages[4]); if (im) ctx.drawImage(im, px, py, T + .5, T + .5); else { ctx.fillStyle = "#3c6a2a"; ctx.fillRect(px, py, T + .5, T + .5); }
-      ctx.fillStyle = "rgba(20,40,10,0.45)"; ctx.fillRect(px, py, T + .5, T + .5);
+      // Kelly's walls: her maze obstacles and the full potato field. The border is all potato field;
+      // inside, AI assumption: about half the wall tiles take one of her obstacles, picked by position.
+      const field = art(stages[4]); if (field) ctx.drawImage(field, px, py, T + .5, T + .5); else { ctx.fillStyle = "#3c6a2a"; ctx.fillRect(px, py, T + .5, T + .5); }
+      ctx.fillStyle = "rgba(20,40,10,0.22)"; ctx.fillRect(px, py, T + .5, T + .5);
+      const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1, hsh = tileHash(x, y);
+      if (!edge && hsh % 2 === 0) {
+        const base = art(stages[0]); if (base) ctx.drawImage(base, px, py, T + .5, T + .5);
+        drawFit(art(A.obstacles[(hsh >> 1) % A.obstacles.length]), px - T * .04, py - T * .08, T * 1.08, T * 1.08);
+      }
+      continue;
+    }
+    if (k === "water") {   // Kelly's water, in its current flood beat, fading from the last one
+      const cur = art(A.water[WATER_ART.indexOf(flood.state)]), was = art(A.water[WATER_ART.indexOf(flood.prev)]);
+      if (cur) ctx.drawImage(cur, px, py, T + .5, T + .5); else { ctx.fillStyle = "#3fb8b4"; ctx.fillRect(px, py, T + .5, T + .5); }
+      if (was && flood.fade > 0) { ctx.globalAlpha = flood.fade / .6; ctx.drawImage(was, px, py, T + .5, T + .5); ctx.globalAlpha = 1; }
       continue;
     }
     const im = art(stages[k === "pen" ? 0 : crop[i] || 0]);
@@ -919,6 +1024,17 @@ function drawThief(th) {   // Pachamama
   const mv = Math.hypot(th.x - (th.lx ?? th.x), th.y - (th.ly ?? th.y)) > .0005, flip = th.x < (th.lx ?? th.x) - .0005; th.lx = th.x; th.ly = th.y;
   drawFeet(sprite(mv && state === "play" ? "pachaWalk" : "pacha", time), x, y + T * .45, T * 1.75, flip);
 }
+function drawAmaru() {
+  const a = amaru, x = a.x * T, y = a.y * T, m = a.mode;
+  if (m === "flap") {   // its warning circle while it flaps in place
+    ctx.save(); ctx.fillStyle = "rgba(200,40,90,0.13)"; ctx.strokeStyle = "rgba(200,40,90,0.7)"; ctx.lineWidth = Math.max(2, T / 14); ctx.setLineDash([T * .22, T * .16]);
+    ctx.beginPath(); ctx.arc(x, y, L.amaru.scare * T, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  shadow(x, y + T * .38, T * .5);
+  const key = m === "sleep" ? "amaruCoil" : m === "flap" ? "amaruFlap" : m === "jaw" ? "amaruJaw" : m === "eat" ? "amaruEat" : "amaruSlither";
+  const h = T * (m === "sleep" ? 1.25 : m === "slither" ? 1.0 : 1.7);
+  drawFeet(sprite(key, m === "eat" ? 2.2 - a.t : time), x, y + T * .45, h, (a.face || 1) < 0);
+}
 function drawPersephone() {
   const x = per.x * T, y = per.y * T, sc = per.scene, P = L.persephone;
   if (!sc && !per.gone) {
@@ -959,6 +1075,7 @@ function draw() {
   things.push({ y: hero.y + .01, d: drawHero });
   if (siren) things.push({ y: siren.y, d: drawSiren });
   for (const th of thieves) things.push({ y: th.y, d: () => drawThief(th) });
+  if (amaru) things.push({ y: amaru.y, d: drawAmaru });
   if (per && (!per.gone || per.scene)) things.push({ y: per.y, d: drawPersephone });
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
@@ -999,5 +1116,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, step, go };
+window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get amaru() { return amaru; }, get flood() { return flood; }, step, go };
 }

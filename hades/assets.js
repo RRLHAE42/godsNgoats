@@ -6,14 +6,14 @@
 // ============================================================
 window.ASSETS = {
   summer: {
-    floor: ["art/floor.png"], lava: "art/p-lava-hardened.png", lavaPink: "art/p-lava.png",
+    land: "underworld", floor: ["../terrain/art/ash-floor.png"], lava: "../terrain/art/hardened-lava.png", lavaPink: "../terrain/art/pink-lava.png",
     hedge: ["art/hedge-leaves.png"], border: "art/wall-leaves.png", fence: "art/fence-1.png", fenceV: "art/fence-2.png",
     shrine: "art/shrine-p.png", pen: "art/pen.png",
     pondSmall: "art/pond-small-p.png", pondMedium: "art/pond-medium-p.png", pondLarge: "art/pond-large-p.png",
     icon: "art/sun.svg", hedgeBase: "#4a1d1d", tint: "rgba(255,120,190,0.05)"
   },
   winter: {
-    floor: ["art/floor.png"], lava: "art/lava.png",
+    land: "underworld", floor: ["../terrain/art/ash-floor.png"], lava: "../terrain/art/lava.png",
     hedge: ["art/hedge-thorns.png"], border: "art/wall-thorns.png", fence: "art/fence-1.png", fenceV: "art/fence-2.png",
     shrine: "art/shrine.png", pen: "art/pen.png",
     pondSmall: "art/pond-small.png", pondMedium: "art/pond-medium.png", pondLarge: "art/pond-large.png",

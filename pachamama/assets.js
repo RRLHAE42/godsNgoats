@@ -5,7 +5,8 @@
 // ============================================================
 window.ASSETS = {
   summer: {
-    stages: ["art/tile-empty.png", "art/tile-potatoes.png", "art/tile-sprouting.png", "art/tile-grown.png", "art/tile-overgrown.png"],
+    land: "andes", stages: ["../terrain/art/potato-bare.png", "../terrain/art/potato-planted.png", "../terrain/art/potato-sprouting.png", "../terrain/art/potato-grown.png", "../terrain/art/potato-overgrown.png"], water: ["../terrain/art/water-full.png", "../terrain/art/water-partial.png", "../terrain/art/water-dry.png"],
+    obstacles: ["art/obst-boulder.png", "art/obst-doorway.png", "art/obst-stairs.png", "art/obst-altar.png", "art/obst-rubble.png", "art/obst-hut.png", "art/obst-channel.png", "art/obst-cactus.png", "art/obst-potato-sacks.png"],
     pen: "art/pen.png", drop: "art/falling-potatoes.png",
     icon: "art/sun.svg", hedgeBase: "#2f5a22", tint: "rgba(255,230,120,0)"
   },
@@ -24,7 +25,12 @@ window.ASSETS = {
     llamaMow: { frames: ["art/llama-mow.png"] },
     pacha: { frames: ["art/pachamama.png"] },
     pachaWalk: { frames: ["art/pachamama-walk-a.png", "art/pachamama-walk-b.png"], fps: 3 },
-    pachaRain: { frames: ["art/potato-rain.png"] }
+    pachaRain: { frames: ["art/potato-rain.png"] },
+    amaruCoil: { frames: ["art/amaru-coiled.png"] },
+    amaruFlap: { frames: ["art/amaru.png", "art/amaru-flap.png"], fps: 3 },
+    amaruJaw: { frames: ["art/amaru-jaw.png"] },
+    amaruSlither: { frames: ["art/amaru-slither-1.png", "art/amaru-slither-2.png", "art/amaru-slither-3.png"], fps: 6 },
+    amaruEat: { frames: ["art/amaru-eat-1.png", "art/amaru-eat-2.png"], fps: 1 }
   }
 };
 ASSETS.winter = ASSETS.summer;
