@@ -33,13 +33,32 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "N": "floor", "Y": "floor", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
-let penBox = null, pondBox = null;
+const KIND = { "N": "floor", "Y": "floor", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
+let penBox = null, pondBox = null, ponds = [];
 
 function box(ch) {
   let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
   L.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === ch) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }));
   return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+// every pond on the map, each squared to the tiles; its size picks Kelly's art (small, medium or large)
+function findPonds() {
+  const seen = new Set(), out = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (L.map[y][x] !== "O" || seen.has(y * W + x)) continue;
+    let x0 = x, y0 = y, x1 = x, y1 = y; const q = [[x, y]]; seen.add(y * W + x);
+    while (q.length) {
+      const [a, b] = q.pop(); x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = a + dx, ny = b + dy;
+        if (nx >= 0 && ny >= 0 && nx < W && ny < H && L.map[ny][nx] === "O" && !seen.has(ny * W + nx)) { seen.add(ny * W + nx); q.push([nx, ny]); }
+      }
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, n = w * h;
+    out.push({ x: x0, y: y0, w, h, size: n <= 4 ? "Small" : n <= 8 ? "Medium" : "Large" });
+  }
+  return out;
 }
 
 function loadLevel(i) {
@@ -55,7 +74,7 @@ function loadLevel(i) {
     if (c === "N" || c === "Y") thieves.push({ who: c === "N" ? "pan" : "satyr", x: x + .5, y: y + .5, tx: x, ty: y, px: -1, py: -1, home: null });
     if (c === "E") per = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, gone: false, scene: null, poseT: 0, born: 0, spawnT: 0 };
   }));
-  penBox = box("P"); pondBox = box("O");
+  penBox = box("P"); pondBox = box("O"); ponds = findPonds();
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; hintedPen = false;
   document.body.classList.remove("winter");
   if (siren) { mapSirenHome(); pickSirenStep(); }
@@ -715,14 +734,19 @@ function drawTiles() {
     }
   }
   // the pond is squared to the tiles: water in summer, ice in winter, inked on its outer edges
-  const big = pondBox && L.pond && art(ASSETS[season]["pond" + (L.pond === "large" ? "Large" : "Medium")]);
-  if (big) drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24);
-  else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === "pond") drawPondTile(x, y);
+  for (const p of ponds) {
+    const big = art(ASSETS[season]["pond" + p.size]);
+    if (big) drawFit(big, p.x * T - T * .1, p.y * T - T * .12, p.w * T + T * .2, p.h * T + T * .24);
+    else for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) drawPondTile(x, y);
+  }
   if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
     if (k === "shrine") drawFit(shrine, px - T * .08, py - T * .28, T * 1.16, T * 1.2);
-    if (k === "fence" && fence) {
+    if (k === "fence" && L.map[y][x] === "V" && art(A.fenceV)) {
+      // Kelly's V fence (AI assumption: it marks a fence where the path bends)
+      drawFit(art(A.fenceV), px - T * .1, py - T * .2, T * 1.2, T * 1.2);
+    } else if (k === "fence" && fence) {
       // Kelly's fence is drawn face-on, so it stays upright on both kinds of path
       drawFit(fence, px - T * .08, py - T * .1, T * 1.16, T * 1.1);
     }

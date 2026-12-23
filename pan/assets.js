@@ -7,8 +7,8 @@
 window.ASSETS = {
   summer: {
     floor: ["art/path-1.png", "art/path-2.png", "art/path-3.png"], mud: "art/floor-mud.png",
-    hedge: ["art/hedge.png"], border: "art/wall.png", fence: "art/fence.png",
-    shrine: "art/shrine.png", pen: "art/pen.png", pondMedium: "art/pond-medium.png", pondLarge: "art/pond-large.png",
+    hedge: ["art/hedge.png"], border: "art/wall.png", fence: "art/fence.png", fenceV: "art/fence-v.png",
+    shrine: "art/shrine.png", pen: "art/pen.png", pondSmall: "art/pond-small.png", pondMedium: "art/pond-medium.png", pondLarge: "art/pond-large.png",
     icon: "art/sun.svg", hedgeBase: "#3d4a1e", tint: "rgba(255,230,120,0)"
   },
   sprites: {
