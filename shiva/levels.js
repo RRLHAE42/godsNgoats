@@ -1,7 +1,7 @@
 // ============================================================
 //  SHIVA  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js).
 //  Three mazes made for Shiva: snowy Kailash above, cremation grounds below, the Ganga running down as a river.
-//    #  wall (placeholder)   .  snow path   ,  ash ground (cremation grounds)   R  the Ganga (too deep to cross)
+//    #  hedge (maze kit)   .  snow path   ,  ash ground (cremation grounds)   R  the Ganga (too deep to cross)
 //    P  pen, 2 x 2, gate on the right   @  shepherd start   g  goat   G  Shiva   N  Nandi the bull
 //    c  snake   k  gana (one of Shiva's creatures)   b  bhuta (skeleton)
 //    x  a wall that cracks open on the drum beat   y  a path that closes on the drum beat (they swap)
@@ -12,6 +12,12 @@
 //  AI assumption (spec, Figma "Hindu" pack): the tandava drum beat that swaps the x and y walls, the third eye
 //  that burns a lane through the walls for a few seconds, the river, that riding Nandi calms your goats and keeps
 //  the creatures back (Shiva is Pashupati, lord of animals). Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   m  mud (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
 // ============================================================
 window.GOD = {
   id: "shiva", name: "Shiva", realm: "Mount Kailash and the cremation grounds below it",
@@ -73,17 +79,17 @@ window.LEVELS = [
     events: SHIVA_EVENTS(12, 25),
     map: [
       "###################",
-      "#@.....#.....,,,,g#",
+      "#@.....#..mm.,,,,g#",
       "#.####.#.###.####,#",
-      "#....#...#G..x...,#",
-      "####.#####...###.,#",
+      "#....#...#G..x.X#,#",
+      "####.#####.X.###.,#",
       "#g...y...R...#PP.,#",
-      "#.###.##.R.#.#PP.,#",
+      "#.###F##.R.#.#PP.,#",
       "#...#..N.R.#.###.,#",
-      "###.#.####...x...,#",
-      "#c....#b.R.###.#.,#",
-      "#.##.##..R.,,,,,k,#",
-      "#g.....y.R..g#g..g#",
+      "###.#.####...x...##",
+      "#c....#bSR.#####.,#",
+      "#.##.##.XR.,,,,,k##",
+      "#g.....y.R.#g#g#.g#",
       "###################"
     ]
   },
@@ -95,12 +101,12 @@ window.LEVELS = [
       "#g..#.......#@......#g#",
       "#.#.#.#####.#.#####.#.#",
       "#.#...#...#...#.b.#.g.#",
-      "#.###.#.#.#####.#.###.#",
-      "####..x.#...G...#..y..#",
-      "#PP.#.###.#R###.###.#.#",
-      "#PP...#...#R#k.....#.c#",
-      "###.#.#.###R#.###.##..#",
-      "#...#...#g.R..#N#..x..#",
+      "#S###.#.#m#####.#.###.#",
+      "####X.x.#.F.G...#..y..#",
+      "#PP.#####m#R###.###X###",
+      "#PP...#...#R#k.....#Sc#",
+      "###.#.#.###R#.###.###.#",
+      "#...#...#gXR..#N#..x..#",
       "#.#####.#.#R#.#.#.###.#",
       "#..b..y.#.#R#...#.#...#",
       "#.###.###.#R###.#.#.#.#",
@@ -114,23 +120,23 @@ window.LEVELS = [
     events: SHIVA_EVENTS(10, 20),
     map: [
       "###########################",
-      "#@....#.......,,,,,,#....g#",
-      "####.#.#.#####,###,#.##.#.#",
+      "#@...S#X......,,,,,,#S...g#",
+      "####.#.#.#####,###,####.#.#",
       "#g...#.#...#g.,..#,..#..#.#",
       "#.####.###.#.###.#,###.##.#",
       "#....x...#...#G..#,,,,y...#",
       "#.##.###.###.#.###R####.#.#",
-      "#..#...#..b#...#..R..k#.#.#",
+      "#..#...#..b#...#.XR..k#.#.#",
       "##.###.#.#.###.#.#R#.##.#.#",
-      "#......#.#g....#.#R#g...#.#",
+      "#...m..#.#g....#.#R#g...#.#",
       "#.###y##.#####.#.#R###.#..#",
-      "#.#..........N...#R#.c.#.##",
+      "#.#...m..F...N...#R#.c.#.##",
       "#.#.###.#####.####R#.#.#..#",
       "#...#g#.#..c#...x.R..#.##.#",
-      "###.#.#.#.###.###.R###..#.#",
+      "###.#.#.#.###.###.R###.##.#",
       "#.....#...#PP.#...,,,,..#g#",
       "#.###.#####PP.#.#####.###.#",
-      "#g.......b###.........g.#g#",
+      "#g.......b###.........gX#g#",
       "###########################"
     ]
   }

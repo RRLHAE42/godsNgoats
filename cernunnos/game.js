@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "G": "floor", "K": "floor", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
+const KIND = { "G": "floor", "K": "floor", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
 let penBox = null, pondBox = null, ponds = [];
 
 function box(ch) {
@@ -324,7 +324,7 @@ const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in Cernunnos's forest. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
   { view: () => focus(thieves.find(t => t.who === "cern")), art: "art/cern.png", title: () => "Cernunnos", text: () => "The horned lord of the wild walks his forest. Goats in his green circle stay calm, and the wolves leave them alone. Now and then he poofs, the animals of the forest appear, and the goats nearby run to him. Pick them up there." },
   { view: () => focus(thieves.find(t => t.who === "dog")), art: "art/ghost-dog-howl.png", title: () => "The wolf pack", text: () => "Ghost wolves roam the forest as a pack. When they howl, they split into three and run through the hedges to hunt one goat. Stand right beside that goat to protect it, walk into a wolf to chase it off, or get the goat to the pen or to Cernunnos." },
-  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud", text: () => "Mud slows you and your goats down. The ghost hounds float over it." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
@@ -851,6 +851,10 @@ function drawTiles() {
     const floor = k === "mud" && mud ? mud : art(floors[tileHash(x, y) % floors.length]);
     if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = season === "summer" ? "#dacf64" : "#eaf1f6"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
+      if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
+        const pr = [].concat(A.prop || []); shadow(px + T / 2, py + T * .84, T * .42);
+        drawFit(art(pr[tileHash(x, y) % pr.length]), px - T * .06, py - T * .12, T * 1.12, T * 1.12); continue;
+      }
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
       const edge = A.border && (x === 0 || y === 0 || x === W - 1 || y === H - 1);   // a border art, when a level has one, rings the maze
       drawFit(edge ? art(A.border) : art(hedges[tileHash(x, y) % hedges.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
@@ -1068,5 +1072,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, step, go };
+window.GAME = { get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, step, go };
 }

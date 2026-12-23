@@ -9,7 +9,7 @@ window.ASSETS = {
     land: "grove", floor: ["../terrain/art/grove-path-1.png", "../terrain/art/grove-path-2.png", "../terrain/art/grove-path-3.png"], mud: "../terrain/art/grove-mud.png",
     hedge: ["art/hedge.png"], border: "art/wall.png", fence: "art/fence.png", fenceV: "art/fence-v.png",
     shrine: "art/shrine.png", pen: "art/pen.png", pondSmall: "art/pond-small.png", pondMedium: "art/pond-medium.png", pondLarge: "art/pond-large.png",
-    icon: "art/sun.svg", hedgeBase: "#3d4a1e", tint: "rgba(255,230,120,0)"
+    prop: ["../terrain/art/kit/boulder.png"], icon: "art/sun.svg", hedgeBase: "#3d4a1e", tint: "rgba(255,230,120,0)"
   },
   sprites: {
     shepWalk: { frames: ["art/shep-walk-1.png", "art/shep-walk-2.png"], fps: 6 },

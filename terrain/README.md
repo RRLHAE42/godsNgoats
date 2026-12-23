@@ -42,3 +42,49 @@ each time potatoes rain. Timings per level are in `levels.js` (AI assumption).
 ## Lands
 
 meadow, winter-meadow, grove, underworld, deep-forest, pine-forest, andes, marsh (Sobek, ready), highland (ready).
+
+## Maze kit (Dec 23)
+
+Kelly (Dec 23): "For all of the levels, do a cleanup pass where there's always hedges in each level. There's always
+obstacles and blockers or shrines... standardize those packs of things and make sure all those levels have them."
+So every god's three mazes are built from one kit, set out in `terrain.js` (`TERRAIN.kit`) and checked map by map by
+`kitcheck.js`. Source: **K** = Kelly said it, **AI** = AI assumption.
+
+| Piece | Letter | Rule | Least per map | Art | Source |
+|---|---|---|---|---|---|
+| Hedge | `#` | every maze wall and the outer border; nothing else stands in for a hedge | all walls | Kelly's hedge for the level; levels with none take Kelly's Persephone hedge, toned to the land (`kit/hedge-dry`, `-marsh`, `-night`, `-forest`, `-winter`) | K (hedges), AI (tones) |
+| Obstacle | `X` | a god-themed prop that blocks everyone, on the path, one tile or a small cluster | 3 | each god's own props; a god's own blockers count (Tapio's trees `T` and rocks `B`, Ganesha's Vighna walls, Rama's trees, Vishnu's asura blockades); gods with none get Kelly's Tapio boulder (`kit/boulder`, `kit/boulder-ash`) or, on the placeholder engine, a labeled rock | AI |
+| Fence | `F` | goats can't cross; the shepherd hops it | 1 | Kelly's fence (`kit/fence`, `kit/fence-winter`); Pan and Hades keep their own | K (rule), AI (one in every map) |
+| Shrine | `S` | goats brought to it are sent to the pen; on the placeholder engine, while the pen waits for its clear rule, it only calms them | 1 Easy, 2 Medium and Hard | Kelly's Persephone shrine (`kit/shrine`, `kit/shrine-winter`); Pan and Hades keep their own; placeholder engine: a labeled plinth | K (rule), AI (counts, the wait) |
+| Slow ground | `m`, `q`, `s` | mud, quicksand or marsh water, whichever fits the land | 1 patch | terrain pack | K (mud slows), AI (which, where) |
+| Pen | `P` | 2 x 2, gate on the right, hedges on its other three sides | 1 | each level's pen | K |
+| Ponds, rivers | `O`, `R`, `W` | stay where a level has them; a pond is walled water unless frozen | not required | terrain pack | K |
+| Glade | (none) | no 2 x 2 open plaza of plain path, except a glade a level lists on purpose (`glades: [x, y, w, h]`); the pen gate's approach and a god's own zone (Ravana's grove, Krishna's hill) are open by design | | | AI |
+
+Maze shape (AI assumption): walls read as connected hedge runs with one-tile lanes. In the Dec 23 cleanup a one-tile hedge
+blob was joined to the nearest hedge run through one path tile where it could be, and otherwise became an obstacle; an
+open 2 x 2 plaza got a hedge tile beside a hedge run, or an obstacle in the open. Every lane tile and goat can be reached
+by the shepherd, and every goat has a goat route (no fences) to the pen. Tapio's trees and rocks join his hedges in wall
+runs, as his walls, trees and paths move together (Kelly's rule).
+
+Kit art in `art/kit/`: `hedge`, `hedge-winter-1`, `hedge-winter-2`, `fence`, `fence-winter`, `shrine`, `shrine-winter`
+(Kelly's, from the Persephone page), `boulder` (Kelly's, from the Tapio page), and the AI-toned copies `hedge-dry`,
+`hedge-marsh`, `hedge-night`, `hedge-forest`, `boulder-ash`.
+
+### Which kit art each level still borrows (to draw)
+
+| Level | Hedge | Obstacle | Fence | Shrine |
+|---|---|---|---|---|
+| Persephone | own | Tapio's boulder (borrowed) | own | own |
+| Pan | own | Tapio's boulder (borrowed) | own | own |
+| Hades | own (thorns or leaves) | Tapio's boulder, greyed (borrowed) | own | own |
+| Cernunnos | own | Tapio's boulder (borrowed) | Persephone's (borrowed) | Persephone's (borrowed) |
+| Tapio | own | own trees and rocks | Persephone's (borrowed) | Persephone's (borrowed) |
+| Pachamama | Persephone's, toned dry (borrowed) | own: full potato field and maze obstacles | Persephone's (borrowed) | Persephone's (borrowed) |
+| Sobek | Persephone's, toned marsh (borrowed) | own stones and marsh plants | Persephone's (borrowed) | Persephone's (borrowed) |
+| Baal | Persephone's, toned dry (borrowed) | own props | Persephone's (borrowed) | Persephone's (borrowed) |
+| Ah Puch | Persephone's, toned night (borrowed) | PLACEHOLDER carved stones (AI) | Persephone's (borrowed) | Persephone's (borrowed) |
+| Hindu pack (placeholder engine) | Persephone's, toned to each land (borrowed) | PLACEHOLDER labeled rock; Ganesha, Rama and Vishnu also have their own blockers | Persephone's (borrowed) | PLACEHOLDER labeled plinth |
+
+Baal's straight, tee, corner and gate wall pieces are not used now that his walls are hedges (AI assumption); they wait for
+a wall set if Kelly wants one.

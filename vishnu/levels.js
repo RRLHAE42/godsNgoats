@@ -1,10 +1,10 @@
 // ============================================================
 //  VISHNU  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js), plus god.js (his avatars).
 //  Three mazes made for Vishnu: islands on the cosmic ocean, with Shesha's coils as walls.
-//    #  Shesha's coils (wall, placeholder)   .  sand path   R  the cosmic ocean (too deep)   P  pen, 2 x 2, gate on the right
+//    #  hedge (maze kit; it stood in for Shesha's coils)   .  sand path   R  the cosmic ocean (too deep)   P  pen, 2 x 2, gate on the right
 //    @  shepherd start   g  goat   G  Vishnu   f  Matsya the fish (lives in the ocean)
 //    k  where Kurma the tortoise becomes a bridge   u  sunken land that Varaha raises   v  a wall Vamana's stride opens
-//    X  an asura blockade   D  the Sudarshana discus (breaks blockades)   F  Garuda (carries you over water once)
+//    z  an asura blockade   D  the Sudarshana discus (breaks blockades)   w  Garuda (carries you over water once)
 //
 //  Everything here is an AI assumption, grounded in the Puranas (spec, Figma "Hindu" pack): every 20 seconds he takes
 //  a form that changes the map, in turn: Matsya floods the map and carries stranded goats toward the pen; Kurma becomes
@@ -12,6 +12,14 @@
 //  seconds. His conch calms every goat. Garuda carries the shepherd over water once, for 8 seconds. The churning of the
 //  ocean pushes everyone in a slow spiral, and the pen stays shut while it churns. The discus clears asura blockades.
 //  Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   q  quicksand (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
+//  the asura blockades (z) already do the obstacle job and count toward the kit's obstacles.
+//  Dec 23: the blockade is now z and Garuda w (the kit took X and F).
 // ============================================================
 window.GOD = {
   id: "vishnu", name: "Vishnu", realm: "the islands of the cosmic ocean",
@@ -30,7 +38,7 @@ window.GOD = {
   look: { wall: "#3a6a7a", mini: "#e2cc94", god: "#2a4ad0", godFill: "#dfe6ff", bg: "#12304a" },
   legend: {
     f: { tile: "river", mob: "matsya" }, k: { tile: "river", group: "kurma" }, u: { tile: "river", group: "sunken" }, v: { tile: "wall", group: "stride" },
-    X: { tile: "wall", group: "blockade" }, D: { tile: "floor", pickup: "discus" }, F: { tile: "floor", pickup: "garuda" }
+    z: { tile: "wall", group: "blockade" }, D: { tile: "floor", pickup: "discus" }, w: { tile: "floor", pickup: "garuda" }
   },
   groups: {
     kurma: { closed: "river", open: "bridge", look: "site" }, sunken: { closed: "river", open: "floor", look: "site" },
@@ -70,16 +78,16 @@ window.LEVELS = [
     map: [
       "###################",
       "#@.....fR....#...g#",
-      "#.###..RR.##.#.##.#",
-      "#...#.FRR..#.X..#.#",
-      "###.#..RR#.#.##...#",
-      "#g.....kk...G..v.g#",
-      "#.###..RR#.#.#.##.#",
+      "#.####.RR.##.#.##.#",
+      "#...#.wRR.S#.z..#.#",
+      "###.##.RR###.##.#.#",
+      "#g...q.kk...G..v.g#",
+      "#.####qRR###.####.#",
       "#.....DRR..#...#..#",
-      "#.##.#.RR.###X##.##",
+      "#X####FRR.###z##.##",
       "##PP...uu.........#",
-      "##PP.#.RR.#.#.#.#.#",
-      "####g..RR..g.....g#",
+      "##PP.#.RR.###.###.#",
+      "####g#.RR..g.....g#",
       "###################"
     ]
   },
@@ -88,19 +96,19 @@ window.LEVELS = [
     events: VISHNU_EVENTS(36),
     map: [
       "#######################",
-      "#@.....fR...#.RR...#.g#",
-      "#.###..RR.#.#.RR.#.#..#",
-      "#...#.FRR.#...kk.#....#",
-      "###.#..RR.###.RR.###X.#",
-      "###....kk...G.RR...v.g#",
-      "#PP.#..RR.#.#.RR.#.#..#",
+      "#@.....fR...#.RR...#Sg#",
+      "#.####.RR.#.#.RR.#.##.#",
+      "#...#.wRR.#...kk.#....#",
+      "###q##.RR.###.RR.###z.#",
+      "###.#..kk...G.RR...v.g#",
+      "#PP.##.RR.###.RR.####.#",
       "#PP...DRR...#.uu...#..#",
-      "###.#..RR#.##.RR#.##X##",
-      "#g.....uu.....RR......#",
-      "#.##.#.RR.#.#.RR.#.#..#",
+      "######.RR####.RR####z##",
+      "#g.....uu.F...RR......#",
+      "#.####.RR.#.#.RR.####.#",
       "#......RR.#g#.RR.v.#g.#",
-      "#g###..RR.....kk.#....#",
-      "#......RR.#..gRR.....g#",
+      "#g####.RR...#.kk.#.#X.#",
+      "#......RRS#..gRR.#...g#",
       "#######################"
     ]
   },
@@ -110,22 +118,22 @@ window.LEVELS = [
     map: [
       "###########################",
       "#@.....fR.....RR...#.....g#",
-      "#.###..RR.###.RR.#.#.###.##",
-      "#...#.FRR...#.kk.#...#..X.#",
-      "###.#..RR.#...RR.##.##.##.#",
-      "#g.....kk..G#.RR....v....g#",
-      "#.###..RR.#.#.RR#.###.##..#",
-      "#.....DRR.#...uu...#...X..#",
-      "###.#..RR.##..RR#.##.####.#",
-      "#......uu#PP..RR..........#",
-      "#g##.#.RR#PP..kk.#.#.#.#.g#",
-      "#......RR.##..RR...#...v..#",
-      "#.###..RR.....RR#.###.##..#",
-      "#...#..uu.#.#.RR....X.....#",
-      "###.#..RR.#g#.RR.##.##.##.#",
+      "#.####.RR.###.RR.#.#.###.##",
+      "#...#SwRR..q#.kk.#...#..z.#",
+      "###.##.RRq#...RR.##.##.##.#",
+      "#g.....kk.#G#.RR....v....g#",
+      "#.####.RR.#.#.RR#####.###.#",
+      "#.....DRR.#.#.uu...#...z..#",
+      "######.RR.##..RR####.####.#",
+      "#......uu#PP..RR.F........#",
+      "#g####.RR#PP..kk.###.####g#",
+      "#......RR.###.RR...#...v..#",
+      "#.####.RR.....RR#####.###.#",
+      "#...#..uu.#.#.RR....z.....#",
+      "###.##.RR.#g#.RR.##.##.##.#",
       "#g.....RR.....kk......g...#",
-      "#.###..RR.###.RR.#.#.###..#",
-      "#......RR...g.RR...#.....g#",
+      "#.####.RR.###.RR.###.####.#",
+      "#......RR...g.RR..S#.....g#",
       "###########################"
     ]
   }

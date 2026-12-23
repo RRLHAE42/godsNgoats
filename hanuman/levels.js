@@ -1,7 +1,7 @@
 // ============================================================
 //  HANUMAN  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js), plus god.js (his leaps).
 //  Three mazes made for Hanuman: hill country that changes when he moves a hill.
-//    #  wall (placeholder)   .  mountain path   ,  grassland   P  pen, 2 x 2, gate on the right
+//    #  hedge (maze kit)   .  mountain path   ,  grassland   P  pen, 2 x 2, gate on the right
 //    @  shepherd start   g  goat   G  Hanuman   d  demon
 //    Y  the radio that plays Rama's name   Z  the cane with Rama's name written all over it   J  sanjeevani herb
 //    h  where the hill stands at the start (blocks)   u  where he sets it down (open at the start; they swap)
@@ -14,6 +14,12 @@
 //  AI assumption (spec, Figma "Hindu" pack): Hanuman leaps across the maze and moves a hill; the wind of his father
 //  Vayu blows now and then; the sanjeevani herb wakes fainted goats; demons frighten goats (they faint) and chase the
 //  shepherd but don't eat goats; goats near Hanuman take courage (calm). Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   m  mud (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
 // ============================================================
 window.GOD = {
   id: "hanuman", name: "Hanuman", realm: "Hanuman's hill country",
@@ -77,17 +83,17 @@ window.LEVELS = [
     events: HANUMAN_EVENTS(20, 22),
     map: [
       "###################",
-      "#@..Y#....,,,,#..g#",
-      "#.##.#.##.#.#.#.#.#",
+      "#@XXY#....,,,,#..g#",
+      "#.##.#.##.#.#.#.###",
       "#....#.d..#.#..d..#",
       "###.###.###.#####.#",
       "#g..hhh....G..#PP.#",
       "#.#.uuu.##.##.#PP.#",
-      "#.#...#....d..###.#",
+      "#.#...#..m.dm.###F#",
       "#.###.#.###.#.....#",
       "#...d...#J..#.##.##",
-      "#.#.###.#.###..#..#",
-      "#g..,,,Z..g..#g.,g#",
+      "#.#####.#.###..#X##",
+      "#g..,,,Z..g.S#g.,g#",
       "###################"
     ]
   },
@@ -97,19 +103,19 @@ window.LEVELS = [
     events: HANUMAN_EVENTS(20, 20),
     map: [
       "#######################",
-      "#g...#...,,,,,...#...g#",
+      "#gX..#...,,,,,...#...g#",
       "#.##.#.#.#####.#.#.#.##",
       "#..#...#...d...#...#.g#",
-      "##.#####.#####.#####.##",
+      "##.#####.#####.#####F##",
       "#...hhhh...G.......d..#",
       "#.#.uuuu.#####.###.##.#",
-      "#.#......#PP...#g..#..#",
-      "#.####.#.#PP.#.#.###..#",
+      "#.#......#PP...#g..#S.#",
+      "#.####.#.#PP.#.#.####.#",
       "#@.Y.#.#.###.#...#....#",
       "#.##.#.#..d..#.#.#.##.#",
-      "#..#...###.###.#...#..#",
-      "##.###.....,,,,.d#.##.#",
-      "#g....#Z.#.g.J.#..g#.g#",
+      "#..#...###m###.#...#X.#",
+      "##.###...m.,,,,.d####.#",
+      "#g...S#Z###g#J##..g#Xg#",
       "#######################"
     ]
   },
@@ -119,23 +125,23 @@ window.LEVELS = [
     events: HANUMAN_EVENTS(18, 18),
     map: [
       "###########################",
-      "#@..#.......#g....,,,,#..g#",
-      "#.#.#.#####.#.###.##.#.##.#",
-      "#.#Y..#...#...#...#..d....#",
+      "#@..#.......#g....,,,,#S.g#",
+      "#.#.#.#####.#.###.##.####.#",
+      "#.#Y..#...#...#...#X.d....#",
       "#.#####.#.#####.#.#####.#.#",
       "#.....#.#g..d...#.....#.#.#",
       "###.#.#.###.###.#####.#.#.#",
       "#g..#.....#hhhh.......#...#",
       "#.###.###.#uuuu.###.###.###",
-      "#...#.#.#.......#G..#.....#",
-      "#.#.#.#.#.#####.#.#.#.###.#",
+      "#...#.#X#.......#G..#.....#",
+      "#.#.#.#X#.#####.#.#.#.###.#",
       "#.#.g.#...#PP.#.#.#...#d..#",
       "#.#####.###PP.#...###.#.#.#",
-      "#...d.....###.#.#.g.#...#.#",
+      "#...dmm...###.#.#.g.#...#.#",
       "###.###.#.....#.#.#.###.#.#",
       "#g..#...#.###d#...#...#.#g#",
-      "#.#.#.###.#J..#.###.#.#.#.#",
-      "#.#..Z..,,,,..,,,,..#g..#g#",
+      "#.#.#.###.#J#F#.###.#.#.#.#",
+      "#S#..Z..,,,,..,,,,..#g..#g#",
       "###########################"
     ]
   }

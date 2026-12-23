@@ -14,6 +14,15 @@
 //  (stand this close to the hunted goat to protect it), and the numbers below.
 //  dog:   speed (walking), chase (running), chaseTime, sight (tiles), howl (tiles), fright, shoo (how close you
 //         must get to chase it off), first/every (seconds between hunts)
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
+//    #  hedge: every wall and the border
+//    X  obstacle: a boulder (Kelly's Tapio boulder, borrowed until Cernunnos's own props are drawn)
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
+//    m  mud (slow ground)
+//  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
+//  and where each sits. Dec 23 cleanup (AI assumption): one-tile hedge blobs joined to a hedge run or made obstacles,
+//  open 2 x 2 plazas closed with a hedge or an obstacle.
 // ============================================================
 window.LEVELS = [
   {
@@ -23,15 +32,15 @@ window.LEVELS = [
     dog: { speed: 0.7, range: 7, chase: 2.6, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 22 },
     map: [
       "###################",
-      "#@....#...........#",
-      "#.###g###.#####.#.#",
-      "#...#...#......m..#",
-      "###.###.#.#.#.###m#",
+      "#@....#X.........X#",
+      "#.###g###.#####.###",
+      "#...#...#......mF.#",
+      "###.###.#.###.###m#",
       "#...#..g.G..#.#PP.#",
-      "#.#g#.#.OO..###PP.#",
+      "#.#g#.#.OO.####PP.#",
       "#.#.#.#.OO....###.#",
-      "#.#.#.#.....#.#...#",
-      "#.gK..#g..#.#.#.#.#",
+      "#.#.#.#...#.#.#...#",
+      "#.gK..#g#S#.#X#.#.#",
       "#.#####.###.###.#m#",
       "#.......#....g...m#",
       "###################"
@@ -44,19 +53,19 @@ window.LEVELS = [
     dog: { speed: 0.7, range: 7, chase: 2.8, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 20 },
     map: [
       "#######################",
-      "#@....#.........#...g.#",
-      "###.#.#.#.#####.#.#.#.#",
-      "#......m#.....#...#m#.#",
-      "#.#.###.###.#.#####.#.#",
+      "#@...S#.........#...g.#",
+      "###.###.#.#####.#.#.#.#",
+      "#......m#...XX#...#m#.#",
+      "#.#.###.###.#######.#.#",
       "#.#.#.m.#...g.........#",
       "#.#.#.###.###########G#",
       "#.#g#m#.g..G#...#.....#",
       "#.###m#.###.#.#.#.###.#",
       "#.......#.....#..g#PP.#",
-      "#..OOO..#g#########PP.#",
-      "#..OOO....#.......###.#",
-      "#......##.#.###.#.##..#",
-      "#....g.K.....g......m.#",
+      "##.OOO.##g#########PP.#",
+      "#..OOO....#......S###F#",
+      "#.X...###.#.###.#####.#",
+      "#...#g.K.....g......m.#",
       "#######################"
     ]
   },
@@ -67,25 +76,25 @@ window.LEVELS = [
     dog: { speed: 0.7, range: 7, chase: 3.0, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 18 },
     map: [
       "###########################",
-      "#@....#.gm......#.......#.#",
-      "###.#.###.#.......###.#.#.#",
+      "#@...S#.gm..#.#.#.......#.#",
+      "###.#####.#.......###.###.#",
       "#.......#.#.OOOOO.#.#....g#",
-      "#.###.#.#.#.OOOOO.#.#.###m#",
+      "#.###.###.#.OOOOO.#.#.###m#",
       "#.......g...OOOOO...#.m.#.#",
-      "###m#.#.OO....g...#.#.#.###",
-      "#..m#.#.OOm...#.#.....#...#",
+      "###m#.#.OO.X..g.F.###.#.###",
+      "#..m#.#.OOm..##.#.....#...#",
       "#.###.#....####.#.###m###.#",
-      "#.....#...#..G.g#..g#.#PPm#",
-      "#.#####.#.#######.#.###PP.#",
+      "#.....#.#.#..G.g#..g#.#PPm#",
+      "#.#####.#.#######.#####PP.#",
       "#.#.....#.#..........g###.#",
-      "#.#####.#.#.#####.#.#.#...#",
-      "#...#...#.#g#...#.#G..#.#.#",
-      "###.#K#.#.#.#.#.###.#.#.#.#",
+      "#.#####.#.#.#####.#.###...#",
+      "#...#...#.#g#..S#.#G..#.#.#",
+      "###.#K###.#.#.#####.#.#.#.#",
       "#...#.......#.....#.#.....#",
-      "#.###.###.###g#.#.#.#####.#",
-      "#.#...#.........#.#m..#...#",
+      "#.###.###.###g###.#.#####.#",
+      "#.#X..#.........#.#m..#...#",
       "#.###.#.#######.#.###.#.###",
-      "#.......#.............#g..#",
+      "#.......#.............#g.X#",
       "###########################"
     ]
   }

@@ -15,6 +15,15 @@
 //  open), how long each half lasts (together, alone), hardened lava is walkable and
 //  molten lava is not, what skeleton goats do, the howl timing, circle sizes, speeds,
 //  goat counts and the clock (time, in seconds).
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
+//    #  hedge: every wall and the border
+//    X  obstacle: a boulder (Kelly's Tapio boulder, greyed for the ash; borrowed until Hades' own props are drawn)
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
+//    m  mud (AI assumption: underworld mud) (slow ground)
+//  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
+//  and where each sits. Dec 23 cleanup (AI assumption): one-tile hedge blobs joined to a hedge run or made obstacles,
+//  open 2 x 2 plazas closed with a hedge or an obstacle.
 // ============================================================
 window.LEVELS = [
   {
@@ -24,15 +33,15 @@ window.LEVELS = [
     hades: { speed: 0.6, range: 6, first: 10, every: 22, bones: 10, pink: 4 },
     map: [
       "###################",
-      "#@....#...........#",
-      "#L###g###.#####.#.#",
+      "#@....#X...mm....X#",
+      "#L###g###.#####.###",
       "#L..#...#.L.......#",
-      "###.###.#.#.#.###.#",
+      "###.###.#.###.###.#",
       "#...#....C..#.#PP.#",
       "#g#.#.#gOO.F###PP.#",
       "#.#.#.#.OO...g###g#",
-      "#.###.#.....#.#E..#",
-      "#.....#...#.#.#.#.#",
+      "#.###.#...#.#.#E..#",
+      "#.....#.#.#.#X#.#.#",
       "#.#####.###.###.#.#",
       "#g......#S........#",
       "###################"
@@ -46,18 +55,18 @@ window.LEVELS = [
     map: [
       "#######################",
       "#@....#L........#.....#",
-      "###L#.#L#.#####.#.#g#.#",
-      "#...Vg..#S#...#...#.#.#",
-      "#.#.###.###.#.#####E#.#",
+      "###LX.#L#.#####.#.#g#.#",
+      "#...Vg..#S#..X#...#.#.#",
+      "#.#.###.###.#######E#.#",
       "#.#.#...#..g........F.#",
       "#.#.#.###.###########.#",
       "#.#g#.#...#C#...#.....#",
       "#.###.#.###.#.#.#.###.#",
       "#.......#.....#...#PPg#",
-      "#..OOOOg#.#########PP.#",
+      "##.OOOOg#.#########PP.#",
       "#..OOOO...#.....LL###.#",
-      "#g......#.#.###.#.##..#",
-      "#...#....g............#",
+      "#gX.....###.###.#####.#",
+      "#...#S#..gm.m.........#",
       "#######################"
     ]
   },
@@ -68,23 +77,23 @@ window.LEVELS = [
     hades: { speed: 0.6, range: 6, first: 10, every: 22, bones: 10, pink: 4 },
     map: [
       "###########################",
-      "#@....#.....F...#.......#.#",
+      "#@....#X....F.#.##.mm...#.#",
       "###L#.###.#........##.#.#.#",
-      "#.......#.#.OOOOOO..#.#...#",
-      "#.###L#.#.#.OOOOOO..#.###.#",
-      "#...F...V...OOOOOO..#...#S#",
-      "###.#.#.OO.L......g.#.#.###",
-      "#.g.#.#.OO....#.#.....#...#",
+      "#...#...#.#.OOOOOO..#.#...#",
+      "#.###L#.#.#.OOOOOO.##.###.#",
+      "#...F.#.V...OOOOOO..#...#S#",
+      "###.#.#.OO.L......g##.#.###",
+      "#.g.#.#.OO...##.#.#...#...#",
       "#.###.#....####.#.###.###.#",
-      "#....g#...#..C.g#..g#.#PP.#",
-      "#.#####.#.#######L#.###PP.#",
+      "#....g#.#.#..C.g#..g#.#PP.#",
+      "#.#####.#.#######L#####PP.#",
       "#.#.....#.#.........#.###.#",
       "#.#####.#.#.#####.#.#.#..g#",
       "#g..#E..#.#.#...#.#...#.#.#",
-      "###.#.###.#.#.#.###.###.#.#",
-      "#...#.......#.....#.#.....#",
-      "#.###.###.###.#L#.#.#####.#",
-      "#.#...#.........#.#...#g..#",
+      "###.#.###.#.#.#####.###.#.#",
+      "#...#.......#.....#.#X....#",
+      "#.###.###.#####L#.#.#####.#",
+      "#.#X..#.........#.#...#g..#",
       "#.###.#.#######.#.###.#.###",
       "#.......#..g.......g..#..S#",
       "###########################"

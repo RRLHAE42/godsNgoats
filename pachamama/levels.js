@@ -1,6 +1,6 @@
 // ============================================================
 //  PACHAMAMA  —  three mazes of the high Andes: easy, medium and hard.
-//    #  wall   .  path   P  pen, 2 x 2, gate on the right
+//    #  hedge   .  path   P  pen, 2 x 2, gate on the right
 //    Q  where Pachamama starts   @  shepherd start   g  llama
 //    W  Kelly's water feature: blocks everyone when full   A  where the Amaru sleeps
 //  Kelly's rules: Pachamama conjures potatoes that rain from the sky and fill the
@@ -17,6 +17,15 @@
 //  shepherd shoos it back to sleep from close by (shoo); how long each flood beat lasts (flood).
 //  Kelly (Dec 23): about every 20 seconds she casts potato rain or water rain, at random; the rain floods
 //  the map. AI assumption: it floods bare paths within 2 tiles of her water (wet: reach, rise, deep, fall).
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
+//    #  hedge: every wall and the border
+//    X  obstacle: Kelly's full potato field, with one of her maze obstacles standing in it on about two tiles in three
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
+//    m  mud (AI assumption) (slow ground)
+//  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
+//  and where each sits. Dec 23 cleanup (AI assumption): one-tile hedge blobs joined to a hedge run or made obstacles,
+//  open 2 x 2 plazas closed with a hedge or an obstacle.
 // ============================================================
 window.LEVELS = [
   {
@@ -28,17 +37,17 @@ window.LEVELS = [
     wet: { reach: 2, rise: 2, deep: 7, fall: 3 },
     map: [
       "###################",
-      "#@#.....WW..#...g.#",
+      "#@#S....WW..#...g.#",
       "#.###.#####.#.###.#",
-      "#..W..#....g....#.#",
-      "#.#W###.#.#######.#",
-      "#.#...............#",
-      "#.###.#.#Q#.#.###.#",
+      "#..W..#....g..XX#.#",
+      "#.#W###.#########.#",
+      "#.#........mm.....#",
+      "#.###.###Q###.###F#",
       "#.g...#......g#PP.#",
-      "#####.#.#.###.#PP.#",
+      "#####.#.#####.#PP.#",
       "#......g......###.#",
-      "#.###.#.###.####..#",
-      "#...g.....#...A...#",
+      "#.###.#####.#####.#",
+      "#...g.XXXX#...A...#",
       "###################"
     ]
   },
@@ -51,17 +60,17 @@ window.LEVELS = [
     wet: { reach: 2, rise: 2, deep: 7, fall: 3 },
     map: [
       "#######################",
-      "#@.................g..#",
-      "#######.#.#.#.###.###.#",
-      "#.#...#.....g...#g#PP.#",
-      "#.#.#.#.#.###.#.#.#PP.#",
+      "#@.............mm..gF.#",
+      "#######.###.#####.###.#",
+      "#S#XXX#.....g...#g#PP.#",
+      "#.#X###.#####.#.#.#PP.#",
       "#...........#.#...###.#",
-      "#.###.#.#.#.#.###.#g..#",
-      "#.#...#...#Q......#...#",
-      "#.#W#.#.#.#####.#.#.#.#",
+      "#.###.#.###.#.###.#g#.#",
+      "#.#...#.XX#Q......#...#",
+      "#.#W#.#.#######.#.#.#.#",
       "#g#W#..g......#g#...#.#",
-      "#.#W#.#.#.#.#W#.###.#.#",
-      "#.#...#.#...#W#.......#",
+      "#.#W#.#X#.###W#.###.#.#",
+      "#.#...#X#..S#W#.......#",
       "#.#.#.###.###W###.###.#",
       "#..g#.....WW#........A#",
       "#######################"
@@ -76,25 +85,25 @@ window.LEVELS = [
     wet: { reach: 2, rise: 2, deep: 7, fall: 3 },
     map: [
       "###########################",
-      "#@....#...#...#..W..#.....#",
-      "###.#.#.#.#.#.#.#W#.#.#.#.#",
-      "#...WWW.#...#...#W#...#.g.#",
-      "#.#####.#####.#g#W#####.#.#",
+      "#@...S#...#...#..W..#...XX#",
+      "###.###.#.#.#.#.#W#.#.#.###",
+      "#...WWW.#...#...#W#...#.gX#",
+      "#.#####.#######g#W#####F###",
       "#.#...#.#g......#...#A....#",
-      "#g#.#.#.#.###.#####.#.#.#W#",
+      "#g#.#.#.#.###.#####.#.###W#",
       "#.#.#.........#.....#....W#",
-      "#.#.#######.#.#.#.#.###.#W#",
-      "#.....#.g...#.#.#.#W#.....#",
-      "#.#.#.#.#.#.#Q#.#.#W###.#.#",
+      "#.#.#######.#.#.#.#.#####W#",
+      "#.....#.g...#.#.#.#W#XX...#",
+      "#.###.#.###.#Q#.#.#W###.###",
       "#...#.....#...#...........#",
-      "#.#g#.###.#.#.#.#####g###.#",
-      "#.....#...#...........#PP.#",
-      "#.#####.#.#g#.#####.###PP.#",
-      "#.....#.#...........g.###.#",
-      "#.#.#.#.###.#.#####.###...#",
-      "#...........#...#.....#...#",
-      "###.#.#####.#.#.#.###.###.#",
-      "#g..................#.....#",
+      "###g#.###.#.###m#####g###.#",
+      "#.....#...#...m.......#PP.#",
+      "#.#####.#.#g#######.###PP.#",
+      "#.....#.#...........gX###.#",
+      "#.###.#.###.#.#####.###X#.#",
+      "#...........#.XX#.....#X..#",
+      "###.#######.#.###.###.###.#",
+      "#g.................S#.....#",
       "###########################"
     ]
   }

@@ -10,12 +10,12 @@ window.ASSETS = {
   summer: {
     land: "meadow", floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"], mud: "../terrain/art/mud.png", hedge: ["art/hedge.png"], fence: "art/fence.png",
     shrine: "art/shrine.png", pen: "art/pen.png", pond: "art/pond-rim.png", pondDecor: "art/pond-lily.png", pondMedium: "art/pond-medium.png", pondLarge: "art/pond-large.png",
-    icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
+    prop: ["../terrain/art/kit/boulder.png"], icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
   },
   winter: {
     land: "winter-meadow", floor: ["../terrain/art/snow-path-1.png", "../terrain/art/snow-path-2.png", "../terrain/art/snow-path-3.png"], mud: "../terrain/art/ice.png", hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "art/fence-winter.png",
     shrine: "art/shrine-winter.png", pen: "art/pen-winter.png", pond: "art/pond-ice-rim.png", pondDecor: "art/pond-ice-lily.png", pondMedium: "art/pond-ice-medium.png", pondLarge: "art/pond-ice-large.png",
-    icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
+    prop: ["../terrain/art/kit/boulder.png"], icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
   },
   sprites: {
     shepWalk: { frames: ["art/shep-walk-1.png", "art/shep-walk-2.png"], fps: 6 },

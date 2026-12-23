@@ -7,8 +7,10 @@ window.ASSETS = {
   summer: {
     land: "highland", floor: ["../terrain/art/grassland.png"], dry: "../terrain/art/water-dry.png", mud: "../terrain/art/mud.png",
     water: ["../terrain/art/water-full.png", "../terrain/art/water-partial.png", "../terrain/art/water-dry.png"],
-    edge: ["art/wall-straight.png", "art/wall-tee.png", "art/wall-corner.png", "art/wall-post.png", "art/wall-ruin.png"],
-    inner: ["art/wall-straight.png", "art/wall-corner.png", "art/wall-tee.png", "art/wall-gate.png", "art/wall-ruin.png", "art/wall-ram-pillar.png", "art/wall-post.png", "art/wall-brazier.png", "art/wall-altar.png", "art/wall-bramble.png", "art/wall-boulders.png", "art/wall-pit.png", "art/wall-amphora.png", "art/wall-bull.png", "art/wall-wheat.png", "art/wall-wheat.png"],
+    // maze kit (Dec 23): Kelly's Baal pieces that stand alone are the obstacles (X); her straight, tee, corner and gate wall
+    // pieces wait for a wall set (AI assumption). The walls are the shared hedge, toned for the fields.
+    props: ["art/wall-ruin.png", "art/wall-ram-pillar.png", "art/wall-post.png", "art/wall-brazier.png", "art/wall-altar.png", "art/wall-bramble.png", "art/wall-boulders.png", "art/wall-pit.png", "art/wall-amphora.png", "art/wall-bull.png", "art/wall-wheat.png", "art/wall-wheat.png"],
+    hedge: ["../terrain/art/kit/hedge-dry.png"], fence: "../terrain/art/kit/fence.png", shrine: "../terrain/art/kit/shrine.png",
     pen: "art/pen.png", icon: "art/sun.svg", hedgeBase: "#5a3a3a", tint: "rgba(255,230,120,0)",
     fx: ["art/fx-cloud.png", "art/fx-rain.png", "art/fx-sun.png", "art/fx-dust-devil.png", "art/fx-dust.png", "art/fx-ring.png", "art/fx-bolt-2.png", "art/fx-strike.png"],
     taunts: ["art/taunt-rainmaker.png", "art/taunt-storm.png", "art/taunt-drought.png", "art/taunt-goat-charge.png", "art/taunt-lightning.png", "art/taunt-thunder-voice.png"]

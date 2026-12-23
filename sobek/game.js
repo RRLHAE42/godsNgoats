@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "#": "wall", ".": "floor", "R": "river", "C": "river", "s": "stag", "m": "mud", "q": "quick", "P": "pen", "Q": "floor", "@": "floor", "g": "floor" };
+const KIND = { "#": "wall", ".": "floor", "R": "river", "C": "river", "s": "stag", "m": "mud", "q": "quick", "P": "pen", "Q": "floor", "@": "floor", "g": "floor", "X": "wall", "F": "fence", "S": "shrine" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
 let penBox = null, pondBox = null, ponds = [];
 // Tapio: his magic mist moves the hedges, trees and rocks (Kelly's rule). obst says what each wall tile is.
 let layoutI = 0, mistT = 0, fx = [], obst = [];
@@ -263,7 +263,7 @@ function swapLayout() {
   const lay = L.layouts[layoutI];
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const c = lay[y][x]; if (c === "P") continue;
-    grid[y * W + x] = c === "." ? "floor" : "wall"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge";
+    grid[y * W + x] = c === "." ? "floor" : "wall"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "prop" : "hedge";
   }
   const clear = o => { const i = idx(o.x, o.y); if (grid[i] === "wall") grid[i] = "floor"; };
   clear(hero); goats.forEach(g => g.st !== "dead" && g.st !== "saved" && clear(g)); thieves.forEach(clear);
@@ -339,7 +339,7 @@ function loadLevel(i) {
   crop = new Array(W * H).fill(0); cropT = new Array(W * H).fill(0); hero.stunKind = "";
   flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 }; wet = { state: "none", beat: -1, t: 0, tiles: [] }; rainFx = 0; sf = { state: "none", beat: -1, t: 0, tiles: [], orig: {} }; if (amaru) amaru.t = L.amaru.sleep;
   layoutI = 0; mistT = 0; fx = []; obst = []; hero.stunT = 0;
-  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge"; }));
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "prop" : "hedge"; }));
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
   mapSiren();
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
@@ -587,7 +587,7 @@ const INTRO = [
   { view: () => focus(crocs[0]), art: "art/croc.png", title: () => "Crocodiles", text: () => "They swim the river and crawl on land. Each one has a red ring: any goat that steps inside it gets eaten. More swim in with every flood. Walk straight at one to drive it back." },
   { view: () => focus(goats[0]), art: "art/goat-scared-3.png", title: () => "Jumpy goats", text: () => "Sobek's goats scare easily. A frightened goat jumps and quivers and won't follow you. Too frightened, and it faints." },
   { view: () => focus(firstOf("s") || firstOf("m")), art: "../terrain/art/water-stagnant.png", title: () => "The marsh", text: () => "Mud and marsh water slow everyone down, and quicksand slows you to a crawl. The river is too deep to cross." },
-  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
@@ -1016,10 +1016,11 @@ function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, k = grid[i], px = x * T, py = y * T, hsh = tileHash(x, y);
     if (k === "wall") {
-      // Kelly's Sobek walls: stone walls around the edge; inside, her stone walls and marsh plants, picked by position
+      // maze kit (Dec 23): every wall is a hedge. Kelly's Sobek stones and marsh plants are the obstacles (X)
       if (!img(A.floor[0], px, py)) { ctx.fillStyle = "#d8c08a"; ctx.fillRect(px, py, pad, pad); }
-      const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1, set = edge || hsh % 3 ? A.stone : A.plant;
-      drawFit(art(set[(hsh >> 2) % set.length]), px - T * .04, py - T * .06, T * 1.08, T * 1.08);
+      if (obst[i] === "prop") { const set = hsh % 2 ? A.stone : A.plant; shadow(px + T / 2, py + T * .84, T * .42); drawFit(art(set[(hsh >> 2) % set.length]), px - T * .04, py - T * .06, T * 1.08, T * 1.08); continue; }
+      const hs = [].concat(A.hedge); ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px, py + T * .15, pad, T * .75);
+      drawFit(art(hs[hsh % hs.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
       continue;
     }
     const src = k === "river" ? A.water[0] : k === "flood" ? A.water[WATER_ART.indexOf(sf.state)] : k === "stag" ? A.stagnant : k === "mud" ? A.mud : k === "quick" ? A.quicksand : A.floor[hsh % A.floor.length];
@@ -1027,6 +1028,12 @@ function drawTiles() {
     if (k === "flood" && sf.state === "partial") { ctx.fillStyle = "rgba(60,180,190,0.25)"; ctx.fillRect(px, py, pad, pad); }
   }
   if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
+  // maze kit: Kelly's shrine and fence art on top of the ground (Dec 23)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = grid[y * W + x], px = x * T, py = y * T;
+    if (k === "shrine") drawFit(art(A.shrine), px - T * .08, py - T * .28, T * 1.16, T * 1.2);
+    if (k === "fence") drawFit(art(A.fence), px - T * .08, py - T * .1, T * 1.16, T * 1.1);
+  }
 }
 
 function drawPondTile(x, y) {
@@ -1235,5 +1242,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get crocs() { return crocs; }, get sf() { return sf; }, step, go };
+window.GAME = { get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get crocs() { return crocs; }, get sf() { return sf; }, step, go };
 }

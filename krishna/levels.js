@@ -1,7 +1,7 @@
 // ============================================================
 //  KRISHNA  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js), plus god.js (flute and storm).
 //  Three mazes made for Krishna: Vrindavan's forests and the Yamuna river.
-//    #  trees (wall, placeholder)   .  grove path   R  the Yamuna (too deep; fords are paths)   P  pen, 2 x 2, gate on the right
+//    #  hedge (maze kit; it stood in for trees)   .  grove path   R  the Yamuna (too deep; fords are paths)   P  pen, 2 x 2, gate on the right
 //    @  shepherd start   g  goat   G  Krishna   U  under Govardhan hill (shelter)   o  butter pot
 //    K  Kaliya, the serpent   k  the stretch of the Yamuna that Kaliya poisoned
 //
@@ -12,6 +12,12 @@
 //  poisons a stretch of the Yamuna: goats near it get uneasy, and he takes goats inside his ring from the water. Butter
 //  pots calm goats nearby. Gather your goats under the hill while the storm passes; the pen opens after the first
 //  storm. Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   m  mud (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
 // ============================================================
 window.GOD = {
   id: "krishna", name: "Krishna", realm: "Vrindavan and the Yamuna",
@@ -62,16 +68,16 @@ window.LEVELS = [
     map: [
       "###################",
       "#@...#...o#...#..g#",
-      "#.##.#.##.#.#.#.#.#",
-      "#...o....G..UUU...#",
-      "#.###.#.###.UUU#.##",
+      "#.##.#.##.#.###.###",
+      "#...o...FGm.UUU...#",
+      "#X#####.###.UUUX.##",
       "#RRkKkR.RRRRRRRR.R#",
       "#.....#.#.....#...#",
       "#.###.#.#.###.#.#.#",
       "#g..o......g#..##.#",
-      "#.#.###.#.#.#.#PP.#",
-      "#.......#.....#PP.#",
-      "#g#..o#...g#...##g#",
+      "#.#####.#X###.#PP.#",
+      "#...#...##....#PP.#",
+      "#g#..o#...g##.S##g#",
       "###################"
     ]
   },
@@ -80,18 +86,18 @@ window.LEVELS = [
     events: KRISHNA_EVENTS(12),
     map: [
       "#######################",
-      "#@...#..o.RR...#....#g#",
+      "#@...#..o.RR..S#....#g#",
       "#.##.#.##.RR.###.##.#.#",
-      "#.......#.RR..g...#...#",
-      "###.###.#....#.##.#.#.#",
+      "#.m.....#.RR..g...#...#",
+      "###m###.#....#.##.#.#.#",
       "###.......RR.#......#.#",
-      "#PP.#.#.#.kk.#.#UUUU..#",
-      "#PP...#G..Kk....UUUU.g#",
-      "###.#.#.#.kk.#.#UUUU#.#",
+      "#PP.#####.kk.###UUUU#.#",
+      "#PP..X#G..Kk....UUUU.g#",
+      "###F#####.kk.#.#UUUU#.#",
       "#g........RR.#.##.###.#",
-      "#.#####.#.............#",
-      "#..o..#...RR.###.###..#",
-      "#.###.###.RR..o#...#.##",
+      "#.#######.............#",
+      "#..o..#XX.RR.###.###.##",
+      "#.###.###.RR.#o#.#S#.##",
       "#g......g.RR.....g...g#",
       "#######################"
     ]
@@ -101,23 +107,23 @@ window.LEVELS = [
     events: KRISHNA_EVENTS(14),
     map: [
       "###########################",
-      "#@....#.....o....#.....#.g#",
-      "#.###.#.###.###.#.#.###.#.#",
+      "#@....#.....o...X#.....#Sg#",
+      "#.###.#.###.###.###.#####.#",
       "#...#...#..g..#...#...#...#",
       "#.#.#.#.#.###.#.#.#.#.#.###",
       "#.#...#...#G.o..#.g.#.....#",
       "#.###.###.#.###.#.###.###.#",
-      "#..g..#.......#.....#.....#",
+      "#..g..#X......#.m.m.......#",
       "#RRRR.RRkkKkkRRRRRRR.RRRRR#",
       "#RRRR.RRRRRRRRRRRRRR.RRRRR#",
-      "#.....#.....g.#.....#.....#",
+      "#.....#.....g.#.......F...#",
       "#.###.#.###.#.#.###.#.###.#",
-      "#...#...#...#...#...#.###.#",
-      "#.#.#.###.UUUUU.###.#.#PP.#",
+      "#..S#...#...#...#...#.###.#",
+      "#.###.###.UUUUU.###.#.#PP.#",
       "#g........UUUUU.......#PP.#",
       "#.###.###.UUUUU.###.#####.#",
-      "#..o...g.........g...o...g#",
-      "#g..#....#.......#....#...#",
+      "#.#o..#g.........g..#o..#g#",
+      "#g..#...##X#.#.#.##...#...#",
       "###########################"
     ]
   }

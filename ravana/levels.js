@@ -1,7 +1,7 @@
 // ============================================================
 //  RAVANA  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js), plus god.js (his ten heads).
 //  Three mazes made for Ravana: golden Lanka, its palace walls, and the Ashoka grove where captives are kept.
-//    #  palace wall (placeholder)   .  golden sand path   A  the Ashoka grove   P  pen, 2 x 2, gate on the right
+//    #  hedge (maze kit; it stood in for the palace walls)   .  golden sand path   A  the Ashoka grove   P  pen, 2 x 2, gate on the right
 //    @  shepherd start   g  goat   G  Ravana   p  Pushpaka, his flying chariot   r  rakshasa guard   L  a lamp to light
 //
 //  Everything here is an AI assumption, grounded in the Ramayana (spec, Figma "Hindu" pack). Ravana is shown as the
@@ -10,6 +10,12 @@
 //  herd. Pushpaka also flies on its own now and then, and carries a goat to the Ashoka grove. His veena music lulls
 //  goats near him to a stop. Rakshasa guards keep to their posts. Light ten lamps, one to quiet each head, and free
 //  the goats from the grove, then pen them. Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   q  quicksand (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
 // ============================================================
 window.GOD = {
   id: "ravana", name: "Ravana", realm: "golden Lanka",
@@ -57,14 +63,14 @@ window.LEVELS = [
       "#@..L#.....#L..AAA#",
       "#.##.#.###.#.##AAA#",
       "#L.#...#p..L...AgA#",
-      "##.###.#.###.#.####",
-      "#g...L...G...r..L.#",
-      "#.##.###.#.###.##.#",
+      "##.###.#.###F######",
+      "#g...L.q.GXq.r..L.#",
+      "#.##.###.#####.##.#",
       "#..#...#...#.L.#g.#",
-      "##.###.###.#.#.##.#",
-      "#...r...L.....#PP.#",
-      "#.#.#.#.#.#.#.#PP.#",
-      "#g..L...#.g..L###g#",
+      "##.###.###.#.####.#",
+      "#X..r...L.....#PP.#",
+      "#X###.###.###.#PP.#",
+      "#g..L..S#.g..L###g#",
       "###################"
     ]
   },
@@ -73,15 +79,15 @@ window.LEVELS = [
     cones: { len: 5, half: 9, spin: 0.25, alarm: 1.2 },
     map: [
       "#######################",
-      "#@...L#.....#.L...###.#",
-      "#.###.#.###.#.##..#PP.#",
+      "#@X..L#.....#.LS..###X#",
+      "#.###.#.###.#.###.#PP.#",
       "#...#....g#....#L.#PP.#",
       "###.#.###.####.#.####.#",
-      "#.L....p...G....r...L.#",
-      "#.###.#.###.###.###.#.#",
+      "#.L....p..qGXq..r...L.#",
+      "#.###.#.###.###.###.#F#",
       "#...#.#..L...L..#g..#g#",
       "###.#.###.###.###.###.#",
-      "#.......r...g.....L...#",
+      "#S......r...g.....L...#",
       "#####.###.####.###.##.#",
       "#AAAA..L#....#g..#....#",
       "#AgAA#r##.##.#.#.#.##.#",
@@ -95,22 +101,22 @@ window.LEVELS = [
     mobs: { pushpaka: { every: 17 } },
     map: [
       "###########################",
-      "#@....L#.......#....L#...g#",
-      "#.###.#.###.#.#.##.##.#.#.#",
+      "#@....L#.......#....L#S..g#",
+      "#.###.#.###.###.##.####.###",
       "#.#...#...#...#..L...#....#",
       "#.#.###.#.###.#.###.##.##.#",
-      "#....L..#...p....r.....L..#",
-      "###.###.#.###.###.###.###.#",
+      "#Xq..L..#...p....r.....L..#",
+      "###q###.#.###.###.###.###.#",
       "#.....#......G......#....g#",
-      "###.#.#.####.#.####.#.###.#",
+      "###.###.####.X.####.#.###.#",
       "#PP...#..L#AAAAA#L......r.#",
-      "#PP.#...#.#AgAgA#.###.###.#",
+      "#PP.#.F.#.#AgAgA#.###.###.#",
       "###.#.#.#.#AAAAA#.#g....#.#",
       "#.....#...###.###.###.#L..#",
       "#.###.###g..........#.#.#.#",
       "#..L#...#.###.###.#.....#L#",
       "###.#.#.#.#r....#.###.###.#",
-      "#g....#...L.........#....g#",
+      "#g#...#.#.L.X.X.#...#.#S#g#",
       "#...#g....#....g..#.......#",
       "###########################"
     ]

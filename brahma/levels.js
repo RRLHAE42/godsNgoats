@@ -1,7 +1,7 @@
 // ============================================================
 //  BRAHMA  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js), plus god.js (the lotus bloom).
 //  Three mazes made for Brahma: a lotus pond with a Veda scroll on an islet in each direction.
-//    #  wall (placeholder)   .  sand path   R  pond water (too deep)   P  pen, 2 x 2, gate on the right
+//    #  hedge (maze kit)   .  sand path   R  pond water (too deep)   P  pen, 2 x 2, gate on the right
 //    @  shepherd start   g  goat   G  Brahma on his lotus   V  Veda scroll   H  the hamsa swan
 //    1 2 3 4  lotus pads to the north, east, south and west (water until they bloom into a path)
 //    i  maya: it looks like a path but it is water   u  Madhu   y  Kaitabha
@@ -11,6 +11,12 @@
 //  paths; some paths are maya, illusion: they look solid but are water; the hamsa swan, who can tell milk from water,
 //  shows the real paths for a few seconds; the demons Madhu and Kaitabha, who stole the Vedas in the old stories,
 //  fly in and carry the scrolls away; win back all four scrolls to open the pen. Every number is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   m  mud (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
 // ============================================================
 window.GOD = {
   id: "brahma", name: "Brahma", realm: "Brahma's lotus pond",
@@ -66,16 +72,16 @@ window.LEVELS = [
     events: [{ type: "hook", name: "bloom", first: 8, every: 20 }],
     map: [
       "###################",
-      "#@...#..RVR..#...g#",
-      "#.##.#.#R1R#.#.#..#",
-      "#....H..........RR#",
-      "#.###.##.##..##.2V#",
-      "#RR...#.....#g..RR#",
+      "#@...#..RVR#.#...g#",
+      "#.##.#.#R1R#.#.X.##",
+      "#....H.#........RR#",
+      "#S###.##.##.###.2V#",
+      "#RR.#.#.X.#.#g#.RR#",
       "#V4...i..G..i.....#",
-      "#RR.#.##...##.#.#.#",
-      "#...#.u.....y.###.#",
-      "#.#g#.##...##.#PP.#",
-      "#.#...#.R3R...#PP.#",
+      "#RR.#.###.###.#.#.#",
+      "#...#.u..Xmmy.###.#",
+      "#.#g#F##...##.#PP.#",
+      "#.#...#.R3R.#.#PP.#",
       "#g..#...RVR.g.###g#",
       "###################"
     ]
@@ -88,17 +94,17 @@ window.LEVELS = [
       "#######################",
       "#@...#...#RVR#...#...g#",
       "#.##.#.#.#R1R#.#.#.##.#",
-      "#......#......H#g.....#",
-      "###.##.#.##i##.#.##.#.#",
-      "###......#...#......RR#",
-      "#PP.#.#g.i...i..#...RR#",
-      "#PP...#..#.G.#......2V#",
-      "###.#....#...#.##.#.RR#",
-      "#....g#.###.###.......#",
+      "#.m....#......H#g.....#",
+      "###m##.#.##i##.#.##.###",
+      "###....#.#.X.#......RR#",
+      "#PP.###g.i.X.i.##.X.RR#",
+      "#PP...##.#.G.#..#...2V#",
+      "#####....##.##.####.RR#",
+      "#X...g#####.###.F.....#",
       "#RR.#.u.......y.#g###.#",
-      "#V4.#.###.#.#.###.....#",
-      "#RR.......R3R.....#.#.#",
-      "#g..#...#.RVR..g.#..#g#",
+      "#V4.#.#####.#####.....#",
+      "#RR...#...R3RS##..#.#.#",
+      "#g..#...#.RVR..g.##S#g#",
       "#######################"
     ]
   },
@@ -109,21 +115,21 @@ window.LEVELS = [
     map: [
       "###########################",
       "#@....#....#RVR#.g..#....g#",
-      "#.###.#.##.#R1R#.##.#.#RRR#",
+      "#.###.#.##.#R1R#.##.#.XRRR#",
       "#...#.......R1R........22V#",
-      "#.#.#g###.#.....#.###.#RRR#",
+      "#.#.#g###.#.....#.#####RRR#",
       "#.#.....#.###i###...#.....#",
-      "#.###.#...........#g###.#.#",
-      "#.....#.###.#.#.###...#...#",
-      "#RRR.##.#.........#.#.###.#",
-      "#V44....i....G....i.#.#PP.#",
-      "#RRR.#..#.g.......#...#PP.#",
-      "#....#.###.##.##.##.#.###.#",
-      "#g##..u...#H.........y#...#",
-      "#.#..###.#.##.##.#.##.##.##",
-      "#...#.......R3R.......#g..#",
-      "#.#.#.###.#.R3R.#.###.#.#.#",
-      "#g......#...RVR.........#g#",
+      "#.###.#...........#g###.###",
+      "#.....#.###.###.###...#...#",
+      "#RRR.##.#...#.#...#.#.###.#",
+      "#V44....i.X..G.XX.i.#.#PP.#",
+      "#RRR.#.##.g.#.#...#...#PP.#",
+      "#....#.###.##.##.##.#####.#",
+      "#g##..u..##H.........y#...#",
+      "#.#..###.#S##.##.####.##.##",
+      "#...#.......R3R...mm..#g..#",
+      "#.###.#####.R3R.#####F#.#.#",
+      "#g#...#S#...RVR...#.#...#g#",
       "#...#.....#.RRR.#...g.#...#",
       "###########################"
     ]

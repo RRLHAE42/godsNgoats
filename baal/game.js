@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "#": "wall", ".": "floor", "m": "mud", "P": "pen", "Q": "floor", "@": "floor", "g": "floor" };
+const KIND = { "#": "wall", ".": "floor", "m": "mud", "P": "pen", "Q": "floor", "@": "floor", "g": "floor", "X": "wall", "F": "fence", "S": "shrine" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
 let penBox = null, pondBox = null, ponds = [];
 // Tapio: his magic mist moves the hedges, trees and rocks (Kelly's rule). obst says what each wall tile is.
 let layoutI = 0, mistT = 0, fx = [], obst = [];
@@ -302,7 +302,7 @@ function swapLayout() {
   const lay = L.layouts[layoutI];
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const c = lay[y][x]; if (c === "P") continue;
-    grid[y * W + x] = c === "." ? "floor" : "wall"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge";
+    grid[y * W + x] = c === "." ? "floor" : "wall"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "prop" : "hedge";
   }
   const clear = o => { const i = idx(o.x, o.y); if (grid[i] === "wall") grid[i] = "floor"; };
   clear(hero); goats.forEach(g => g.st !== "dead" && g.st !== "saved" && clear(g)); thieves.forEach(clear);
@@ -378,7 +378,7 @@ function loadLevel(i) {
   crop = new Array(W * H).fill(0); cropT = new Array(W * H).fill(0); hero.stunKind = "";
   flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 }; wet = { state: "none", beat: -1, t: 0, tiles: [] }; rainFx = 0; sf = { state: "none", beat: -1, t: 0, tiles: [], orig: {} }; if (amaru) amaru.t = L.amaru.sleep;
   layoutI = 0; mistT = 0; fx = []; obst = []; hero.stunT = 0;
-  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge"; }));
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "prop" : "hedge"; }));
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
   mapSiren();
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
@@ -625,7 +625,7 @@ const INTRO = [
   { view: () => focus(thieves[0]), art: "art/baal.png", title: () => "Baal", text: () => "The goat-horned storm god walks his fields and taunts you. Every so often he changes the weather or comes after you himself." },
   { view: () => focus(thieves[0]), art: "art/taunt-storm.png", title: () => "Rain, storm and drought", text: () => "Rain floods the paths shallow, so everyone wades. His storm floods them deep and leaves everyone on a little island. His drought cracks the ground, kills the wheat and slows everyone in the heat." },
   { view: () => focus(thieves[0]), art: "art/taunt-lightning.png", title: () => "Lightning, thunder and the charge", text: () => "Lightning strikes inside the yellow rings, so lead your goats out of them. His thunder voice scatters nearby goats. And when he charges, get out of his way." },
-  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
@@ -1064,17 +1064,28 @@ function drawTiles() {
     const i = y * W + x, k = grid[i], px = x * T, py = y * T, hsh = tileHash(x, y);
     const ground = drought > 0 ? A.dry : A.floor[hsh % A.floor.length];
     if (k === "wall") {
-      // Kelly's Baal walls and obstacles: walls and posts round the edge, any of them inside, picked by position
+      // maze kit (Dec 23): every wall is a hedge. Kelly's Baal props (altar, amphora, bull, wheat and the rest) are the obstacles (X)
       if (!img(ground, px, py)) { ctx.fillStyle = "#8fae5a"; ctx.fillRect(px, py, pad, pad); }
-      const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1, set = edge ? A.edge : A.inner, pick = set[(hsh >> 2) % set.length];
-      if (drought > 0 && pick.includes("wheat")) { ctx.save(); ctx.filter = "grayscale(1) brightness(0.6)"; drawFit(art(pick), px - T * .04, py - T * .06, T * 1.08, T * 1.08); ctx.restore(); }
-      else drawFit(art(pick), px - T * .04, py - T * .06, T * 1.08, T * 1.08);
+      if (obst[i] === "prop") {
+        const set = A.props, pick = set[(hsh >> 2) % set.length]; shadow(px + T / 2, py + T * .84, T * .42);
+        if (drought > 0 && pick.includes("wheat")) { ctx.save(); ctx.filter = "grayscale(1) brightness(0.6)"; drawFit(art(pick), px - T * .04, py - T * .06, T * 1.08, T * 1.08); ctx.restore(); }
+        else drawFit(art(pick), px - T * .04, py - T * .06, T * 1.08, T * 1.08);
+        continue;
+      }
+      const hs = [].concat(A.hedge); ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px, py + T * .15, pad, T * .75);
+      drawFit(art(hs[hsh % hs.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
       continue;
     }
     const src = k === "flood" ? A.water[WATER_ART.indexOf(sf.state)] : k === "mud" ? A.mud : ground;
     if (!img(src, px, py)) { ctx.fillStyle = k === "flood" ? "#3fb8b4" : "#8fae5a"; ctx.fillRect(px, py, pad, pad); }
   }
   if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
+  // maze kit: Kelly's shrine and fence art on top of the ground (Dec 23)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = grid[y * W + x], px = x * T, py = y * T;
+    if (k === "shrine") drawFit(art(A.shrine), px - T * .08, py - T * .28, T * 1.16, T * 1.2);
+    if (k === "fence") drawFit(art(A.fence), px - T * .08, py - T * .1, T * 1.16, T * 1.1);
+  }
 }
 
 function drawPondTile(x, y) {
@@ -1269,5 +1280,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get crocs() { return crocs; }, get sf() { return sf; }, get drought() { return drought; }, get zaps() { return zaps; }, step, go };
+window.GAME = { get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get crocs() { return crocs; }, get sf() { return sf; }, get drought() { return drought; }, get zaps() { return zaps; }, step, go };
 }

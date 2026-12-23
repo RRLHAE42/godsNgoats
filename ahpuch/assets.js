@@ -7,6 +7,7 @@ window.ASSETS = {
   summer: {
     land: "underworld-stone", floor: ["../terrain/art/mountain-path.png"], quicksand: "../terrain/art/quicksand.png",
     wall: ["art/wall-placeholder-1.png", "art/wall-placeholder-2.png", "art/wall-placeholder-3.png", "art/wall-placeholder-1.png"],
+    mud: "../terrain/art/mud.png", hedge: ["../terrain/art/kit/hedge-night.png"], fence: "../terrain/art/kit/fence.png", shrine: "../terrain/art/kit/shrine.png",
     pen: "art/pen.png", icon: "art/sun.svg", hedgeBase: "#463e54", tint: "rgba(80,30,110,0.06)"
   },
   sprites: {

@@ -1,9 +1,9 @@
 // ============================================================
 //  RAMA  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js).
 //  Three mazes made for Rama: the magical Dandaka forest, a river, and Lanka on the far bank.
-//    #  wall (placeholder)   .  forest floor   ,  grassland   R  river (too deep to cross)   P  pen, 2 x 2, gate on the right
+//    #  hedge (maze kit)   .  forest floor   ,  grassland   R  river (too deep to cross)   P  pen, 2 x 2, gate on the right
 //    @  shepherd start   g  goat   G  Rama   M  the monkey (a vanara) who joins you   t  mysterious tree
-//    S  a stone with Rama's name on it   b  where the stones float (river until a stone is placed)
+//    n  a stone with Rama's name on it   b  where the stones float (river until a stone is placed)
 //    V  Ravana   r  forest creature   D  the golden deer
 //
 //  Kelly's rule (Dec 23, her words): "think about going through magical forests and trees, and the only way you can
@@ -16,6 +16,14 @@
 //  AI assumption (spec, Figma "Hindu" pack): the golden deer (Maricha) that lures goats away; that the trees grab
 //  goats that come near; that Rama's bow keeps forest creatures back near him; that Ravana yields rather than dies.
 //  Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   m  mud (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
+//  the mysterious trees (t) already do the obstacle job and count toward the kit's obstacles.
+//  Dec 23: the stones with Rama's name are now n (the kit took S).
 // ============================================================
 window.GOD = {
   id: "rama", name: "Rama", realm: "the Dandaka forest, the river and Lanka beyond it",
@@ -35,7 +43,7 @@ window.GOD = {
   land: "deep-forest", alt: "grassland", altKind: "grassland",
   look: { wall: "#3f5a34", mini: "#8a7a5a", altMini: "#9fc26a", god: "#2a6ad0", godFill: "#d8e6ff", bg: "#1f2c1a" },
   legend: {
-    M: { tile: "floor", ally: true }, t: { tile: "wall", group: "tree" }, S: { tile: "floor", pickup: "stone" }, b: { tile: "river", group: "site" },
+    M: { tile: "floor", ally: true }, t: { tile: "wall", group: "tree" }, n: { tile: "floor", pickup: "stone" }, b: { tile: "river", group: "site" },
     V: { tile: "floor", mob: "ravana" }, r: { tile: "floor", mob: "creature" }, D: { tile: "floor", mob: "deer" }
   },
   groups: {
@@ -79,15 +87,15 @@ window.LEVELS = [
       "###################",
       "#@...#...t..RR...g#",
       "#.##.#.#.##.RR.##.#",
-      "#..M..G#S.#.RR....#",
+      "#..M..G#n.#.RR....#",
       "##.#####.##.RR.##.#",
-      "#g...t.....tRR..V.#",
-      "#.#.##.###t.bb....#",
-      "#.#.#S..#.#tRR.##.#",
+      "#g...t.F.m.tRR..V.#",
+      "#.#.##.###t.bb.#.##",
+      "#.#.#n..#.#tRR.##S#",
       "#...#.###.#gRR.#g.#",
-      "###.#.#PP.#.RR.#..#",
-      "#r..D.#PP...RR....#",
-      "#g....###.g.RR..r.#",
+      "###.#.#PP.#.RR.##.#",
+      "#r..D.#PP...RR.##.#",
+      "#g##.####.g#RR..r.#",
       "###################"
     ]
   },
@@ -97,18 +105,18 @@ window.LEVELS = [
     map: [
       "#######################",
       "#@.G.#......t..RR..g..#",
-      "#.##.#.####.#.#RR.###.#",
-      "#..#.g.#..#.#..RR.#...#",
-      "##.#.#.#.M#.##.RR.#.#.#",
-      "#g.#.#...#.g..tRR...#.#",
-      "#..t.###.#.##t#RR.###.#",
-      "#.##...#.S.#t..bb..V..#",
-      "#....#.#.###.#.RR.###.#",
+      "#.##.#.####.###RR.###.#",
+      "#..#.g.##.#.#..RR.#...#",
+      "##S#.#.#.M#.##.RR.#.#.#",
+      "#g##.#...#mg..tRR...#.#",
+      "#..t.###.#m##tXRR.###.#",
+      "#.##...#.n.#t..bb..V..#",
+      "#....#.#.###F#.RR.###.#",
       "#.##.#...#PP.#.RR...#.#",
       "#.D#.###g#PP.t.RR.#.#.#",
-      "#..#...#.###.#tRR.#..g#",
-      "#r.###.#.S...#.RR.##.##",
-      "#g....,,,,,#g.SRR..r..#",
+      "#.##...#.###.#tRR.#..g#",
+      "#r.###.##n#..#.RR.##.##",
+      "#g#S..,,,,,#g.nRR..r..#",
       "#######################"
     ]
   },
@@ -121,19 +129,19 @@ window.LEVELS = [
       "#.#.#.#####.#.###.#.###.#.#",
       "#.#...#.Gg#.#...#...#...#.#",
       "#.#####.#.#.###.#####.#####",
-      "#...M...#.#...t.......#PP.#",
-      "###.#####.###.#.#####.#PP.#",
+      "#...M...#.#...t..mm...#PP.#",
+      "###.#####.###.#.#####F#PP.#",
       "#g#...#...#.g.#.#.g.#.###.#",
-      "#.###.#.#.#.###.#.#.#...S.#",
-      "#..g..#.#...#S..t.#...#.#.#",
-      "#.#.###.#####t#####.#.#.#.#",
-      "#.#..S.....Dt.t....#g.r...#",
+      "#.###.#.#.#.###.#.#.#...n.#",
+      "#..g..#.#...#n..t.#...#.#.#",
+      "#.#.###.#####t#####.###.#.#",
+      "#S#..n.....Dt.t...##g.r...#",
       "#RRRRRRRRRRRRbRRRRRRRRRRRR#",
       "#RRRRRRRRRRRRbRRRRRRRRRRRR#",
       "#.....#.....t.........#...#",
       "#.###.#.###.#.#######.#.#.#",
-      "#..g#...#r..#...V...#...#g#",
-      "#g....#...#...#.....t..#..#",
+      "#.#g#...#r..#...V.#.#...#g#",
+      "#g....#...#...##.#..t.##S.#",
       "###########################"
     ]
   }

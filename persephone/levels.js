@@ -22,6 +22,15 @@
 //  runs out (Kelly's rule; the lengths are AI assumption).
 //  pond: which of Kelly's pond pictures covers the pond ("medium" is
 //  her rectangle, "large" her stepped pond; the map's O tiles follow it).
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
+//    #  hedge: every wall and the border
+//    X  obstacle: a boulder (Kelly's Tapio boulder, borrowed until Persephone's own props are drawn)
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
+//    m  mud (ice in winter) (slow ground)
+//  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
+//  and where each sits. Dec 23 cleanup (AI assumption): one-tile hedge blobs joined to a hedge run or made obstacles,
+//  open 2 x 2 plazas closed with a hedge or an obstacle.
 // ============================================================
 window.LEVELS = [
   {
@@ -31,17 +40,17 @@ window.LEVELS = [
     persephone: { radius: 2, speed: 0.7, range: 5, every: 4, max: 4 },
     map: [
       "#################",
-      "#@....g.#.......#",
-      "#.####..#.####..#",
+      "#@....g.#......##",
+      "#.#####.#.####..#",
       "#.#g......#..M#.#",
-      "#.#.###.#.#.###.#",
-      "#...#S...mmm....#",
+      "#.#.###.###.###.#",
+      "#...#S...mmm#...#",
       "###.#.#.OOOO#.#.#",
       "#g....#.OOOOF.#.#",
-      "#.###.#.....###.#",
-      "#...g...#.g.#PP.#",
-      "#.#.#.#.S.#.#PP.#",
-      "#.E.#.mm..g..##.#",
+      "#.###.#...X.###.#",
+      "#...g...X.g.#PP.#",
+      "#.#####.S.###PP.#",
+      "#.E.#.mm..g..##X#",
       "#################"
     ]
   },
@@ -52,17 +61,17 @@ window.LEVELS = [
     persephone: { radius: 2, speed: 0.7, range: 6, every: 5, max: 4 },
     map: [
       "#####################",
-      "#@....g#.mmm........#",
+      "#@....g#.mmm.......##",
       "#.###.##.###.#####..#",
       "#.#g.......#.....M#.#",
-      "#.#.###.##...###.##.#",
+      "#.#.###.##.#.###.##.#",
       "#...#S.mmm.....#....#",
-      "###.#.#.OOOO.#.#.##.#",
+      "###.#.#XOOOO.#.#.##.#",
       "#g...g#OOOOOO#...#..#",
       "#.###.#.OOOO.F.#.##.#",
-      "#...#....g..S..##PP.#",
-      "#.#.#.###.#g##.##PP.#",
-      "#.g...#.E...g..F.##.#",
+      "#..X#....g..S..##PP.#",
+      "#.###.#####g##.##PP.#",
+      "#.g...#.E...g..F.##X#",
       "#####################"
     ]
   },
@@ -75,19 +84,19 @@ window.LEVELS = [
       "#########################",
       "#@....#...........#.....#",
       "#.###.#.###.#####.#.###.#",
-      "#.#g......#.....M.#...#.#",
+      "#.#g.....S#.....M.#...#.#",
       "#.#.####.##.###.###.#.#.#",
       "#...#.mmm....#......#...#",
       "###.#.##F###.#.####.###.#",
-      "#g..g.##OOOO.#....#....g#",
+      "#g..g.##OOOOX#....#....g#",
       "#.###.#OOOOOOF.#.##.###.#",
-      "#...#.#.OOOO.#.#....#.#.#",
+      "#...#.#XOOOO.###....#.#.#",
       "#.#.#mmm........#.#.#...#",
-      "#.#.#####.##F##.#.#.##.##",
+      "#.#.#####.##F##.#.#.##X##",
       "#...g...#.g.#.S.#..g.####",
-      "#.#####.#.###.#.###.#PP.#",
+      "#.#####.#.###.#####.#PP.#",
       "#g......#.....F.....#PP.#",
-      "#.##g####.###.###.#.###.#",
+      "#.##g####.###.###.#####.#",
       "#.......E....mmm......g.#",
       "#########################"
     ]

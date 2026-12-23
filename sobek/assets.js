@@ -8,6 +8,7 @@ window.ASSETS = {
     stagnant: "../terrain/art/water-stagnant.png", water: ["../terrain/art/water-full.png", "../terrain/art/water-partial.png", "../terrain/art/water-dry.png"],
     stone: ["art/wall-stone-1.png", "art/wall-stone-2.png", "art/wall-stone-3.png", "art/wall-stone-4.png"],
     plant: ["art/wall-plant-1.png", "art/wall-plant-2.png", "art/wall-plant-3.png", "art/wall-plant-4.png"],
+    hedge: ["../terrain/art/kit/hedge-marsh.png"], fence: "../terrain/art/kit/fence.png", shrine: "../terrain/art/kit/shrine.png",
     pen: "art/pen.png", icon: "art/sun.svg", hedgeBase: "#6a5a3a", tint: "rgba(255,230,120,0)"
   },
   sprites: {

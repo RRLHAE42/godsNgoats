@@ -10,9 +10,20 @@ Forked from `sobek/game.js` (Dec 23). Each god keeps its own folder with its own
 
 Ground comes from the shared terrain pack (`../terrain/terrain.js`). Every number lives in levels.js.
 
+## Maze kit (Dec 23)
+
+Every placeholder map uses the shared maze kit (`../terrain/terrain.js` `TERRAIN.kit`, table in `../terrain/README.md`):
+`#` hedge, drawn with Kelly's hedge art toned to the god's land (AI assumption: `GOD.hedge` picks another tone); `X` an
+obstacle, a PLACEHOLDER labeled rock (`GOD.obstLabel` renames it); `F` a fence, Kelly's fence art (the shepherd hops it, goats
+can't); `S` a shrine, a PLACEHOLDER labeled plinth: goats brought to it are sent to the pen (Kelly's rule), but while the pen
+still waits for the god's clear rule the shrine only calms them and says what the pen is waiting for (AI assumption), and
+creatures don't step on it (AI assumption); `m` mud or `q` quicksand. The level intro has a card for the kit. Vishnu's asura
+blockade moved from X to z and Garuda from F to w; Rama's named stones from S to n (the kit took those letters).
+`/home/user/scripts/kitcheck.js` checks every map; `phcheck.js` knows the kit letters (goats can't cross a fence).
+
 ## Placeholder art
 
-Only the shepherd, the goats and the pen are Kelly's art. Everything else is drawn on the canvas as a simple labeled
+Only the shepherd, the goats, the pen, the hedges and the fence are Kelly's art. Everything else is drawn on the canvas as a simple labeled
 shape, and the HUD and intro say so. **Gods are never drawn with a face**: each is a dignified halo with the god's
 name. These are living traditions; a cultural reader from the community should check the Hindu pack before release
 (AI assumption, from the Figma spec).

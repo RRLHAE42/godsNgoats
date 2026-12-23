@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "L": "lava", "O": "pond", "S": "shrine", "P": "pen", "C": "floor", "E": "floor", "@": "floor", "g": "floor" };
+const KIND = { "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "L": "lava", "O": "pond", "S": "shrine", "P": "pen", "C": "floor", "E": "floor", "@": "floor", "g": "floor", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
 let penBox = null, pondBox = null, ponds = [];
 // Hades level: in "summer" Persephone is with Hades, in "winter" he is alone.
 // pinkT: the lava glows pink for a few seconds when they arrive, then hardens over.
@@ -319,7 +319,7 @@ const INTRO = [
   { view: () => focus(per), art: "art/hades-and-p-appear.png", title: () => "Hades and Persephone", text: () => "While Persephone is with him, the thorns grow leaves and the lava hardens over, so you can cross it. Now and then Hades raises his arms and every goat turns into a skeleton for 10 seconds." },
   { view: () => focus(firstOf("L")), art: "art/hades-heartbreak.png", title: () => "When Hades is alone", text: () => "When Persephone goes back up, his heart breaks and he vanishes. The leaves turn to thorns and the lava melts, so the short cuts close. Get off the lava before it melts." },
   { view: () => focus(siren), art: "art/dog.png", title: () => "Cerberus", text: () => "He wanders and eats goats. Any goat in his circle runs to him. Walk into it and your whole herd leaves you for him. When he howls, nearby goats scatter." },
-  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
@@ -711,10 +711,14 @@ function drawTiles() {
   const lava = art(season === "summer" && pinkT > 0 ? A.lavaPink : A.lava);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
-    const floor = k === "lava" && lava ? lava : art(floors[tileHash(x, y) % floors.length]);
+    const floor = k === "lava" && lava ? lava : k === "mud" && art(A.mud) ? art(A.mud) : art(floors[tileHash(x, y) % floors.length]);
     if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = k === "lava" ? "#ff7a1a" : "#7a3326"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "lava" && lavaHot()) { ctx.fillStyle = `rgba(255,${season === "summer" ? 80 : 160},${season === "summer" ? 180 : 40},${.12 + .08 * Math.sin(time * 4 + x + y)})`; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
+      if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
+        const pr = [].concat(A.prop || []); shadow(px + T / 2, py + T * .84, T * .42);
+        drawFit(art(pr[tileHash(x, y) % pr.length]), px - T * .06, py - T * .12, T * 1.12, T * 1.12); continue;
+      }
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
       const edge = A.border && (x === 0 || y === 0 || x === W - 1 || y === H - 1);   // Kelly's wall art rings the maze
       drawFit(edge ? art(A.border) : art(hedges[tileHash(x, y) % hedges.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
@@ -884,5 +888,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get boneT() { return boneT; }, get pinkT() { return pinkT; }, step, go };
+window.GAME = { get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get boneT() { return boneT; }, get pinkT() { return pinkT; }, step, go };
 }

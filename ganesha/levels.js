@@ -1,13 +1,20 @@
 // ============================================================
 //  GANESHA  —  Hindu pack, placeholder level on the shared engine (../ph/engine.js), plus god.js (his walk).
 //  Three mazes made for Ganesha: a temple courtyard full of obstacles. The first level of the pack.
-//    #  wall (placeholder)   .  courtyard path   P  pen, 2 x 2, gate on the right   @  shepherd start   g  goat
+//    #  hedge (maze kit)   .  courtyard path   P  pen, 2 x 2, gate on the right   @  shepherd start   g  goat
 //    G  Ganesha   M  Mushika, his mouse   o  modak (sweet)   v  Vighna: an obstacle wall   h  a mouse-sized gap
 //
 //  Everything here is an AI assumption (spec, Figma "Hindu" pack): Ganesha removes obstacles, so Vighna walls fade
 //  where he walks and grow back after he passes; Mushika finds tiny gaps and opens them while he is near you; goats
 //  are drawn to modaks on the path; 21 modaks (the traditional offering) open the pen; the level opens with his
 //  blessing (every goat starts calm, and goats near him stay calm). Every number below is an AI assumption.
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//    #  hedge (Kelly's hedge art, toned to the land: AI assumption)   X  obstacle: a PLACEHOLDER labeled rock
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen;
+//       AI assumption: while the pen still waits for its clear rule, the shrine only calms them)   m  mud (slow ground)
+//  AI assumption: the counts and where each piece sits (kitcheck.js); stray one-tile walls joined or made rocks,
+//  open 2 x 2 plazas closed with a hedge or a rock.
+//  the Vighna walls (v) already do the obstacle job and count toward the kit's obstacles.
 // ============================================================
 window.GOD = {
   id: "ganesha", name: "Ganesha", realm: "Ganesha's temple courtyard",
@@ -51,12 +58,12 @@ window.LEVELS = [
     map: [
       "###################",
       "#@.o.#.o...o.#o..g#",
-      "#.##.#.#.#.#.#.##.#",
+      "#.##.#.#.#.###.##.#",
       "#o.#.o.#.#.v.o.#..#",
-      "##.###v#...###.#o##",
-      "#g..o..#.G.o..h..o#",
+      "##.###v##.####.#o##",
+      "#g..o..#.G.oF.h..o#",
       "#.##.#.###v###.##.#",
-      "#o.#.#.o....g#.#o.#",
+      "#oS#.#.omm..g#.#o.#",
       "#.##.#####o#.#.##.#",
       "#..o...M.#.#o.#PP.#",
       "#o##.#.#ov.##.#PP.#",
@@ -69,14 +76,14 @@ window.LEVELS = [
     god: { walk: 0.85, regrow: 10 },
     map: [
       "#######################",
-      "#@.o.#.o.o.#...o.#.o.g#",
-      "#.##.#.#.#.#.#.#.#.##.#",
+      "#@.o.#.o.o.#...oS#.o.g#",
+      "#.##.#.#.#.#.#.###.##.#",
       "#o.#.o.#.#.v.#.o.#g.o.#",
-      "##.###.#.#.#.###.##.###",
-      "#..o.#...o.#..G..o..h.#",
+      "##.###.#.#m#.###.##.###",
+      "#..o.#...om#..G..oF.h.#",
       "#.#.v#.#####.###.##.#.#",
-      "#.#..o.#PP.o..#.o.#.#o#",
-      "#g####.#PP.##.#.#.#...#",
+      "#.#..o.#PP.o..#.oS#.#o#",
+      "#g####.#PP.##.#.###...#",
       "#..o...####.o.v...#.#.#",
       "#.###.##..o.###.###.#.#",
       "#.#o..h..#g#.o..#..o#.#",
@@ -90,23 +97,23 @@ window.LEVELS = [
     god: { walk: 0.9, regrow: 8 },
     map: [
       "###########################",
-      "#@.o..#.o...o.#..o..#.o..g#",
+      "#@.o..#.o...o.#..o.S#.o..g#",
       "#.###.#.###.#.#.##.##.##.##",
       "#.o.#...#.o.#g..#..o#.#...#",
       "###.#.###.#####.#.#.#.#.#o#",
-      "#o..#.o.#..v..#.#.#o..#.#.#",
+      "#o..#.o.#..v..#m#.#o..#.#.#",
       "#.###.#.#.###.#.o.####v.#.#",
-      "#...v.#...#G..#.#..g..#.o.#",
+      "#...v.#...#G..#.#.mgF.#.o.#",
       "#.#####.#.#.###.#.###.###.#",
       "#.o...#.#.o...#...#o..h...#",
       "###.#.#.#.###.#####.#####.#",
       "#g..#.o.#.g.#.o..#..o...#.#",
       "#.#.###h###.#.##.#.###.#.##",
-      "#.#.o...#.o.#g.v.#.#PP.#o.#",
-      "#.###.#.#.#.####.#.#PP.#..#",
-      "#...#.#o..#.o....#.###.##.#",
-      "#.#.#.###.#####.##.o.#..o.#",
-      "#g.o..M.v..o.g.......#g..g#",
+      "#.#.o...#.o.#g.v.#.#PP.#o##",
+      "#.###.#.#.#.####.#.#PP.#.o#",
+      "#..S#.#o..#.o....#.###.##.#",
+      "#.###.###.#####.##.o.#.##.#",
+      "#g.o..M.v..o.g.....#.#g..g#",
       "###########################"
     ]
   }

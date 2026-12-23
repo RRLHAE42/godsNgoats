@@ -1,6 +1,6 @@
 // ============================================================
 //  BAAL  —  three mazes of fields and storms, made for this level: easy, medium and hard.
-//    #  wall or obstacle   .  grass path   m  mud   P  pen, 2 x 2, gate on the right
+//    #  hedge   .  grass path   m  mud   P  pen, 2 x 2, gate on the right
 //    Q  where Baal starts   @  shepherd start   g  goat
 //  Kelly's rules (Dec 23): Baal "has got like a bunch of taunts that basically change the weather and give you
 //  effects throughout where it'll flood, there'll be drought, the wheat'll die". She drew six: rainmaker, storm,
@@ -9,6 +9,15 @@
 //  ground, dead wheat, heat slows everyone; charge: he runs at you in a straight line; lightning: strikes marked
 //  rings near goats; thunder voice: scatters goats near him), and every number: first/every (seconds between
 //  taunts), rain, hold, drought (seconds), heat (speed in drought), charge (speed), bolts, warn, voice (tiles).
+//  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
+//  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
+//    #  hedge: every wall and the border
+//    X  obstacle: one of Kelly's Baal props (altar, amphora, bull, wheat, brazier, ram pillar, boulders, pit, bramble, ruin, post)
+//    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
+//    m  mud (slow ground)
+//  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
+//  and where each sits. Dec 23 cleanup (AI assumption): one-tile hedge blobs joined to a hedge run or made obstacles,
+//  open 2 x 2 plazas closed with a hedge or an obstacle.
 // ============================================================
 window.LEVELS = [
   {
@@ -18,17 +27,17 @@ window.LEVELS = [
     croc: { flood: 0 },
     map: [
       "###################",
-      "#@#...#mm.#g......#",
-      "#.#.#.#.#.#.#.#g#.#",
-      "#...#.g...#.......#",
-      "#.#.#.###.#.#.#####",
-      "#...#....g.mmmm...#",
-      "#.#.#.###Q#.#.###.#",
-      "#...g.....#...#PP.#",
+      "#@#...#mmX#g.....X#",
+      "#.#.#.#.###F###g###",
+      "#...#.g...#......X#",
+      "#.###.###.#.#######",
+      "#..S#....g.mmmm...#",
+      "#.###.###Q#.#####.#",
+      "#...g.....#..X#PP.#",
       "#.###.#####.###PP.#",
-      "#.....#.......###.#",
-      "#.#####.###.####..#",
-      "#..g........#.....#",
+      "#.....#......X###.#",
+      "#.#####.###.#####.#",
+      "#..g........#X....#",
       "###################"
     ]
   },
@@ -39,19 +48,19 @@ window.LEVELS = [
     croc: { flood: 0 },
     map: [
       "#######################",
-      "#@#...............#...#",
-      "#.###.###.#######.#.#.#",
-      "#.....#...#...........#",
-      "#.#.#.#####.#g#######.#",
-      "#...........#.mm..#PP.#",
-      "#.#g#.#.###g###.#.#PP.#",
+      "#@#XX.............#..X#",
+      "#.###.###.#######.#.###",
+      "#.....#X..#.......F...#",
+      "#.###.#####.#g#######.#",
+      "#...........#.mm.X#PP.#",
+      "###g#.#####g###.###PP.#",
       "#...#......Q..#...###.#",
-      "#.#.#g#.#g###.#.#.#...#",
-      "#mm.#.........g.#...#.#",
-      "#.#.###.#.###.###.###.#",
-      "#.........#.........#.#",
-      "#####.#.###.#.#.#.#.#.#",
-      "#g......#...#g....mm..#",
+      "#.###g###g###.#.#.#...#",
+      "#mmS#.........g.#...#.#",
+      "#.#####.#####.###.###.#",
+      "#........X#........X#.#",
+      "#####.#####.#.###.###.#",
+      "#g.....S#X..#g....mm..#",
       "#######################"
     ]
   },
@@ -62,25 +71,25 @@ window.LEVELS = [
     croc: { flood: 0 },
     map: [
       "###########################",
-      "#@..#...................#.#",
-      "###.###.#.#######.#.#.#.#.#",
+      "#@..#XX...............XX#X#",
+      "###.###.#########.###.###X#",
       "#........g.m....#.........#",
-      "#.###.#.#.#m#.#.#####.#.#.#",
-      "#...#g#...#......g....#...#",
-      "#.#.#.#.#.#.#g#.#.###.#.#.#",
+      "#.###.#.###m###.#####.#.###",
+      "#...#g#...#......g....#..X#",
+      "#.#.#.#.#.#.#g###.###.#.###",
       "#.#.#...#...#...#.....#..m#",
       "#g#.###.###.###.#.###.###m#",
       "#.#.....g.#.g.#.#.........#",
-      "#.###.#.#.###Q#.###.#.###.#",
-      "#.......#.....#...g.#.#PP.#",
-      "#.#.#.#.###.#######.#.#PP.#",
-      "#...#mm.#....g#...#...###.#",
-      "#.###.###.#.#.#.#.#.#.#...#",
+      "#.###.###.###Q#.###.#.###F#",
+      "#......X#.....#...g.#.#PP.#",
+      "#.###.#####.#######.#.#PP.#",
+      "#..S#mmX#....g#...#...###.#",
+      "#.###.###.#.#.#.#.#.#.#X#.#",
       "#.....#...#.#...#...#.....#",
-      "###.#.#.#.#.###.#.#.#.#.###",
+      "###.#.#.#.#.###.#.###.#####",
       "#...#...#.#...............#",
-      "#.#######.###.#.#.#.#####.#",
-      "#.g.........#.............#",
+      "#.#######.###.###.#######.#",
+      "#.g........S#.............#",
       "###########################"
     ]
   }

@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "A": "floor", "T": "wall", "B": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor" };
+const KIND = { "A": "floor", "T": "wall", "B": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
 let penBox = null, pondBox = null, ponds = [];
 // Tapio: his magic mist moves the hedges, trees and rocks (Kelly's rule). obst says what each wall tile is.
 let layoutI = 0, mistT = 0, fx = [], obst = [];
@@ -55,7 +55,8 @@ function pickPatches() {
 }
 // nobody is ever shut in: if a goat or the shepherd can't reach the pen, the fewest walls in the way open up
 function keepReachable() {
-  const pen = penBox ? (penBox.y) * W + penBox.x : idx(hero.x, hero.y), open = c => c >= 0 && c < W * H && grid[c] !== "wall";
+  // maze kit: a fence counts as shut here, so the mist never leaves a goat fenced off from the pen (AI assumption)
+  const pen = penBox ? (penBox.y) * W + penBox.x : idx(hero.x, hero.y), open = c => c >= 0 && c < W * H && grid[c] !== "wall" && grid[c] !== "fence";
   const seen = new Set([pen]), q = [pen];
   for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!seen.has(n) && open(n)) { seen.add(n); q.push(n); } } }
   for (const o of [hero, ...goats.filter(g => g.st !== "dead" && g.st !== "saved")]) {
@@ -79,7 +80,8 @@ function swapLayout() {
   const lay = L.layouts[layoutI];
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const c = lay[y][x]; if (c === "P" || !inMist(x, y)) continue;
-    grid[y * W + x] = c === "." ? "floor" : "wall"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge";
+    // maze kit tiles (F fence, S shrine, m mud) sit at the same spot in every layout, so they keep their kind (AI assumption)
+    grid[y * W + x] = KIND[c] || "floor"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "rock" : "hedge";
   }
   const clear = o => { const i = idx(o.x, o.y); if (grid[i] === "wall") grid[i] = "floor"; };
   clear(hero); goats.forEach(g => g.st !== "dead" && g.st !== "saved" && clear(g)); thieves.forEach(clear);
@@ -152,7 +154,7 @@ function loadLevel(i) {
   if (siren) { mapSirenHome(); pickSirenStep(); }
   for (const th of thieves) { th.home = homeAround(th, L.tapio.range); th.next = L.tapio.first; pickThiefStep(th); }
   layoutI = 0; mistT = 0; fx = []; obst = []; hero.stunT = 0;
-  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge"; }));
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "rock" : "hedge"; }));
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
   mapSiren();
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
@@ -398,7 +400,7 @@ const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze, for now. ${goats.length} goats are lost in Tapio's forest. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
   { view: () => focus(thieves[0]), art: "art/tapio.png", title: () => "Tapio", text: () => "The old king of the forest walks his woods. Every so often he raises his staff and a magic mist rolls in. When it lifts, the hedges, trees and rocks have moved." },
   { view: () => overview(), art: "art/goat-hedge-smash.png", title: () => "The goats panic", text: () => "The mist frightens the goats and they charge off, smashing through hedges and rocks. Trees stop them. Goats following you charge straight at you and knock you down for a moment." },
-  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "The pen never moves. Lead goats in through its gate before the next mist. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "The pen never moves. Lead goats in through its gate before the next mist. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
@@ -1059,5 +1061,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get layoutI() { return layoutI; }, reachAll() { const pen = penBox.y * W + penBox.x, seen = new Set([pen]), q = [pen]; for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!seen.has(n) && grid[n] !== "wall") { seen.add(n); q.push(n); } } } return [hero, ...goats.filter(g => g.st !== "dead" && g.st !== "saved")].every(o => seen.has(idx(o.x, o.y))); }, step, go };
+window.GAME = { get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get layoutI() { return layoutI; }, reachAll() { const pen = penBox.y * W + penBox.x, seen = new Set([pen]), q = [pen]; for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!seen.has(n) && grid[n] !== "wall") { seen.add(n); q.push(n); } } } return [hero, ...goats.filter(g => g.st !== "dead" && g.st !== "saved")].every(o => seen.has(idx(o.x, o.y))); }, step, go };
 }

@@ -7,6 +7,7 @@ window.ASSETS = {
   summer: {
     land: "andes", stages: ["../terrain/art/potato-bare.png", "../terrain/art/potato-planted.png", "../terrain/art/potato-sprouting.png", "../terrain/art/potato-grown.png", "../terrain/art/potato-overgrown.png"], water: ["../terrain/art/water-full.png", "../terrain/art/water-partial.png", "../terrain/art/water-dry.png"],
     obstacles: ["art/obst-boulder.png", "art/obst-doorway.png", "art/obst-stairs.png", "art/obst-altar.png", "art/obst-rubble.png", "art/obst-hut.png", "art/obst-channel.png", "art/obst-cactus.png", "art/obst-potato-sacks.png"],
+    mud: "../terrain/art/mud.png", hedge: ["../terrain/art/kit/hedge-dry.png"], fence: "../terrain/art/kit/fence.png", shrine: "../terrain/art/kit/shrine.png",
     pen: "art/pen.png", drop: "art/falling-potatoes.png",
     icon: "art/sun.svg", hedgeBase: "#2f5a22", tint: "rgba(255,230,120,0)"
   },
