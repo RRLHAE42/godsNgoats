@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gods and Goats</title>
-<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden or Pan's wild wood, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
+<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden, Pan's wild wood or the underworld of Hades, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
 <meta name="games-base" content="../">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -48,12 +48,12 @@ iframe{flex:1;width:100%;border:0}
 <script>
 {
   // Each realm is its own folder with its own art, rules and three mazes.
-  // Hades and Cernunnos wait on Kelly's layer names.
+  // Cernunnos waits on Kelly's layer names.
   const base = document.querySelector('meta[name="games-base"]').content;
   const GODS = [
     { id: "persephone", name: "Persephone", art: "persephone/art/persephone.png", text: "Her garden turns from summer to winter. Bring her your herd and she adds goats to it." },
     { id: "pan", name: "Pan", art: "pan/art/pan.png", text: "His pipes and his satyr's dance lead your goats astray, then scatter them." },
-    { id: null, name: "Hades", art: "persephone/art/hades-b.png", text: "Coming soon." },
+    { id: "hades", name: "Hades", art: "hades/art/hades.png", text: "The underworld. Lava hardens while Persephone visits, and Cerberus hunts your goats." },
     { id: null, name: "Cernunnos", art: null, text: "Coming soon." }
   ];
   const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
