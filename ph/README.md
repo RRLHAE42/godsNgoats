@@ -1,0 +1,150 @@
+# Placeholder engine (ph/)
+
+One shared engine for placeholder god levels, so every god can get a playable level before Kelly draws it.
+Forked from `sobek/game.js` (Dec 23). Each god keeps its own folder with its own three mazes:
+
+- `<god>/index.html`: the page (written by `mkph.js` from the god's levels.js)
+- `<god>/levels.js`: `window.GOD` (the god's config: legend, mechanics, numbers, intro, rules) and `window.LEVELS` (Easy, Medium, Hard maps and per-map numbers)
+- `<god>/god.js` (optional): `window.GOD_HOOK`, a rule only that god has
+- `ph/engine.js`: the engine; `ph/ph.css`: the page style; `ph/art/`: Kelly's shepherd, goat and pen art, copied from `persephone/art`
+
+Ground comes from the shared terrain pack (`../terrain/terrain.js`). Every number lives in levels.js.
+
+## Placeholder art
+
+Only the shepherd, the goats and the pen are Kelly's art. Everything else is drawn on the canvas as a simple labeled
+shape, and the HUD and intro say so. **Gods are never drawn with a face**: each is a dignified halo with the god's
+name. These are living traditions; a cultural reader from the community should check the Hindu pack before release
+(AI assumption, from the Figma spec).
+
+## Mechanics library (switch on per god in levels.js)
+
+| Mechanic | What it does | Config |
+|---|---|---|
+| chaser | hunts goats it can see and takes any goat inside its visible red strike ring; walk at it to drive it back; can keep to a post | `mobs.<kind>: { role: "chaser", speed, sight, strike, post, shoo, ... }` |
+| lurer | steals goats near it for a few seconds, then they scatter; touch it to get them back | `role: "lurer", lure, hold, max` |
+| carrier | flies over walls, grabs a goat (or an item) and drops it far away, in a zone, or (helpful) near the pen | `role: "carrier", every, drop, carries, helpful` |
+| boss | a chaser with hit points; may need the ally beside you to strike | `role: "boss", hp, needAlly` |
+| demon | any mob that a charm repels | `demon: true` |
+| god aura | fear, calm or lull around the god's token | `god.aura: { radius, fear, lull }` |
+| flood | the terrain pack's water beats (partial, full, partial, gone); islands under anyone; safe zones stay dry | event `{ type: "flood", rise, hold, fall }` |
+| darkness | a light radius around the shepherd | event `dark`, or `PH.setDark()` |
+| wind / map tilt | pushes everyone; the tilt slowly turns | events `wind`, `tilt` |
+| wall shifts | two wall groups swap; or a lane of walls burns open for a while | events `shift`, `beam`; `PH.tempOpen()` |
+| calm | every goat calms down | event `calm` |
+| pickups | collect to open the pen (counts), or a charm, a stone, a herb, a discus, flight, a reveal, a calm | `pickups.<type>: { effect }` |
+| mount | find it and ride it | legend `mount: true`, `mount: {...}` |
+| ally | follows you, shoos mobs, clears or opens tile groups | legend `ally: true`, `ally: { clears, opens, shoo }` |
+| charm | a pickup that keeps demons out of its circle | `effect: "charm", radius` |
+| river sites | river tiles that become a bridge when you bring a stone | group `site`, `effect: "stone"` |
+| clear | what the pen waits for: pickups, ally, charm, boss, mount, or a god.js rule | `clear: {...}`, `GOD_HOOK.penLock` |
+
+## Testing
+
+Node sims in `/home/user/scripts`: `phcheck.js <godDir>` (static: pen shape, reachability, goat routes to the pen),
+`phsim.js <godDir>` (random steering, a BFS autopilot that tries to clear each map, and each god's rule tests in
+`phtests.js`).
+
+## The Hindu pack: each god's rules and where they came from
+
+Kelly's rules are her own words (voice, Dec 23). Everything else is an AI assumption, from the Figma spec
+(`specs2.py`, "Hindu" pack) or made up to fill in the game.
+
+### Ganesha (`ganesha/`)
+
+Ganesha, remover of obstacles and lord of beginnings, is honored first before anything new. His courtyard is full of obstacles, and they fade where he walks.
+
+- **AI assumption:** Ganesha removes obstacles: the Vighna walls near him fade away while he walks past, then grow back about 10 seconds later (never over anyone).
+- **AI assumption:** Gather 21 modaks, the traditional offering, to open the pen. Goats are drawn to modaks lying on the path.
+- **AI assumption:** Find Mushika, his mouse, and he follows you. Tiny gaps open while he is beside you, so you can reach stuck goats.
+- **AI assumption:** As the first level of the pack it opens with his blessing: no creatures, every goat starts calm, and goats near him stay calm.
+- **AI assumption:** Ground from the shared terrain pack: mountain-path stone for the courtyard. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.
+
+### Brahma (`brahma/`)
+
+Brahma the creator sits on his lotus. His four faces recite the four Vedas, and new paths bloom from them as the level runs.
+
+- **AI assumption:** Every 20 seconds lotus pads bloom into a new path: north, then east, south and west, one for each of Brahma's four faces. Goats nearby wander onto the new path.
+- **AI assumption:** Win back the four Veda scrolls, one on an islet in each direction, to open the pen.
+- **AI assumption:** Some paths are maya: they look like a path but they are water. Touch the hamsa swan and the real paths show for 6 seconds; it comes back 12 seconds later.
+- **AI assumption:** Madhu and Kaitabha fly in every 20 or so seconds and carry a scroll somewhere else. Stand beside a scroll to keep them off it. Goats near them get scared.
+- **AI assumption:** Ground from the shared terrain pack: sand paths, the pond as deep water. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.
+
+### Vishnu (`vishnu/`)
+
+Vishnu the preserver rests on the serpent Shesha in the cosmic ocean. Every 20 seconds he takes a new form, and the map changes with it.
+
+- **AI assumption:** Every 20 seconds Vishnu takes a form, in turn: Matsya the fish floods the map and carries stranded goats toward the pen; Kurma the tortoise is a bridge for 12 seconds; Varaha the boar raises the sunken land for good; Vamana's three strides open long lanes for 12 seconds.
+- **AI assumption:** His conch calls every 30 seconds and calms every goat on the map.
+- **AI assumption:** The churning of the ocean: now and then the map stirs in a slow spiral that pushes everyone, and the pen stays shut until it is calm.
+- **AI assumption:** Garuda carries the shepherd over water once, for 8 seconds (your goats can't follow). The Sudarshana discus breaks asura blockades you walk up to.
+- **AI assumption:** Ground from the shared terrain pack: sand paths on the islands, the ocean as deep water. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.
+
+### Shiva (`shiva/`)
+
+Shiva, lord of the cosmic dance and of animals, keeps Mount Kailash. His drum reshapes the maze, and snakes, creatures and skeletons roam it.
+
+- **Kelly's rule:** Snakes, creatures (ganas) and skeletons (bhutas) roam the maze.
+- **Kelly's rule:** The only way to clear is to find the bull Nandi and ride him: the pen takes goats only while you ride.
+- **AI assumption:** Each creature has a red strike ring; a goat inside it is taken. Walk straight at one to drive it back. They keep to their own part of the maze.
+- **AI assumption:** Riding Nandi is a little slower, calms goats near you, and the creatures keep away from him (Shiva is Pashupati, lord of animals).
+- **AI assumption:** Shiva's drum (the tandava) swaps two sets of walls every 10 to 12 seconds; his third eye burns a row or column of walls open for 7 seconds; goats near Shiva calm down.
+- **AI assumption:** Ground from the shared terrain pack: snow paths on Kailash, ash on the cremation grounds, the Ganga as deep water. 6, 8 and 10 goats; about 2½, 3 and 3½ minutes.
+
+Kelly's words: "think about going through snakes, caricatures [creatures], skeletons. The only way you can clear is if you take the ride on a bull. So you have to find a bull to clear the level."
+
+### Rama (`rama/`)
+
+Rama, the seventh avatar of Vishnu, walks the Dandaka forest. Mysterious trees grab at your goats, a river stands before Lanka, and Ravana waits on the far bank.
+
+- **Kelly's rule:** Magical forests with mysterious trees. You need a monkey on your side to deal with the trees and the creatures: find the vanara and touch him to win him over.
+- **Kelly's rule:** Cross the river by floating the rocks with Rama's name: carry a stone to the river's marked edge and it floats into place.
+- **Kelly's rule:** "Kick Ravana's butt to clear the level": the pen opens only once Ravana is beaten, and he is too powerful to face without your monkey.
+- **AI assumption:** The monkey clears a tree he stands beside in 1½ seconds and drives off creatures near him. Trees grab goats that come close (they freeze for a moment). Ravana takes 3, 4 or 5 hits, backs off after each, and yields at the end; goats inside his ring are taken.
+- **AI assumption:** The golden deer (Maricha in disguise) lures goats near it away for 6 seconds, then they scatter; touch it to get them back. Forest creatures take goats in their ring and keep back from Rama's bow.
+- **AI assumption:** Ground from the shared terrain pack: forest floor and grassland, the river as deep water. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.
+
+Kelly's words: "think about going through magical forests and trees, and the only way you can clear is having a monkey on your side to fight or deal with the mysterious trees or characters. And you have to cross a river by floating the rocks. With the name of Rama, so you need to kick Ravana's butt to clear the level, which is very powerful."
+
+### Hanuman (`hanuman/`)
+
+Hanuman, the great devotee of Rama and son of the wind, leaps across his hill country and moves whole hills. Demons stand in the passes.
+
+- **Kelly's rule:** Demons stand in the way. The only way through is Rama's name: a radio that plays it being chanted, or a cane with Rama's name written all over it.
+- **AI assumption:** Either one works as a charm: demons can't come inside its golden circle and run from it. On foot you can't drive a demon back; it knocks you away. The pen opens once you hold one.
+- **AI assumption:** Demons frighten goats (they can faint) and chase the shepherd, but they don't eat goats.
+- **AI assumption:** Hanuman leaps to a new spot every 14 to 18 seconds; goats near him take courage. Every 20 or so seconds he moves the hill: one set of tiles closes and another opens. The wind of Vayu pushes everyone for 5 seconds now and then.
+- **AI assumption:** The sanjeevani herb wakes every fainted goat and brings back up to two that were lost.
+- **AI assumption:** Ground from the shared terrain pack: mountain paths and grassland. 6, 8 and 10 goats; about 2½, 3 and 3½ minutes.
+
+Kelly's words: "think about going through demons. The only way you can clear is by playing Rama, chanting recitation in your radio or something, or have a sticker cane that has Rama written all over it."
+
+### Ravana (`ravana/`)
+
+Ravana, the ten-headed king of Lanka, is a great scholar, a veena player and a devotee of Shiva. His ten heads watch in ten directions, and his flying chariot carries goats off to the Ashoka grove.
+
+- **AI assumption:** Ravana's ten heads look out in ten directions and turn slowly. Stand in a head's sight for a moment and Pushpaka swoops on a goat that follows you.
+- **AI assumption:** Pushpaka, the flying chariot, also flies on its own every 20 or so seconds and carries a goat to the Ashoka grove. Stand right beside a goat to keep it off. Go into the grove to free your goats.
+- **AI assumption:** Light ten lamps, one to quiet each head. Each lamp you light closes one sight cone; all ten open the pen.
+- **AI assumption:** His veena music lulls goats near him to a stop for a few seconds. Rakshasa guards keep to their posts and take goats inside their ring; walk at one to drive it back.
+- **AI assumption:** Ground from the shared terrain pack: golden sand paths. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.
+
+### Durga (`durga/`)
+
+Durga, the warrior goddess, rides her lion through the Himalayan passes. Formed from the power of all the gods, she holds a weapon in each of her ten arms.
+
+- **AI assumption:** The level runs through the nine nights of Navaratri. Each night is dark, with a small light around you; goats outside it slowly get uneasy. A short dawn comes between nights.
+- **AI assumption:** Each night one of her ten weapons helps, in turn: the trident opens the three marked rocks nearest you, the conch calms every goat, the bow pins Mahishasura in place for 6 seconds.
+- **AI assumption:** Mahishasura changes form each night: buffalo, lion, elephant, then man, each with its own speed and reach. Asuras roam too. Walk at one to drive it back.
+- **AI assumption:** Goats near Durga and her lion stay calm. The pen opens on the tenth day, Vijayadashami.
+- **AI assumption:** Ground from the shared terrain pack: mountain paths and snow. 6, 8 and 10 goats; about 3, 3½ and 4 minutes, with nine nights of 8, 9 and 10 seconds.
+
+### Krishna (`krishna/`)
+
+Krishna, the cowherd of Vrindavan, plays his flute in the forests by the Yamuna. When Indra sends a storm, he lifts Govardhan hill to shelter the herds.
+
+- **AI assumption:** Every 22 seconds Krishna plays his flute and every goat within 9 tiles walks toward the music for 6 seconds. Goats near him stay calm.
+- **AI assumption:** Indra's storm comes 40 seconds in, then every 70: the map floods (shallow, deep, shallow, gone). Under Govardhan hill nothing floods. Goats left out in the deep storm get frightened.
+- **AI assumption:** Gather your goats under Govardhan hill while the storm passes. The pen opens once the first storm is over.
+- **AI assumption:** Kaliya poisoned a stretch of the Yamuna: goats near it get uneasy, and he takes goats inside his ring from the water. Walk at him to drive him back. Butter pots calm goats nearby.
+- **AI assumption:** Ground from the shared terrain pack: grove paths, the Yamuna as deep water with fords. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.

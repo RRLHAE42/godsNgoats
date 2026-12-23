@@ -1,0 +1,54 @@
+/* Shared page style for placeholder god levels (ph/). From sobek/index.html. */
+:root{color-scheme:dark;--bg:#2c5424;--deep:#1d3b18;--cream:#fbf6e6;--ink:#fbf6e6;--muted:#cfe0c2;--gold:#f2c230;--line:#0b0805}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .8s}
+.wrap{max-width:1040px;margin:0 auto;padding:14px max(3vw,10px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:10px}
+h1{font:400 clamp(26px,4.6vw,40px)/1.05 Marcellus,Georgia,serif;margin:0}
+.level{font:400 18px Marcellus,Georgia,serif;color:var(--muted)}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.chip{background:var(--deep);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.chip img{width:22px;height:22px}
+#stage{position:relative;display:flex;justify-content:center;background:var(--deep);border:4px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+canvas{display:block;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none}
+#msg{min-height:1.6em;margin:10px 2px 0;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin:2px 2px 0}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,40,16,.6);border-radius:10px;padding:12px}
+#overlay[hidden]{display:none}
+.card{background:var(--cream);color:#1d1b18;border:4px solid var(--line);border-radius:16px;padding:18px 22px;max-width:560px;display:flex;gap:18px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.card img.who{width:150px;flex:none}
+.card h2{font:700 28px/1.1 Inter,system-ui,sans-serif;margin:0 0 8px}
+.card p{margin:0 0 10px;font-size:15px}
+.chip.low{background:#e8335f;color:#fff}.card .rule{font-weight:700}.card .goal{background:#f2e3a6;border:2px solid var(--line);border-radius:10px;padding:6px 10px}
+.icons{display:flex;gap:6px;margin-bottom:10px}.icons img{width:30px;height:30px}
+button{font:700 17px Inter,system-ui,sans-serif;min-height:48px;padding:10px 30px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;cursor:pointer}
+.pick{margin:4px 0 6px!important;font-weight:600}
+.levels{display:flex;flex-wrap:wrap;gap:8px}.levels button{padding:8px 20px;background:#fff}.levels button.on{background:var(--gold)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{font-size:13px;color:#5a5650;margin:10px 0 0}
+details{margin-top:16px;background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details ul{margin:8px 0 4px;padding-left:20px}details li{margin:3px 0;font-size:15px}
+@media(max-width:640px){.card{flex-direction:column;text-align:center;padding:14px}.card img.who{width:90px}.icons{justify-content:center}}
+body.phone .note,body.phone details{display:none}
+body.phone .wrap{padding:6px 10px 4px}
+body.phone header{margin-bottom:4px}
+body.phone h1{font-size:20px}
+body.phone .level{font-size:14px}
+body.phone .hud{margin-bottom:4px;gap:5px}
+body.phone .chip{font-size:12px;padding:1px 9px}
+body.phone .chip img{width:16px;height:16px}
+body.phone #stage{padding:2px;border-width:3px}
+body.phone #msg{margin-top:3px;min-height:1.3em;font-size:13px}
+body.phone .card{flex-direction:row;text-align:left;padding:10px 14px;max-width:520px}
+body.phone .card img.who{width:80px}
+body.phone .card h2{font-size:20px}
+body.phone .card p{font-size:13px;margin-bottom:6px}
+body.rot{overflow:hidden;height:100vh;height:100dvh}
+body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+.chip.goal{background:#fbf6e6;color:#1d1b18}
+.chip.ph{background:#8a5a00;color:#fff;font-size:12px}
+.src{font-size:12px;font-weight:700;color:#8a5a00}.src.k{color:#2c5424}
+.card .who.token{width:120px;height:120px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff4cf 0,#f2c230 70%,#b08a20 100%);border:4px solid var(--line);font:400 20px Marcellus,Georgia,serif;color:#3a2a00;text-align:center;padding:8px}

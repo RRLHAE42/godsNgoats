@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Durga level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Durga's Himalayan passes: nine dark nights with a light around the shepherd, a new weapon helping each night (trident, conch, bow), Mahishasura the shape-shifting buffalo demon, and the pen opening on the tenth day. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Durga</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Durga</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Durga</h2>
+          <p id="ovText">Durga, the warrior goddess, rides her lion through the Himalayan passes. Formed from the power of all the gods, she holds a weapon in each of her ten arms.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens on the tenth day, after the nine nights.</p>
+          <p class="rule" id="ovRule">AI assumption: keep your goats safe through the nine nights. The pen opens on the tenth day, Vijayadashami.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Durga level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> The level runs through the nine nights of Navaratri. Each night is dark, with a small light around you; goats outside it slowly get uneasy. A short dawn comes between nights.</li>
+      <li><span class="src">AI assumption:</span> Each night one of her ten weapons helps, in turn: the trident opens the three marked rocks nearest you, the conch calms every goat, the bow pins Mahishasura in place for 6 seconds.</li>
+      <li><span class="src">AI assumption:</span> Mahishasura changes form each night: buffalo, lion, elephant, then man, each with its own speed and reach. Asuras roam too. Walk at one to drive it back.</li>
+      <li><span class="src">AI assumption:</span> Goats near Durga and her lion stay calm. The pen opens on the tenth day, Vijayadashami.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: mountain paths and snow. 6, 8 and 10 goats; about 3, 3½ and 4 minutes, with nine nights of 8, 9 and 10 seconds.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Brahma level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Brahma's lotus pond: lotus pads bloom into new paths every 20 seconds, some paths are illusions of water, a swan reveals the real ones, and two demons carry the Veda scrolls away. Collect all four scrolls to open the pen. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Brahma</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Brahma</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Brahma</h2>
+          <p id="ovText">Brahma the creator sits on his lotus. His four faces recite the four Vedas, and new paths bloom from them as the level runs.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens once you hold all four Veda scrolls.</p>
+          <p class="rule" id="ovRule">AI assumption: win back the four Veda scrolls, one in each direction, to open the pen. Madhu and Kaitabha try to carry them off.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Brahma level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> Every 20 seconds lotus pads bloom into a new path: north, then east, south and west, one for each of Brahma's four faces. Goats nearby wander onto the new path.</li>
+      <li><span class="src">AI assumption:</span> Win back the four Veda scrolls, one on an islet in each direction, to open the pen.</li>
+      <li><span class="src">AI assumption:</span> Some paths are maya: they look like a path but they are water. Touch the hamsa swan and the real paths show for 6 seconds; it comes back 12 seconds later.</li>
+      <li><span class="src">AI assumption:</span> Madhu and Kaitabha fly in every 20 or so seconds and carry a scroll somewhere else. Stand beside a scroll to keep them off it. Goats near them get scared.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: sand paths, the pond as deep water. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>
