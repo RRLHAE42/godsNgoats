@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gods and Goats</title>
-<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden, Pan's wild wood, the underworld of Hades or Cernunnos's forest or Tapio's moving woods, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
+<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden, Pan's wild wood, the underworld of Hades or Cernunnos's forest or Tapio's moving woods or Pachamama's Andes, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
 <meta name="games-base" content="../">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -54,7 +54,8 @@ iframe{flex:1;width:100%;border:0}
     { id: "pan", name: "Pan", art: "pan/art/pan.png", text: "His pipes and his satyr's dance lead your goats astray, then scatter them." },
     { id: "hades", name: "Hades", art: "hades/art/hades.png", text: "The underworld. Lava hardens while Persephone visits, and Cerberus hunts your goats." },
     { id: "cernunnos", name: "Cernunnos", art: "cernunnos/art/cern.png", text: "The horned lord of the forest. His magic calms the wild, and his ghost hounds hunt your goats." },
-    { id: "tapio", name: "Tapio", art: "tapio/art/tapio.png", text: "The old king of the forest. His magic mist moves the maze, and your goats panic." }
+    { id: "tapio", name: "Tapio", art: "tapio/art/tapio.png", text: "The old king of the forest. His magic mist moves the maze, and your goats panic." },
+    { id: "pachamama", name: "Pachamama", art: "pachamama/art/pachamama.png", text: "Mother Earth of the Andes. Potatoes rain and overgrow the paths, and your llamas mow them." }
   ];
   const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
   for (const g of GODS) {
