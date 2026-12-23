@@ -124,6 +124,11 @@ function stepCrocs(dt) {
   for (const c of crocs) {
     c.t -= dt; const inWater = wetKind(tileAt(c.x, c.y)); c.landT = inWater ? 0 : c.landT + dt;
     if (c.mode === "eat") { if (c.t <= 0) { c.mode = "rest"; c.t = S.rest; } continue; }
+    // Kelly (Dec 23): "the gators need to eat your goats when they get into the radius of the gator."
+    // Every crocodile has a visible strike ring (S.strike tiles, AI assumption). A goat inside it is eaten, on land or in water.
+    { let g = null, bd = S.strike;
+      for (const o of goats) { if (o.st === "dead" || o.st === "saved" || tileAt(o.x, o.y) === "pen") continue; const d = dist(o, c); if (d < bd) { bd = d; g = o; } }
+      if (g) { c.face = Math.sign(g.x - c.x) || c.face; c.x = g.x; c.y = g.y; c.eatWater = wetKind(tileAt(g.x, g.y)); kill(g, "was eaten by a crocodile", "croc"); c.mode = "eat"; c.t = 2.4; shake = .45; popups.push({ x: c.x, y: c.y - .4, t: "SNAP!", life: 1.4, big: true }); continue; } }
     if (c.mode === "rest") { if (c.t <= 0) c.mode = "hunt"; continue; }
     if (c.extra && sf.beat < 0) c.strand = (c.strand || 0) + dt;
     if (c.extra && sf.beat < 0 && ((inWater && tileAt(c.x, c.y) !== "flood") || c.strand > 10)) { c.gone = true; for (let i = 0; i < 6; i++) puffs.push({ x: c.x, y: c.y, vx: Math.cos(i) * 1.2, vy: Math.sin(i) * 1.2, life: .6 }); continue; }
@@ -579,7 +584,7 @@ const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are loose in Sobek's marshes. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
   { view: () => focus(thieves[0]), art: "art/sobek-flood.png", title: () => "Sobek", text: () => "The crocodile god walks his marsh. When he raises his staff, the whole maze floods. You and your goats are left on little islands until the water goes down." },
-  { view: () => focus(crocs[0]), art: "art/croc.png", title: () => "Crocodiles", text: () => "They swim the river and crawl on land, and they eat goats. More swim in with every flood. Walk straight at one to drive it back." },
+  { view: () => focus(crocs[0]), art: "art/croc.png", title: () => "Crocodiles", text: () => "They swim the river and crawl on land. Each one has a red ring: any goat that steps inside it gets eaten. More swim in with every flood. Walk straight at one to drive it back." },
   { view: () => focus(goats[0]), art: "art/goat-scared-3.png", title: () => "Jumpy goats", text: () => "Sobek's goats scare easily. A frightened goat jumps and quivers and won't follow you. Too frightened, and it faints." },
   { view: () => focus(firstOf("s") || firstOf("m")), art: "../terrain/art/water-stagnant.png", title: () => "The marsh", text: () => "Mud and marsh water slow everyone down, and quicksand slows you to a crawl. The river is too deep to cross." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. When the clock runs out, your score is how many are in the pen." },
@@ -1067,6 +1072,13 @@ function drawGoat(g) {
 }
 function drawCroc(c) {
   const x = c.x * T, y = c.y * T, inWater = wetKind(tileAt(c.x, c.y));
+  if (c.mode !== "eat") {   // the strike ring: any goat that steps inside gets eaten
+    const near = goats.some(g => g.st !== "dead" && g.st !== "saved" && dist(g, c) < L.croc.strike + .8);
+    ctx.save(); ctx.setLineDash([T * .18, T * .12]); ctx.lineWidth = Math.max(2, T / 14);
+    ctx.strokeStyle = near ? `rgba(220,40,30,${.65 + .3 * Math.sin(time * 10)})` : "rgba(220,40,30,.45)";
+    ctx.fillStyle = near ? "rgba(220,40,30,.16)" : "rgba(220,40,30,.07)";
+    ctx.beginPath(); ctx.arc(x, y, L.croc.strike * T, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
   if (c.mode === "eat") { drawFeet(sprite(c.eatWater ? "crocEatWater" : "crocEatLand"), x, y + T * .45, T * 1.25, c.face < 0); return; }
   if (!inWater) shadow(x, y + T * .38, T * .5);
   const still = c.mode === "rest" || (c.mode === "bask" && Math.hypot(c.nx.x - c.x, c.nx.y - c.y) < .06);
