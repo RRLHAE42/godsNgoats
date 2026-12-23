@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats</title>
+<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden or Pan's wild wood, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
+<meta name="games-base" content="../">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2c5424;--deep:#1d3b18;--cream:#fbf6e6;--ink:#fbf6e6;--muted:#cfe0c2;--gold:#f2c230;--line:#0b0805}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+#menu{max-width:1040px;margin:0 auto;padding:22px max(3vw,12px) 32px}
+h1{font:400 clamp(34px,6vw,56px)/1.05 Marcellus,Georgia,serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px;font-size:17px}
+.gods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.god{background:var(--cream);color:#1d1b18;border:3px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.god:hover,.god:focus-visible{transform:translateY(-3px);outline:3px solid var(--gold);outline-offset:2px}
+.god img{width:100%;aspect-ratio:1;object-fit:contain;background:#efe6c4;border-radius:10px}
+.god h2{font:400 26px/1.1 Marcellus,Georgia,serif;margin:4px 0 0}
+.god p{margin:0;font-size:15px;color:#4a4136}
+.god .go{margin-top:auto;align-self:flex-start;background:#2c5424;color:var(--cream);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:700}
+.god.soon{cursor:default;opacity:.55;box-shadow:none}
+.god.soon:hover{transform:none;outline:none}
+.god.soon .go{background:#8a8170}
+#play{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+#play.on{display:flex}
+#bar{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--deep);border-bottom:2px solid var(--line)}
+#back{background:var(--cream);color:#1d1b18;border:2px solid var(--line);border-radius:999px;padding:6px 14px;font:700 15px Inter,sans-serif;cursor:pointer;min-height:40px}
+#playing{font:400 20px Marcellus,Georgia,serif}
+iframe{flex:1;width:100%;border:0}
+@media (prefers-reduced-motion:reduce){.god:hover,.god:focus-visible{transform:none}}
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>Gods and Goats</h1>
+  <p class="sub">Your goats have bolted into the realms of the gods. Pick a realm, then pick a maze: easy, medium or hard.</p>
+  <div class="gods" id="gods"></div>
+</div>
+<div id="play">
+  <div id="bar"><button id="back" type="button">← All gods</button><span id="playing"></span></div>
+  <iframe id="game" title="Gods and Goats level" allow="fullscreen; accelerometer; gyroscope"></iframe>
+</div>
+<script>
+{
+  // Each realm is its own folder with its own art, rules and three mazes.
+  // Hades and Cernunnos wait on Kelly's layer names.
+  const base = document.querySelector('meta[name="games-base"]').content;
+  const GODS = [
+    { id: "persephone", name: "Persephone", art: "persephone/art/persephone.png", text: "Her garden turns from summer to winter. Bring her your herd and she adds goats to it." },
+    { id: "pan", name: "Pan", art: "pan/art/pan.png", text: "His pipes and his satyr's dance lead your goats astray, then scatter them." },
+    { id: null, name: "Hades", art: "persephone/art/hades-b.png", text: "Coming soon." },
+    { id: null, name: "Cernunnos", art: null, text: "Coming soon." }
+  ];
+  const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
+  for (const g of GODS) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "god" + (g.id ? "" : " soon");
+    if (g.art) { const im = document.createElement("img"); im.src = base + g.art; im.alt = ""; b.append(im); }
+    const h = document.createElement("h2"); h.textContent = g.name;
+    const p = document.createElement("p"); p.textContent = g.text;
+    const go = document.createElement("span"); go.className = "go"; go.textContent = g.id ? "Play" : "Not yet";
+    b.append(h, p, go);
+    if (g.id) b.addEventListener("click", () => open(g)); else b.disabled = true;
+    el.append(b);
+  }
+  function open(g) {
+    frame.src = base + g.id + "/index.html";
+    document.getElementById("playing").textContent = g.name;
+    menu.hidden = true; play.classList.add("on");
+    frame.onload = () => { try { frame.contentWindow.focus(); } catch (_) {} };
+  }
+  document.getElementById("back").addEventListener("click", () => { frame.src = "about:blank"; play.classList.remove("on"); menu.hidden = false; });
+}
+</script>
+</body>
+</html>
