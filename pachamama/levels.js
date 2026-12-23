@@ -15,14 +15,17 @@
 //  AI assumption: where the water and the Amaru sit; the Amaru's timings (sleep, flap, hunt),
 //  speed, how far it looks for a llama (sight), its scare circle (scare), and that the
 //  shepherd shoos it back to sleep from close by (shoo); how long each flood beat lasts (flood).
+//  Kelly (Dec 23): about every 20 seconds she casts potato rain or water rain, at random; the rain floods
+//  the map. AI assumption: it floods bare paths within 2 tiles of her water (wet: reach, rise, deep, fall).
 // ============================================================
 window.LEVELS = [
   {
     name: "The potato terraces", difficulty: "Easy",
     seasons: false, time: 150,
-    pacha: { speed: 0.6, range: 7, first: 12, every: 28, drops: 0.15, stun: 2.5, grow: 5, mow: 1 },
+    pacha: { speed: 0.6, range: 7, first: 12, every: 20, drops: 0.15, stun: 2.5, grow: 5, mow: 1 },
     amaru: { sleep: 16, flap: 2.5, hunt: 9, speed: 2.0, sight: 7, scare: 3, shoo: 1.3 },
     flood: { partial: 3, dry: 7, rising: 3 },
+    wet: { reach: 2, rise: 2, deep: 7, fall: 3 },
     map: [
       "###################",
       "#@#.....WW..#...g.#",
@@ -42,9 +45,10 @@ window.LEVELS = [
   {
     name: "The high valley", difficulty: "Medium",
     seasons: false, time: 180,
-    pacha: { speed: 0.6, range: 7, first: 12, every: 24, drops: 0.18, stun: 2.5, grow: 5, mow: 1 },
+    pacha: { speed: 0.6, range: 7, first: 12, every: 20, drops: 0.18, stun: 2.5, grow: 5, mow: 1 },
     amaru: { sleep: 14, flap: 2.5, hunt: 9, speed: 2.3, sight: 7, scare: 3, shoo: 1.3 },
     flood: { partial: 3, dry: 7, rising: 3 },
+    wet: { reach: 2, rise: 2, deep: 7, fall: 3 },
     map: [
       "#######################",
       "#@.................g..#",
@@ -69,6 +73,7 @@ window.LEVELS = [
     pacha: { speed: 0.6, range: 7, first: 12, every: 20, drops: 0.2, stun: 2.5, grow: 5, mow: 1 },
     amaru: { sleep: 12, flap: 2.5, hunt: 9, speed: 2.6, sight: 7, scare: 3, shoo: 1.3 },
     flood: { partial: 3, dry: 7, rising: 3 },
+    wet: { reach: 2, rise: 2, deep: 7, fall: 3 },
     map: [
       "###########################",
       "#@....#...#...#..W..#.....#",

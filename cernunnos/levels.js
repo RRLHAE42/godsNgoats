@@ -9,6 +9,9 @@
 //  here is AI assumption: the layouts, Cernunnos's calm circle and magic, how the
 //  ghost hounds howl and chase, goat counts and the clock (time, in seconds).
 //  cern:  radius, speed, range, first/every (seconds to his magic), calm (seconds the hounds stay quiet)
+//  Dec 23 (Kelly): the wolves move as a pack, howl, split into three, chase down a goat and eat it; Cernunnos
+//  poofs, the animals appear, and the goats come to him. AI assumption: call (steps goats come from), guard
+//  (stand this close to the hunted goat to protect it), and the numbers below.
 //  dog:   speed (walking), chase (running), chaseTime, sight (tiles), howl (tiles), fright, shoo (how close you
 //         must get to chase it off), first/every (seconds between hunts)
 // ============================================================
@@ -16,8 +19,8 @@ window.LEVELS = [
   {
     name: "The edge of the forest", difficulty: "Easy",
     seasons: false, time: 150,
-    cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6 },
-    dog: { speed: 0.7, range: 7, chase: 3.0, chaseTime: 6, sight: 6, howl: 3, fright: 45, shoo: 1.0, first: 8, every: 18 },
+    cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6, call: 10 },
+    dog: { speed: 0.7, range: 7, chase: 2.6, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 22 },
     map: [
       "###################",
       "#@....#...........#",
@@ -37,8 +40,8 @@ window.LEVELS = [
   {
     name: "The deep green wood", difficulty: "Medium",
     seasons: false, time: 180,
-    cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6 },
-    dog: { speed: 0.7, range: 7, chase: 3.3, chaseTime: 6, sight: 6, howl: 3, fright: 45, shoo: 1.0, first: 8, every: 16 },
+    cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6, call: 10 },
+    dog: { speed: 0.7, range: 7, chase: 2.8, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 20 },
     map: [
       "#######################",
       "#@....#.........#...g.#",
@@ -60,8 +63,8 @@ window.LEVELS = [
   {
     name: "Cernunnos's hunting ground", difficulty: "Hard",
     seasons: false, time: 210,
-    cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6 },
-    dog: { speed: 0.7, range: 7, chase: 3.6, chaseTime: 6, sight: 6, howl: 3, fright: 45, shoo: 1.0, first: 8, every: 14 },
+    cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6, call: 10 },
+    dog: { speed: 0.7, range: 7, chase: 3.0, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 18 },
     map: [
       "###########################",
       "#@....#.gm......#.......#.#",

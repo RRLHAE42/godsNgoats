@@ -41,15 +41,49 @@ const MIST = 2.4;
 // the mist swaps in the next layout of the level. Kelly's rule: "the map reorganizes every time the god
 // uses his magic mist". AI assumption: each level has three layouts it moves through in turn, the pen
 // and the outer hedge stay put, and nobody is ever shut inside a wall (their tile clears).
+// Kelly (Dec 23): the mist "really shouldn't" cover the whole map. "It should just be parts... Those parts
+// should change. And then whatever the goats break, they break". So the mist rolls over a few patches, and only
+// those patches take the next layout. Anything the goats smashed stays open until mist rebuilds that spot.
+// AI assumption: how many patches (patches) and how big (patchR), placed at random away from the pen.
+let mistPatches = [];
+const inMist = (x, y) => mistPatches.some(p => Math.hypot(x + .5 - p.x, y + .5 - p.y) < p.r);
+function pickPatches() {
+  const P = L.tapio, out = [], fl = [];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!penBox || Math.hypot(x - penBox.x, y - penBox.y) > 3) fl.push({ x: x + .5, y: y + .5 });
+  for (let k = 0; k < 200 && out.length < P.patches; k++) { const c = fl[(Math.random() * fl.length) | 0]; if (out.every(o => Math.hypot(o.x - c.x, o.y - c.y) > P.patchR * 1.6)) out.push({ x: c.x, y: c.y, r: P.patchR }); }
+  return out;
+}
+// nobody is ever shut in: if a goat or the shepherd can't reach the pen, the fewest walls in the way open up
+function keepReachable() {
+  const pen = penBox ? (penBox.y) * W + penBox.x : idx(hero.x, hero.y), open = c => c >= 0 && c < W * H && grid[c] !== "wall";
+  const seen = new Set([pen]), q = [pen];
+  for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!seen.has(n) && open(n)) { seen.add(n); q.push(n); } } }
+  for (const o of [hero, ...goats.filter(g => g.st !== "dead" && g.st !== "saved")]) {
+    const s0 = idx(o.x, o.y); if (seen.has(s0)) continue;
+    const cost = new Map([[s0, 0]]), prev = new Map(), dq = [s0]; let hit = -1;
+    while (dq.length) {
+      const c = dq.shift(); if (seen.has(c)) { hit = c; break; }
+      const cx = c % W, cy = (c / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, n = ny * W + nx; if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+        const w = open(n) ? 0 : 1, nc = cost.get(c) + w;
+        if (!cost.has(n) || nc < cost.get(n)) { cost.set(n, nc); prev.set(n, c); if (w) dq.push(n); else dq.unshift(n); }
+      }
+    }
+    for (let c = hit; c >= 0 && c !== s0; c = prev.get(c) ?? -1) if (grid[c] === "wall") grid[c] = "floor";
+    const q2 = [s0]; seen.add(s0); for (let k = 0; k < q2.length; k++) { const c = q2[k], cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!seen.has(n) && open(n)) { seen.add(n); q2.push(n); } } }
+  }
+}
 function swapLayout() {
   layoutI = (layoutI + 1) % L.layouts.length;
   const lay = L.layouts[layoutI];
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const c = lay[y][x]; if (c === "P") continue;
+    const c = lay[y][x]; if (c === "P" || !inMist(x, y)) continue;
     grid[y * W + x] = c === "." ? "floor" : "wall"; obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge";
   }
   const clear = o => { const i = idx(o.x, o.y); if (grid[i] === "wall") grid[i] = "floor"; };
   clear(hero); goats.forEach(g => g.st !== "dead" && g.st !== "saved" && clear(g)); thieves.forEach(clear);
+  keepReachable();
   for (const th of thieves) { th.tx = Math.floor(th.x); th.ty = Math.floor(th.y); th.px = -1; th.home = homeAround(th, L.tapio.range); pickThiefStep(th); }
   heroTile = -1;
 }
@@ -531,7 +565,7 @@ function step(dt) {
     if (th.mode === "magic") {
       if (!th.swapped && th.t <= MIST / 2) {
         th.swapped = true; swapLayout(); const n = panic();
-        say(n ? `Tapio's mist moved the forest! ${n} goat${n === 1 ? "" : "s"} panicked and charged off. Go and gather them.` : "Tapio's mist moved the forest!");
+        say(n ? `Tapio's mist moved part of the forest! ${n} goat${n === 1 ? "" : "s"} panicked and charged off. Go and gather them.` : "Tapio's mist moved the forest!");
       }
       if (th.t <= 0) th.mode = "walk";
       continue;
@@ -539,7 +573,7 @@ function step(dt) {
     const gx = th.tx + .5, gy = th.ty + .5, dx = gx - th.x, dy = gy - th.y, d = Math.hypot(dx, dy), mv = P.speed * dt;
     if (d <= mv) { th.x = gx; th.y = gy; pickThiefStep(th); } else { th.x += dx / d * mv; th.y += dy / d * mv; }
     if ((th.next -= dt) <= 0) {
-      th.next = P.every; th.mode = "magic"; th.t = MIST; th.swapped = false; mistT = MIST;
+      th.next = P.every; th.mode = "magic"; th.t = MIST; th.swapped = false; mistT = MIST; mistPatches = pickPatches();
       popBig(th.x, th.y, "Tapio's magic mist!");
     }
   }
@@ -992,8 +1026,13 @@ function draw() {
   if (mistT > 0) {
     const k = Math.sin((1 - mistT / MIST) * Math.PI), mist = art("art/mist.png");
     ctx.globalAlpha = .9 * k;
-    if (mist) { const s = T * 3; for (let y = 0; y < H * T; y += s) for (let x = 0; x < W * T; x += s) ctx.drawImage(mist, x + Math.sin(time + y) * T * .3, y, s + 1, s + 1); }
-    else { ctx.fillStyle = "#7fd6a0"; ctx.fillRect(0, 0, W * T, H * T); }
+    for (const p of mistPatches) {   // only the patches the mist rolls over
+      const R = p.r * T * (1.05 + .1 * Math.sin(time * 2));
+      ctx.save(); ctx.beginPath(); ctx.arc(p.x * T, p.y * T, R, 0, 7); ctx.clip();
+      if (mist) { const s = T * 2.2; for (let y = p.y * T - R; y < p.y * T + R; y += s) for (let x = p.x * T - R; x < p.x * T + R; x += s) ctx.drawImage(mist, x + Math.sin(time + y) * T * .3, y, s + 1, s + 1); }
+      else { ctx.fillStyle = "#7fd6a0"; ctx.fillRect(p.x * T - R, p.y * T - R, R * 2, R * 2); }
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
   }
   drawFlip();
@@ -1020,5 +1059,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get layoutI() { return layoutI; }, step, go };
+window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get layoutI() { return layoutI; }, reachAll() { const pen = penBox.y * W + penBox.x, seen = new Set([pen]), q = [pen]; for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W, cy = (c / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!seen.has(n) && grid[n] !== "wall") { seen.add(n); q.push(n); } } } return [hero, ...goats.filter(g => g.st !== "dead" && g.st !== "saved")].every(o => seen.has(idx(o.x, o.y))); }, step, go };
 }

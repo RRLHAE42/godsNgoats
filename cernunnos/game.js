@@ -322,8 +322,8 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in Cernunnos's forest. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves.find(t => t.who === "cern")), art: "art/cern.png", title: () => "Cernunnos", text: () => "The horned lord of the wild walks his forest. Goats in his green circle stay calm, and the hounds leave them alone. Now and then his magic calms every goat in the maze, wakes the fainted ones and quiets the hounds." },
-  { view: () => focus(thieves.find(t => t.who === "dog")), art: "art/ghost-dog-howl.png", title: () => "The ghost hounds", text: () => "They roam the forest. When one howls, nearby goats get a fright, and then it runs straight through the hedges after a goat. Get in its way to chase it off, or get the goat to the pen or to Cernunnos." },
+  { view: () => focus(thieves.find(t => t.who === "cern")), art: "art/cern.png", title: () => "Cernunnos", text: () => "The horned lord of the wild walks his forest. Goats in his green circle stay calm, and the wolves leave them alone. Now and then he poofs, the animals of the forest appear, and the goats nearby run to him. Pick them up there." },
+  { view: () => focus(thieves.find(t => t.who === "dog")), art: "art/ghost-dog-howl.png", title: () => "The wolf pack", text: () => "Ghost wolves roam the forest as a pack. When they howl, they split into three and run through the hedges to hunt one goat. Stand right beside that goat to protect it, walk into a wolf to chase it off, or get the goat to the pen or to Cernunnos." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud", text: () => "Mud slows you and your goats down. The ghost hounds float over it." },
   { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
@@ -483,35 +483,41 @@ function step(dt) {
     if (hd < .8) { hero.vx += (hero.x - siren.x) / hd * 6; hero.vy += (hero.y - siren.y) / hd * 6; }
   }
 
-  // Cernunnos and the ghost hounds. Every rule here is AI assumption: Kelly named the art
-  // (Cernunnos, his walk and his magic; a ghost dog that walks, howls, chases and eats goats).
+  // Cernunnos and the wolf pack.
+  // Kelly (Dec 23): "the wolf should howl, it should split into three, it should chase down a goat and eat it";
+  // "the dogs should move in packs". And for Cernunnos: "Cernunnos poofs, all the animals appear, and all of
+  // the goats come to him." AI assumption: timings, speeds and ranges in levels.js; the two side wolves swing
+  // wide to cut the goat off; standing right next to the hunted goat keeps the pack off it; walking into a
+  // wolf chases it off; goats come to him from up to 10 steps away and wait, calm, in his circle.
   const cern = thieves.find(t => t.who === "cern");
-  const inCalm = o => cern && dist(o, cern) < L.cern.radius;
+  const inCalm = o => cern && cern.mode !== "magic" && dist(o, cern) < L.cern.radius || (cern && cern.mode === "magic" && cern.t < MAGIC - .7 && dist(o, cern) < L.cern.radius);
   for (const th of thieves) {
     const P = L[th.who];
     th.t = Math.max(0, th.t - dt); th.calmT = Math.max(0, th.calmT - dt);
-    // walking the paths near home (a ghost hound off the paths drifts back first)
     const wander = () => {
       const gx = th.tx + .5, gy = th.ty + .5, dx = gx - th.x, dy = gy - th.y, d = Math.hypot(dx, dy), mv = P.speed * dt * groundPace(th);
       if (d <= mv) { th.x = gx; th.y = gy; pickThiefStep(th); } else { th.x += dx / d * mv; th.y += dy / d * mv; }
     };
     if (th.who === "cern") {
-      if (th.mode === "magic") { if (th.t <= 0) th.mode = "walk"; continue; }
+      if (th.mode === "magic") {
+        if (!th.called && th.t <= MAGIC - .7) { th.called = true; callGoats(th); }
+        if (th.t <= 0) th.mode = "walk";
+        continue;
+      }
       wander();
-      // his magic: every goat in the maze calms down and wakes, and the hounds go quiet for a while
       if ((th.next -= dt) <= 0) {
-        th.next = P.every; th.mode = "magic"; th.t = 2;
-        for (const g of goats) { if (g.st === "fainted") { g.st = "idle"; g.t = 0; } if (g.st !== "dead") g.fear = 0; }
-        for (const h of thieves) if (h.who === "dog") { h.calmT = P.calm; if (h.mode === "chase" || h.mode === "howl") { h.mode = "back"; h.prey = null; } }
-        popBig(th.x, th.y, "Cernunnos calms the wild!");
-        say("Cernunnos's magic calmed every goat and quieted the ghost hounds for a few seconds.");
+        th.next = P.every; th.mode = "magic"; th.t = MAGIC; th.called = false;
+        for (let i = 0; i < 14; i++) puffs.push({ x: th.x, y: th.y - .3, vx: Math.cos(i * .45) * 1.8, vy: Math.sin(i * .45) * 1.4 - .4, life: .8 });
+        for (const h of thieves) if (h.who === "dog") { h.calmT = P.calm; if (h.mode === "howl" || h.mode === "hunt") regroup(h); }
+        popBig(th.x, th.y, "Cernunnos calls the wild!");
+        say("Cernunnos poofs, the animals of the forest appear, and the goats nearby come to him.");
       }
       continue;
     }
-    // ghost hound
-    if (th.mode === "eat") { if (th.t <= 0) th.mode = "back"; continue; }
+    // the wolf pack
+    const W3 = th.wolves;
     if (th.mode === "walk") {
-      wander();
+      wander(); trailPack(th, dt);
       if (th.calmT <= 0 && (th.next -= dt) <= 0) {
         let best = null, bd = P.sight;
         for (const g of goats) {
@@ -523,33 +529,53 @@ function step(dt) {
           th.mode = "howl"; th.t = 1.2; th.prey = best; shake = .3;
           popups.push({ x: th.x, y: th.y - .4, t: "AWOOO!", life: 1.6, big: true });
           for (const g of goats) if ((g.st === "follow" || g.st === "idle") && dist(g, th) < P.howl) g.fear += P.fright;
-          say("A ghost hound howled and is coming for a goat! Get between them.");
+          say("The wolf pack howled and is splitting up to hunt a goat! Stand right beside the goat to protect it.");
         }
       }
       continue;
     }
-    if (th.mode === "howl") { if (th.t <= 0) { th.mode = "chase"; th.t = P.chaseTime; } continue; }
-    if (th.mode === "chase") {
-      const g = th.prey;
-      // it gives up when the goat is safe, in Cernunnos's circle, or the shepherd gets in its way, or time runs out
-      if (!g || g.st === "dead" || g.st === "saved" || g.st === "shrine" || safeTile(tileAt(g.x, g.y)) || inCalm(g) || th.t <= 0) { th.mode = "back"; th.prey = null; continue; }
-      if (dist(hero, th) < P.shoo) { th.mode = "back"; th.prey = null; pop(th.x, th.y, "shoo!"); say("You chased the ghost hound off."); continue; }
-      const dx = g.x - th.x, dy = g.y - th.y, d = Math.hypot(dx, dy) || 1, mv = P.chase * dt;
-      th.x += dx / d * Math.min(mv, d); th.y += dy / d * Math.min(mv, d);   // a ghost: it runs straight through hedges
-      if (dist(g, th) < TUNE.eatRange) {
-        kill(g, "was caught by a ghost hound", "siren"); th.mode = "eat"; th.t = 1.4; th.prey = null; shake = .5;
-        popups.push({ x: th.x, y: th.y - .4, t: "CHOMP!", life: 1.4, big: true });
-        for (let i = 0; i < 8; i++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(i * .785) * 1.6, vy: Math.sin(i * .785) * 1.6 - .6, life: .8 });
+    if (th.mode === "howl") {
+      trailPack(th, dt);
+      if (th.t <= 0) {   // split into three
+        th.mode = "hunt"; th.t = P.chaseTime;
+        th.wolves = [0, -1, 1].map((side, k) => ({ x: k ? th.f[k - 1].x : th.x, y: k ? th.f[k - 1].y : th.y, side, flank: side !== 0, gone: false, face: 1 }));
       }
       continue;
     }
-    if (th.mode === "back") {
-      // drift back to the nearest path tile at home, then walk again
-      let best = null, bd = 1e9;
-      for (const c of th.home) { const cx = c % W + .5, cy = ((c / W) | 0) + .5, d = Math.hypot(cx - th.x, cy - th.y); if (d < bd) { bd = d; best = { x: cx, y: cy }; } }
-      const dx = best.x - th.x, dy = best.y - th.y, d = Math.hypot(dx, dy), mv = P.speed * 2 * dt;
-      if (d <= mv) { th.x = best.x; th.y = best.y; th.tx = best.x - .5; th.ty = best.y - .5; th.px = -1; th.mode = "walk"; pickThiefStep(th); }
-      else { th.x += dx / d * mv; th.y += dy / d * mv; }
+    if (th.mode === "hunt") {
+      const g = th.prey;
+      if (!g || g.st === "dead" || g.st === "saved" || g.st === "shrine" || safeTile(tileAt(g.x, g.y)) || inCalm(g) || th.t <= 0 || W3.every(w => w.gone)) { regroup(th); continue; }
+      const guarded = dist(hero, g) < P.guard;
+      const ax = g.x - th.x, ay = g.y - th.y, al = Math.hypot(ax, ay) || 1;
+      for (const w of W3) {
+        if (w.gone) { const dx = th.x - w.x, dy = th.y - w.y, d = Math.hypot(dx, dy) || 1; const mv = Math.min(d, P.speed * 2 * dt); w.x += dx / d * mv; w.y += dy / d * mv; continue; }
+        if (dist(hero, w) < P.shoo) { w.gone = true; pop(w.x, w.y, "shoo!"); continue; }
+        let tx = g.x, ty = g.y;
+        if (w.flank) { tx = g.x - ay / al * w.side * 1.6; ty = g.y + ax / al * w.side * 1.6; if (Math.hypot(tx - w.x, ty - w.y) < .6) w.flank = false; }
+        if (guarded) { const dx = w.x - g.x, dy = w.y - g.y, d = Math.hypot(dx, dy) || 1; tx = g.x + dx / d * 1.3; ty = g.y + dy / d * 1.3; }   // circle, held off
+        const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy) || 1, mv = Math.min(d, P.chase * dt);
+        w.x += dx / d * mv; w.y += dy / d * mv; if (Math.abs(dx) > .01) w.face = Math.sign(dx);   // ghosts: straight through hedges
+        if (!guarded && dist(g, w) < TUNE.eatRange) {
+          kill(g, "was caught by the wolf pack", "siren"); th.mode = "eat"; th.t = 1.6; th.eater = w; th.prey = null; shake = .5;
+          popups.push({ x: w.x, y: w.y - .4, t: "CHOMP!", life: 1.4, big: true });
+          for (let i = 0; i < 8; i++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(i * .785) * 1.6, vy: Math.sin(i * .785) * 1.6 - .6, life: .8 });
+          break;
+        }
+      }
+      if (th.mode === "hunt") { const lead = W3.find(w => !w.gone) || W3[0]; th.x = lead.x; th.y = lead.y; }
+      continue;
+    }
+    if (th.mode === "eat") {
+      for (const w of W3) if (w !== th.eater) { const dx = th.eater.x - w.x, dy = th.eater.y - w.y, d = Math.hypot(dx, dy) || 1; if (d > .8) { const mv = Math.min(d - .8, P.speed * 2 * dt); w.x += dx / d * mv; w.y += dy / d * mv; } }
+      if (th.t <= 0) { th.x = th.eater.x; th.y = th.eater.y; regroup(th); }
+      continue;
+    }
+    if (th.mode === "regroup") {
+      // the three run back together to a path tile at home, then walk on as one pack again
+      let all = true;
+      for (const w of W3) { const dx = th.home2.x - w.x, dy = th.home2.y - w.y, d = Math.hypot(dx, dy); if (d > .1) { all = false; const mv = Math.min(d, P.speed * 2.5 * dt); w.x += dx / d * mv; w.y += dy / d * mv; if (Math.abs(dx) > .01) w.face = Math.sign(dx); } }
+      th.x = W3[0].x; th.y = W3[0].y;
+      if (all) { th.x = th.home2.x; th.y = th.home2.y; th.tx = th.x - .5; th.ty = th.y - .5; th.px = -1; th.wolves = null; th.f = null; th.mode = "walk"; pickThiefStep(th); trailPack(th, 0); }
     }
   }
   // the shepherd can't walk through a hound
@@ -602,6 +628,15 @@ function step(dt) {
       continue;
     }
     if (g.fear >= 100) { faint(g, TUNE.faintTime); continue; }
+    if (g.st === "called") {
+      const c = g.caller, f = c.field, gi = idx(g.x, g.y);
+      if (dist(g, c) < L.cern.radius * .7 || (g.t -= dt) <= 0) { g.st = "idle"; g.fear = 0; continue; }
+      let tx = c.x, ty = c.y, best = f.get(gi) ?? 99;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = gi + dy * W + dx; if (f.has(n) && f.get(n) < best) { best = f.get(n); tx = n % W + .5; ty = ((n / W) | 0) + .5; } }
+      const dx = tx - g.x, dy = ty - g.y, d = Math.hypot(dx, dy) || 1, mv = Math.min(d, TUNE.lureSpeed * .7 * dt * groundPace(g));
+      goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .02) g.face = Math.sign(dx);
+      continue;
+    }
     if (g.st === "stolen") {
       const th = g.thief, n = goats.filter(o => o.st === "stolen" && o.thief === th).indexOf(g);
       const tx = th.x - Math.cos(time * .8 + n * 1.3) * (.7 + n * .15), ty = th.y + Math.sin(time * .8 + n * 1.3) * (.5 + n * .1);
@@ -665,6 +700,32 @@ function moveAxis(o, ax, d, r, blocks, bounce) {
     return Math.abs(v);
   }
   return 0;
+}
+const MAGIC = 4.2;
+// the pack's two followers trail the leader while it walks as one
+function trailPack(th, dt) {
+  if (!th.f) th.f = [{ x: th.x, y: th.y }, { x: th.x, y: th.y }];
+  let lead = th;
+  for (const f of th.f) { const dx = lead.x - f.x, dy = lead.y - f.y, d = Math.hypot(dx, dy); if (d > .55) { const mv = Math.min(d - .55, (L.dog.speed + .4) * dt * 2); f.x += dx / d * mv; f.y += dy / d * mv; } f.face = Math.sign(dx) || f.face || 1; lead = f; }
+}
+function regroup(th) {
+  if (!th.wolves) th.wolves = [{ x: th.x, y: th.y, face: 1 }, ...(th.f || [{ x: th.x, y: th.y }, { x: th.x, y: th.y }]).map(f => ({ x: f.x, y: f.y, face: 1 }))];
+  let best = null, bd = 1e9;
+  for (const c of th.home) { const cx = c % W + .5, cy = ((c / W) | 0) + .5, d = Math.hypot(cx - th.x, cy - th.y); if (d < bd) { bd = d; best = { x: cx, y: cy }; } }
+  th.home2 = best || { x: th.x, y: th.y }; th.mode = "regroup"; th.prey = null;
+}
+// Cernunnos calls the goats near him (by the paths) into his circle
+function callGoats(c) {
+  const s0 = idx(c.x, c.y), d = new Map([[s0, 0]]), q = [s0];
+  for (let k = 0; k < q.length; k++) { const cc = q[k], cx = cc % W, cy = (cc / W) | 0; if (d.get(cc) >= L.cern.call) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!d.has(n) && !goatBlocks(grid[n])) { d.set(n, d.get(cc) + 1); q.push(n); } } }
+  c.field = d; let n = 0;
+  for (const g of goats) {
+    if (!(g.st === "follow" || g.st === "idle" || g.st === "fainted" || g.st === "scatter") || !d.has(idx(g.x, g.y))) continue;
+    const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
+    g.st = "called"; g.fear = 0; g.caller = c; g.t = 6; n++;
+  }
+  if (n) say(`${n} goat${n === 1 ? "" : "s"} heard Cernunnos and ran to his circle. Pick them up there.`);
 }
 function goatMove(g, dx, dy) { moveAxis(g, "x", dx, TUNE.goatR, goatBlocks, false); moveAxis(g, "y", dy, TUNE.goatR, goatBlocks, false); }
 
@@ -905,25 +966,32 @@ function drawThief(th) {
     ctx.setLineDash([T * .22, T * .16]); ctx.lineDashOffset = time * T * .5; ctx.strokeStyle = "rgba(50,120,30,0.7)"; ctx.lineWidth = Math.max(2, T / 14);
     ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); ctx.restore();
     if (th.mode === "magic") {
-      const k = 1 - th.t / 2;
-      ctx.save(); ctx.strokeStyle = `rgba(240,200,60,${.8 * (1 - k)})`; ctx.lineWidth = Math.max(3, T / 8); ctx.beginPath(); ctx.arc(x, y, Math.max(W, H) * T * k, 0, 7); ctx.stroke(); ctx.restore();
-      drawFeet(sprite("cernMagic"), x, y + T * .5, T * 2.4, false); return;
+      const e = MAGIC - th.t;   // 0 to .7: he poofs; .7 to 1.2: the animals pop in; then they stay while goats come
+      if (e < .7) { const k = e / .7; shadow(x, y + T * .38, T * .4); drawFeet(sprite("cern"), x, y + T * .45, T * 1.7 * (1 + k * .2), false, 1 - k); return; }
+      const pop = Math.min(1, (e - .7) / .5), sc = pop < 1 ? Math.sin(pop * Math.PI * .5) * 1.12 : 1 + .03 * Math.sin(time * 4);
+      const ring = Math.min(1, (e - .7) / 1.4);
+      ctx.save(); ctx.strokeStyle = `rgba(240,200,60,${.8 * (1 - ring)})`; ctx.lineWidth = Math.max(3, T / 8); ctx.beginPath(); ctx.arc(x, y, L.cern.call * T * .9 * ring, 0, 7); ctx.stroke(); ctx.restore();
+      const fade = th.t < .4 ? th.t / .4 : 1;
+      drawFeet(sprite("cernMagic"), x, y + T * .5, T * 2.6 * sc, false, fade); return;
     }
     const mv = Math.hypot(th.x - (th.lx ?? th.x), th.y - (th.ly ?? th.y)) > .0005, flip = th.x < (th.lx ?? th.x) - .0005; th.lx = th.x; th.ly = th.y;
     shadow(x, y + T * .38, T * .4);
     drawFeet(sprite(mv && state === "play" ? "cernWalk" : "cern", time), x, y + T * .45, T * 1.7, flip);
     return;
   }
-  // ghost hound: see-through, fainter while Cernunnos has it quiet
-  if (th.mode === "chase" && th.prey) {
-    ctx.save(); ctx.strokeStyle = "rgba(95,224,200,0.6)"; ctx.lineWidth = Math.max(2, T / 12); ctx.setLineDash([T * .18, T * .12]); ctx.lineDashOffset = time * T * 3;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(th.prey.x * T, th.prey.y * T); ctx.stroke(); ctx.restore();
+  // the wolf pack: three see-through ghost wolves, fainter while Cernunnos has them quiet
+  const alpha = th.calmT > 0 ? .4 : .88;
+  const wolf = (o, key, flip, sc = 1) => { shadow(o.x * T, o.y * T + T * .38, T * .38 * sc); drawFeet(sprite(key, time + (o.side || 0) * .3), o.x * T, o.y * T + T * .45, T * 1.2 * sc, flip, alpha); };
+  if (th.wolves) {
+    for (const w of th.wolves) {
+      if (th.mode === "hunt" && th.prey && !w.gone) { ctx.save(); ctx.strokeStyle = "rgba(95,224,200,0.5)"; ctx.lineWidth = Math.max(2, T / 14); ctx.setLineDash([T * .18, T * .12]); ctx.lineDashOffset = time * T * 3; ctx.beginPath(); ctx.moveTo(w.x * T, w.y * T); ctx.lineTo(th.prey.x * T, th.prey.y * T); ctx.stroke(); ctx.restore(); }
+      wolf(w, th.mode === "eat" ? (w === th.eater ? "dogEat" : "dogHowl") : "dogRun", (w.face || 1) < 0);
+    }
+    return;
   }
   const mv = Math.hypot(th.x - (th.lx ?? th.x), th.y - (th.ly ?? th.y)) > .0005, flip = th.x < (th.lx ?? th.x) - .0005; th.lx = th.x; th.ly = th.y;
-  const key = th.mode === "eat" ? "dogEat" : th.mode === "howl" ? "dogHowl" : th.mode === "chase" ? "dogRun" : mv && state === "play" ? "dogWalk" : "dog";
-  const alpha = th.calmT > 0 ? .4 : .88;
-  shadow(x, y + T * .38, T * .4);
-  drawFeet(sprite(key, time), x, y + T * .45, T * 1.25, (key === "dogRun" || key === "dogWalk") && flip, alpha);
+  if (th.f) for (let k = th.f.length - 1; k >= 0; k--) wolf(th.f[k], th.mode === "howl" ? "dogHowl" : mv && state === "play" ? "dogWalk" : "dog", (th.f[k].face || 1) < 0, .85);
+  wolf(th, th.mode === "howl" ? "dogHowl" : mv && state === "play" ? "dogWalk" : "dog", (mv && state === "play") && flip);
 }
 function drawPersephone() {
   const x = per.x * T, y = per.y * T, sc = per.scene, P = L.persephone;

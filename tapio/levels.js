@@ -15,7 +15,7 @@ window.LEVELS = [
   {
     name: "The spruce wood", difficulty: "Easy",
     seasons: false, time: 150,
-    tapio: { speed: 0.6, range: 7, first: 15, every: 30, charge: 5.5 },
+    tapio: { speed: 0.6, range: 7, first: 15, every: 30, charge: 5.5, patches: 2, patchR: 3 },
     map: [
       "###################",
       "#@....#...........#",
@@ -82,7 +82,7 @@ window.LEVELS = [
   {
     name: "Tapio's forest", difficulty: "Medium",
     seasons: false, time: 180,
-    tapio: { speed: 0.6, range: 7, first: 15, every: 25, charge: 5.5 },
+    tapio: { speed: 0.6, range: 7, first: 15, every: 25, charge: 5.5, patches: 2, patchR: 3.5 },
     map: [
       "#######################",
       "#@....B.........T.....#",
@@ -157,7 +157,7 @@ window.LEVELS = [
   {
     name: "The heart of the forest", difficulty: "Hard",
     seasons: false, time: 210,
-    tapio: { speed: 0.6, range: 7, first: 15, every: 20, charge: 5.5 },
+    tapio: { speed: 0.6, range: 7, first: 15, every: 20, charge: 5.5, patches: 3, patchR: 3.5 },
     map: [
       "###########################",
       "#@....#..g......T.......B.#",

@@ -75,6 +75,26 @@ function washAshore() {
   }
   if (any) say("The water rose and washed you onto the bank.");
 }
+// Pachamama's water rain floods the map (Kelly, Dec 23). AI assumption: the bare paths within 2 tiles of her
+// water rise through the same beats (shallow, then deep, then shallow and gone); a tile never goes deep under
+// someone standing in it; paths with potatoes on them don't flood.
+let wet = { state: "none", beat: -1, t: 0, tiles: [] }, rainFx = 0;
+const wetBeats = () => [["partial", L.wet.rise], ["full", L.wet.deep], ["partial", L.wet.fall], ["none", 0]];
+function startWet() {
+  if (wet.beat >= 0) { wet.beat = 0; wet.t = L.wet.rise; wet.state = "partial"; return; }
+  const near = new Set();
+  for (let i = 0; i < W * H; i++) if (grid[i] === "water") { const x = i % W, y = (i / W) | 0;
+    for (let dy = -L.wet.reach; dy <= L.wet.reach; dy++) for (let dx = -L.wet.reach; dx <= L.wet.reach; dx++) { const nx = x + dx, ny = y + dy, n = ny * W + nx; if (nx > 0 && ny > 0 && nx < W - 1 && ny < H - 1 && grid[n] === "floor" && crop[n] === 0) near.add(n); } }
+  wet = { state: "partial", beat: 0, t: L.wet.rise, tiles: [...near] };
+  for (const n of wet.tiles) grid[n] = "wet";
+  say("Rain! The water is rising over the paths near it.");
+}
+function stepWet(dt) {
+  if (wet.beat < 0 || (wet.t -= dt) > 0) return;
+  const b = wetBeats()[++wet.beat]; wet.t = b[1]; wet.state = b[0];
+  if (b[0] === "full") for (const n of wet.tiles) if (occupied(n)) grid[n] = "floor";   // an island under anyone standing there
+  if (b[0] === "none") { for (const n of wet.tiles) if (grid[n] === "wet") grid[n] = "floor"; wet.beat = -1; wet.tiles = []; say("The rainwater has drained away."); }
+}
 // The Amaru (Kelly, Dec 23): "it flaps in place, it lays coiled and sleeping, or it slithers around and...
 // swallows llamas like a snake." AI assumption: it sleeps coiled, and wakes on a timer or when the potatoes
 // rain; it flaps in place for a moment as a warning (llamas near it get scared); then it slithers after the
@@ -210,7 +230,7 @@ function loadLevel(i) {
   if (siren) { mapSirenHome(); pickSirenStep(); }
   for (const th of thieves) { th.home = homeAround(th, L.pacha.range); th.next = L.pacha.first; pickThiefStep(th); }
   crop = new Array(W * H).fill(0); cropT = new Array(W * H).fill(0); hero.stunKind = "";
-  flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 }; if (amaru) amaru.t = L.amaru.sleep;
+  flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 }; wet = { state: "none", beat: -1, t: 0, tiles: [] }; rainFx = 0; if (amaru) amaru.t = L.amaru.sleep;
   layoutI = 0; mistT = 0; fx = []; obst = []; hero.stunT = 0;
   L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : "hedge"; }));
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
@@ -227,7 +247,7 @@ const heroInSong = () => siren && dist(hero, siren) < L.siren.radius;   // while
 // Kelly's rule: mud slows everything down; in winter the mud turns to ice and speeds everything up.
 // The amounts (half speed, one and a half) are AI assumption.
 // shared terrain pack (../terrain/terrain.js): each tile is a lane with a speed, or an obstacle that blocks
-const kindOf = t => t === "floor" ? "potato-bare" : t === "grown" ? "potato-grown" : t === "over" ? "potato-overgrown" : t === "water" ? "water-" + flood.state : t;
+const kindOf = t => t === "wet" ? "water-" + wet.state : t === "floor" ? "potato-bare" : t === "grown" ? "potato-grown" : t === "over" ? "potato-overgrown" : t === "water" ? "water-" + flood.state : t;
 const groundPace = o => TERRAIN.pace(kindOf(tileAt(o.x, o.y)), o === hero ? "hero" : "herd");
 // the Siren's song stops at hedges
 function canHear(a, b) {
@@ -456,7 +476,7 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} llamas are loose in the high Andes. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves[0]), art: "art/pachamama.png", title: () => "Pachamama", text: () => "Mother Earth walks the paths. Now and then she raises her arms and potatoes rain from the sky. Everyone gets pummeled and stunned for a moment." },
+  { view: () => focus(thieves[0]), art: "art/pachamama.png", title: () => "Pachamama", text: () => "Mother Earth walks the paths. Every so often she raises her arms. Sometimes potatoes rain from the sky and pummel everyone for a moment. Sometimes it's rain, and the paths near the water flood." },
   { view: () => overview(), art: "art/tile-overgrown.png", title: () => "The potatoes grow", text: () => "Where they land, the potatoes sprout, grow, and then overgrow the path so nobody can get through. Your llamas mow any big plants next to them, so bring them along to clear the way." },
   { view: () => focus(amaru), art: "art/amaru-coiled.png", title: () => "The Amaru", text: () => "A winged serpent sleeps coiled on the path. When it wakes it flaps in place, then slithers after your llamas and swallows them whole. Get close to it and it slinks back to sleep." },
   { view: () => focus(firstOf("W")), art: "../terrain/art/water-full.png", title: () => "The water", text: () => "Deep water blocks everyone. When the potatoes rain, it drains to shallow water you can wade through, then dries out, then floods back up." },
@@ -624,6 +644,11 @@ function step(dt) {
   for (const f of fx) f.life -= dt; fx = fx.filter(f => f.life > 0);
   for (const th of thieves) {
     const P = L.pacha; th.t = Math.max(0, th.t - dt);
+    if (th.mode === "rain" && th.spell === "water") {
+      if (!th.swapped && th.t <= 1) { th.swapped = true; startWet(); wakeAmaru(); }
+      if (th.t <= 0) th.mode = "walk";
+      continue;
+    }
     if (th.mode === "rain") {
       if (!th.swapped && th.t <= 1) {
         th.swapped = true;
@@ -641,9 +666,17 @@ function step(dt) {
     }
     const gx = th.tx + .5, gy = th.ty + .5, dx = gx - th.x, dy = gy - th.y, d = Math.hypot(dx, dy), mv = P.speed * dt;
     if (d <= mv) { th.x = gx; th.y = gy; pickThiefStep(th); } else { th.x += dx / d * mv; th.y += dy / d * mv; }
-    if ((th.next -= dt) <= 0) { th.next = P.every; th.mode = "rain"; th.t = 2.2; th.swapped = false; popBig(th.x, th.y, "Potato rain!"); }
+    if ((th.next -= dt) <= 0) {
+      // Kelly (Dec 23): "every 20 seconds... Sometimes it's potatoes and sometimes it's rain, and the rain floods
+      // the map." AI assumption: a coin toss, but never the same spell three times running
+      const same = th.last2 && th.last2[0] === th.last2[1] ? th.last2[0] : null;
+      th.spell = same ? (same === "water" ? "potato" : "water") : Math.random() < .5 ? "water" : "potato";
+      th.last2 = [th.last2 ? th.last2[1] : null, th.spell];
+      th.next = P.every; th.mode = "rain"; th.t = 2.2; th.swapped = false; if (th.spell === "water") rainFx = 3.2;
+      popBig(th.x, th.y, th.spell === "water" ? "Rain!" : "Potato rain!");
+    }
   }
-  stepFlood(dt); stepAmaru(dt);
+  stepFlood(dt); stepWet(dt); stepAmaru(dt); rainFx = Math.max(0, rainFx - dt);
   // the potatoes grow: sprouting, grown (slow to walk through), then overgrown (blocks the way)
   for (let i = 0; i < W * H; i++) if (crop[i] >= 1 && crop[i] < 4 && (cropT[i] += dt) >= L.pacha.grow) {
     if (crop[i] === 3 && occupied(i)) { cropT[i] = 0; continue; }   // it never closes over someone standing in it
@@ -868,7 +901,7 @@ function drawMiniMap() {
   if ((VW >= W * T && VH >= H * T) || state === "intro") return;   // the whole maze already shows
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const winter = season === "winter";
-  const col = { wall: "#2f5a22", floor: "#e0a050", grown: "#8fc060", over: "#4f8a32", pen: "#e9b23a", water: flood.state === "full" ? "#2f9fb0" : flood.state === "partial" ? "#7cc6c0" : "#c9a070" };
+  const col = { wall: "#2f5a22", floor: "#e0a050", grown: "#8fc060", over: "#4f8a32", pen: "#e9b23a", wet: wet.state === "full" ? "#2f9fb0" : "#7cc6c0", water: flood.state === "full" ? "#2f9fb0" : flood.state === "partial" ? "#7cc6c0" : "#c9a070" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
@@ -913,6 +946,10 @@ function drawTiles() {
         const base = art(stages[0]); if (base) ctx.drawImage(base, px, py, T + .5, T + .5);
         drawFit(art(A.obstacles[(hsh >> 1) % A.obstacles.length]), px - T * .04, py - T * .08, T * 1.08, T * 1.08);
       }
+      continue;
+    }
+    if (k === "wet") {   // rainwater over the path
+      const im = art(A.water[WATER_ART.indexOf(wet.state)]); if (im) ctx.drawImage(im, px, py, T + .5, T + .5); else { ctx.fillStyle = "#7cc6c0"; ctx.fillRect(px, py, T + .5, T + .5); }
       continue;
     }
     if (k === "water") {   // Kelly's water, in its current flood beat, fading from the last one
@@ -1092,6 +1129,11 @@ function draw() {
     const k = 1 - f.life / .7;
     ctx.globalAlpha = Math.min(1, f.life * 3); drawFit(art("art/falling-potatoes.png"), (f.x - .5) * T, (f.y - 2.2 + k * 1.8) * T, T, T); ctx.globalAlpha = 1;
   }
+  if (rainFx > 0) {   // rain streaks while she calls the water rain
+    ctx.save(); ctx.globalAlpha = Math.min(1, rainFx) * .55; ctx.strokeStyle = "#cfe8ff"; ctx.lineWidth = Math.max(1, T / 30);
+    for (let i = 0; i < 160; i++) { const rx = ((i * 97.3 + time * 2) % W) * T, ry = ((i * 53.1 + time * 9) % H) * T; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - T * .12, ry + T * .45); ctx.stroke(); }
+    ctx.restore();
+  }
   drawFlip();
   ctx.restore(); ctx.save();
   drawMiniMap(); drawIntro();
@@ -1116,5 +1158,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get amaru() { return amaru; }, get flood() { return flood; }, step, go };
+window.GAME = { get state() { return state; }, get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get amaru() { return amaru; }, get flood() { return flood; }, get wet() { return wet; }, step, go };
 }
