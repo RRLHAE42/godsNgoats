@@ -55,7 +55,7 @@
       "pine-forest": { path: ["pine-floor"] },
       andes:       { path: ["potato-bare"], potato: ["potato-bare", "potato-planted", "potato-sprouting", "potato-grown", "potato-overgrown"],
                      water: ["water-full", "water-partial", "water-dry"] },
-      marsh:       { path: ["mountain-path"], mud: "mud", water: ["water-full", "water-partial", "water-dry"], stagnant: "water-stagnant", still: "water-still", quicksand: "quicksand" },
+      marsh:       { path: ["sand-path"], mud: "mud", water: ["water-full", "water-partial", "water-dry"], stagnant: "water-stagnant", still: "water-still", quicksand: "quicksand" },
       highland:    { path: ["mountain-path"], grass: "grassland", quicksand: "quicksand" }
     },
     art: (name) => "../terrain/art/" + name + ".png"
