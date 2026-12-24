@@ -56,7 +56,7 @@ window.GOD = {
 const STORMS = (first, every, force) => [{ type: "wind", name: "Set's storm", first, every, dur: 5, force, label: "Set's storm", say: "Set's storm blows across the marsh!" }];
 window.LEVELS = [
   {
-    name: "The reed beds", difficulty: "Easy", time: 180,
+    name: "Papyrus shallows", difficulty: "Easy", time: 180,
     events: STORMS(30, 36, .7),
     map: [
       "###################",
