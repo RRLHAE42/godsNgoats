@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Ganesha level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Ganesha's temple courtyard: obstacle walls fade where he walks and grow back, Mushika the mouse opens tiny gaps, goats are drawn to modak sweets, and 21 modaks open the pen. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Ganesha</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Ganesha</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Ganesha</h2>
+          <p id="ovText">Ganesha, remover of obstacles and lord of beginnings, is honored first before anything new. His courtyard is full of obstacles, and they fade where he walks.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens once you have gathered 21 modaks.</p>
+          <p class="rule" id="ovRule">AI assumption: gather 21 modaks, the traditional offering, to open the pen. Mushika the mouse helps you through tiny gaps.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Ganesha level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> Ganesha removes obstacles: the Vighna walls near him fade away while he walks past, then grow back about 10 seconds later (never over anyone).</li>
+      <li><span class="src">AI assumption:</span> Gather 21 modaks, the traditional offering, to open the pen. Goats are drawn to modaks lying on the path.</li>
+      <li><span class="src">AI assumption:</span> Find Mushika, his mouse, and he follows you. Tiny gaps open while he is beside you, so you can reach stuck goats.</li>
+      <li><span class="src">AI assumption:</span> As the first level of the pack it opens with his blessing: no creatures, every goat starts calm, and goats near him stay calm.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: mountain-path stone for the courtyard. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fainting Goat Maze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade cabinet for a myth, gray-box inside a finished frame
+   IDEA: a painted Greek vase band framing the playfield
+   PICTURE: the maze itself, as large as the screen allows
+   COLOUR and TYPE: Aegean night blue, marble, terracotta accent; Marcellus + Inter
+   LAYOUT: title strip, HUD, maze, message line; overlay card to start */
+:root{color-scheme:dark;--bg:#0f2742;--deep:#0a1c31;--marble:#f3f1ea;--ink:#f3f1ea;--muted:#b8c4d6;--accent:#d8653d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+  background-image:radial-gradient(ellipse at 50% -10%,#1d4a78 0,transparent 60%)}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(3vw,10px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:10px}
+h1{font:400 clamp(26px,4.6vw,42px)/1.05 Marcellus,Georgia,serif;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.level{font:400 18px Marcellus,Georgia,serif;color:var(--muted)}
+.meander{height:12px;margin:0 0 12px;background:
+  repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 24px) top/100% 4px no-repeat,
+  repeating-linear-gradient(90deg,transparent 0 8px,var(--accent) 8px 12px,transparent 12px 24px) center/100% 4px no-repeat,
+  repeating-linear-gradient(90deg,var(--accent) 0 16px,transparent 16px 24px) bottom/100% 4px no-repeat;opacity:.85}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{background:var(--deep);border:1px solid #27466b;border-radius:999px;padding:5px 14px;font-size:15px;white-space:nowrap}
+.chip b{font-weight:600;font-variant-numeric:tabular-nums}
+#stage{position:relative;display:flex;justify-content:center;background:var(--deep);border:3px solid var(--accent);border-radius:10px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+canvas{display:block;border-radius:4px;touch-action:none;-webkit-user-select:none;user-select:none}
+#msg{min-height:1.6em;margin:10px 2px 0;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin:2px 2px 0}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,28,49,.72);border-radius:7px;padding:16px}
+#overlay[hidden]{display:none}
+.card{background:var(--marble);color:#1d1b18;border-radius:12px;padding:22px 24px;max-width:420px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.card h2{font:400 28px/1.1 Marcellus,Georgia,serif;margin:0 0 8px}
+.card p{margin:0 0 16px;font-size:15px}
+button{font:600 17px Inter,system-ui,sans-serif;min-height:48px;padding:10px 26px;border:0;border-radius:999px;background:var(--accent);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd36b;outline-offset:3px}
+.small{font-size:13px;color:#5a5650;margin-top:12px}
+@media(max-width:600px){.wrap{padding-top:10px}#stage{padding:4px}.chip{font-size:14px;padding:4px 11px}}
+/* phones always play landscape: compact chrome, and in portrait the whole game turns sideways */
+body.phone .meander,body.phone .note{display:none}
+body.phone .wrap{padding:8px 12px 6px}
+body.phone header{margin-bottom:4px}
+body.phone h1{font-size:22px}
+body.phone .level{font-size:15px}
+body.phone .hud{margin-bottom:6px;gap:6px}
+body.phone .chip{font-size:13px;padding:2px 10px}
+body.phone #stage{padding:3px;border-width:2px}
+body.phone #msg{margin-top:4px;min-height:1.4em;font-size:14px}
+body.rot{overflow:hidden;height:100vh;height:100dvh}
+body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;
+  transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fainting <span>Goat</span> Maze</h1>
+    <div class="level" id="levelName">Thrinacia meadow</div>
+  </header>
+  <div class="meander" aria-hidden="true"></div>
+  <div class="hud">
+    <div class="chip">Saved <b id="saved">0</b></div>
+    <div class="chip">Still standing <b id="alive">0</b></div>
+    <div class="chip">Needed <b id="need">0</b></div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <h2 id="ovTitle">Lead the herd home</h2>
+        <p id="ovText"></p>
+        <button id="ovBtn">Tap to start</button>
+        <p class="small">Keyboard: arrow keys or WASD. Phone: tilt, or drag on the maze.</p>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Gray-box prototype. Shapes stand in for the final art.</p>
+</div>
+<script src="assets.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

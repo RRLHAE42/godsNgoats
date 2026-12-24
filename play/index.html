@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats</title>
+<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden, Pan's wild wood, the underworld of Hades or Cernunnos's forest or Tapio's moving woods or Pachamama's Andes, or a placeholder level of the Hindu pack, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
+<meta name="games-base" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2c5424;--deep:#1d3b18;--cream:#fbf6e6;--ink:#fbf6e6;--muted:#cfe0c2;--gold:#f2c230;--line:#0b0805}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+#menu{max-width:1040px;margin:0 auto;padding:22px max(3vw,12px) 32px}
+h1{font:400 clamp(34px,6vw,56px)/1.05 Marcellus,Georgia,serif;margin:0 0 4px}
+.tag{font:400 italic clamp(19px,2.6vw,24px)/1.3 Marcellus,Georgia,serif;color:var(--gold);margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 22px;font-size:17px}
+.gods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.god{background:var(--cream);color:#1d1b18;border:3px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.god:hover,.god:focus-visible{transform:translateY(-3px);outline:3px solid var(--gold);outline-offset:2px}
+.god img{width:100%;aspect-ratio:1;object-fit:contain;background:#efe6c4;border-radius:10px}
+.god h2{font:400 26px/1.1 Marcellus,Georgia,serif;margin:4px 0 0}
+.god p{margin:0;font-size:15px;color:#4a4136}
+.god .go{margin-top:auto;align-self:flex-start;background:#2c5424;color:var(--cream);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:700}
+.god .badge{align-self:flex-start;background:var(--gold);color:#1d1b18;border:2px solid var(--line);border-radius:999px;padding:2px 10px;font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.god.lofi .go{background:#8a5a00}
+.god.soon{cursor:default;opacity:.55;box-shadow:none}
+.god.soon:hover{transform:none;outline:none}
+.god.soon .go{background:#8a8170}
+.god .tok{width:100%;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 46%,#fff4cf 0 30%,#f2c230 31% 34%,#efe6c4 35%);display:grid;place-items:center;align-content:center;gap:4px;font:400 26px/1.1 Marcellus,Georgia,serif;color:#3a2a00;text-align:center}
+.god .tok small{font:700 12px Inter,system-ui,sans-serif;color:#8a5a00;text-transform:uppercase;letter-spacing:.04em}
+.pack{grid-column:1/-1;font:400 24px Marcellus,Georgia,serif;margin:10px 0 -4px;color:var(--cream)}
+.pack small{font:600 14px Inter,system-ui,sans-serif;color:var(--muted);margin-left:8px}
+#play{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+#play.on{display:flex}
+#bar{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--deep);border-bottom:2px solid var(--line)}
+#back{background:var(--cream);color:#1d1b18;border:2px solid var(--line);border-radius:999px;padding:6px 14px;font:700 15px Inter,sans-serif;cursor:pointer;min-height:40px}
+#playing{font:400 20px Marcellus,Georgia,serif}
+iframe{flex:1;width:100%;border:0}
+@media (prefers-reduced-motion:reduce){.god:hover,.god:focus-visible{transform:none}}
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>Gods and Goats</h1>
+  <p class="tag">Goatliness is next to godliness.</p>
+  <p class="sub">Your goats have bolted into the realms of the gods. Pick a realm, then pick a maze: easy, medium or hard.</p>
+  <div class="gods" id="gods"></div>
+</div>
+<div id="play">
+  <div id="bar"><button id="back" type="button">← All gods</button><span id="playing"></span></div>
+  <iframe id="game" title="Gods and Goats level" allow="fullscreen; accelerometer; gyroscope"></iframe>
+</div>
+<script>
+{
+  // Each realm is its own folder with its own art, rules and three mazes.
+  const base = document.querySelector('meta[name="games-base"]').content;
+  const GODS = [
+    { id: "persephone", name: "Persephone", art: "persephone/art/clean/persephone.png", text: "Her garden turns from summer to winter. Bring her your herd and she adds goats to it." },
+    { id: "pan", name: "Pan", art: "pan/art/clean/pan.png", text: "His pipes and his satyr's dance lead your goats astray, then scatter them." },
+    { id: "hades", name: "Hades", art: "hades/art/clean/hades.png", text: "The underworld. Lava hardens while Persephone visits, and Cerberus hunts your goats." },
+    { id: "cernunnos", name: "Cernunnos", art: "cernunnos/art/clean/cern.png", text: "The horned lord of the forest. His magic calls your goats, and a ghost wolf pack hunts them." },
+    { id: "tapio", name: "Tapio", art: "tapio/art/clean/tapio.png", text: "The old king of the forest. His magic mist moves the maze, and your goats panic." },
+    { id: "pachamama", name: "Pachamama", art: "pachamama/art/clean/pachamama.png", text: "Mother Earth of the Andes. Potatoes or rain fall from the sky, and the Amaru hunts your llamas." },
+    { id: "sobek", name: "Sobek", art: "sobek/art/clean/sobek.png", text: "The crocodile god of the marshes. His staff floods the maze, and crocodiles eat your goats." },
+    { lofi: true, id: "baal", name: "Baal", art: "baal/art/clean/baal.png", text: "The goat-horned storm god. His taunts bring rain, storms, drought, lightning and a charge." },
+    { lofi: true, id: "ahpuch", name: "Ah Puch", art: "ahpuch/art/clean/ahpuch.png", text: "The Maya god of death. His owl snatches goats and drops them far across the maze." },
+    // Unfinished for art (Kelly, Dec 23): marked Coming soon, with "Play in low fidelity" open to anyone (Kelly: "Open to anyone").
+    // Hindu pack: placeholder levels on the shared engine (ph/). No portraits yet: a text-only placeholder token.
+    { pack: "Hindu pack", note: "coming soon: shapes stand in for the art", id: "ganesha", name: "Ganesha", lofi: true, token: true, text: "Remover of obstacles. Walls fade where he walks; gather 21 modaks, with Mushika's help." },
+    { id: "brahma", name: "Brahma", lofi: true, token: true, text: "The creator's lotus pond. New paths bloom; win back the four Vedas from Madhu and Kaitabha." },
+    { id: "vishnu", name: "Vishnu", lofi: true, token: true, text: "Islands of the cosmic ocean. His avatars flood, bridge, raise and open the map." },
+    { id: "shiva", name: "Shiva", lofi: true, token: true, text: "Kailash and the cremation grounds. Snakes, creatures and skeletons; clear it on Nandi the bull." },
+    { id: "rama", name: "Rama", lofi: true, token: true, text: "The forest and Lanka. A monkey on your side, floating stones with Rama's name, and Ravana to beat." },
+    { id: "hanuman", name: "Hanuman", lofi: true, token: true, text: "Hill country full of demons. Only Rama's name on the radio or the cane gets you through." },
+    { id: "ravana", name: "Ravana", lofi: true, token: true, text: "Golden Lanka. Ten heads watch; Pushpaka carries goats to the Ashoka grove. Light ten lamps." },
+    { id: "durga", name: "Durga", lofi: true, token: true, text: "The Himalayan passes through nine dark nights. Her weapons help; Mahishasura changes form." },
+    { id: "krishna", name: "Krishna", lofi: true, token: true, text: "Vrindavan. His flute calls the goats; shelter them under Govardhan hill from Indra's storm." }
+  ];
+  const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
+  for (const g of GODS) {
+    if (g.pack) { const h = document.createElement("h2"); h.className = "pack"; h.textContent = g.pack; if (g.note) { const n = document.createElement("small"); n.textContent = g.note; h.append(n); } el.append(h); }
+    const b = document.createElement("button"); b.type = "button"; b.className = "god" + (g.id ? "" : " soon") + (g.lofi ? " lofi" : "");
+    if (g.art) { const im = document.createElement("img"); im.src = base + g.art; im.alt = ""; b.append(im); }
+    else if (g.token) { const t = document.createElement("div"); t.className = "tok"; t.textContent = g.name; const s = document.createElement("small"); s.textContent = "placeholder"; t.append(s); b.append(t); }
+    if (g.lofi) { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = "Coming soon"; b.append(bd); }
+    const h = document.createElement("h2"); h.textContent = g.name;
+    const p = document.createElement("p"); p.textContent = g.text;
+    const go = document.createElement("span"); go.className = "go"; go.textContent = !g.id ? "Not yet" : g.lofi ? "Play in low fidelity" : "Play";
+    b.append(h, p, go);
+    if (g.lofi) b.setAttribute("aria-label", g.name + ", coming soon, play in low fidelity");
+    if (g.id) b.addEventListener("click", () => open(g)); else b.disabled = true;
+    el.append(b);
+  }
+  function open(g) {
+    frame.src = base + g.id + "/index.html";
+    document.getElementById("playing").textContent = g.name;
+    menu.hidden = true; play.classList.add("on");
+    frame.onload = () => { try { frame.contentWindow.focus(); } catch (_) {} };
+  }
+  document.getElementById("back").addEventListener("click", () => { frame.src = "about:blank"; play.classList.remove("on"); menu.hidden = false; });
+}
+</script>
+</body>
+</html>

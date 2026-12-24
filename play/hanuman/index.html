@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Hanuman level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Hanuman's hill country: he leaps across the maze and moves a hill, the wind blows, and demons stand in the passes. Pick up a radio playing Rama's name or a cane with Rama's name written on it to drive the demons back. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Hanuman</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Hanuman</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Hanuman</h2>
+          <p id="ovText">Hanuman, the great devotee of Rama and son of the wind, leaps across his hill country and moves whole hills. Demons stand in the passes.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens once you hold the radio or the cane.</p>
+          <p class="rule" id="ovRule">Kelly's rule: you only get through the demons by playing Rama's name on the radio, or holding the cane with Rama's name written all over it.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Hanuman level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src k">Kelly's rule:</span> Demons stand in the way. The only way through is Rama's name: a radio that plays it being chanted, or a cane with Rama's name written all over it.</li>
+      <li><span class="src">AI assumption:</span> Either one works as a charm: demons can't come inside its golden circle and run from it. On foot you can't drive a demon back; it knocks you away. The pen opens once you hold one.</li>
+      <li><span class="src">AI assumption:</span> Demons frighten goats (they can faint) and chase the shepherd, but they don't eat goats.</li>
+      <li><span class="src">AI assumption:</span> Hanuman leaps to a new spot every 14 to 18 seconds; goats near him take courage. Every 20 or so seconds he moves the hill: one set of tiles closes and another opens. The wind of Vayu pushes everyone for 5 seconds now and then.</li>
+      <li><span class="src">AI assumption:</span> The sanjeevani herb wakes every fainted goat and brings back up to two that were lost.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: mountain paths and grassland. 6, 8 and 10 goats; about 2½, 3 and 3½ minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

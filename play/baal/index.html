@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Baal level</title>
+<meta name="claude:search" content="A playable test build of the Baal level from a browser game about a shepherd herding fainting goats through the realms of old gods. Baal, the goat-horned storm god, taunts the shepherd with rain, storms, drought, lightning, a thunderous shout and a head-down charge. Get the goats into the pen before the clock runs out. Cartoon art, easy, medium and hard maps. Like a top-down maze or herding arcade game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2c5424;--deep:#1d3b18;--cream:#fbf6e6;--ink:#fbf6e6;--muted:#cfe0c2;--gold:#f2c230;--line:#0b0805}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .8s}
+body.winter{background:#3c5a73}
+.wrap{max-width:1040px;margin:0 auto;padding:14px max(3vw,10px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:10px}
+h1{font:400 clamp(26px,4.6vw,40px)/1.05 Marcellus,Georgia,serif;margin:0}
+.level{font:400 18px Marcellus,Georgia,serif;color:var(--muted)}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.chip{background:var(--deep);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+body.winter .chip{background:#24405a}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.chip img{width:22px;height:22px}
+#stage{position:relative;display:flex;justify-content:center;background:var(--deep);border:4px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+body.winter #stage{background:#24405a}
+canvas{display:block;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none}
+#msg{min-height:1.6em;margin:10px 2px 0;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin:2px 2px 0}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,40,16,.6);border-radius:10px;padding:12px}
+#overlay[hidden]{display:none}
+.card{background:var(--cream);color:#1d1b18;border:4px solid var(--line);border-radius:16px;padding:18px 22px;max-width:560px;display:flex;gap:18px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.card img.who{width:150px;flex:none}
+.card h2{font:700 28px/1.1 Inter,system-ui,sans-serif;margin:0 0 8px}
+.card p{margin:0 0 10px;font-size:15px}
+.chip.low{background:#e8335f;color:#fff}.card .rule{font-weight:700}.card .goal{background:#f2e3a6;border:2px solid var(--line);border-radius:10px;padding:6px 10px}
+.icons{display:flex;gap:6px;margin-bottom:10px}.icons img{width:30px;height:30px}
+button{font:700 17px Inter,system-ui,sans-serif;min-height:48px;padding:10px 30px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;cursor:pointer}
+.pick{margin:4px 0 6px!important;font-weight:600}
+.levels{display:flex;flex-wrap:wrap;gap:8px}.levels button{padding:8px 20px;background:#fff}.levels button.on{background:var(--gold)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{font-size:13px;color:#5a5650;margin:10px 0 0}
+details{margin-top:16px;background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:10px 16px}
+body.winter details{background:#24405a}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details ul{margin:8px 0 4px;padding-left:20px}details li{margin:3px 0;font-size:15px}
+@media(max-width:640px){.card{flex-direction:column;text-align:center;padding:14px}.card img.who{width:90px}.icons{justify-content:center}}
+body.phone .note,body.phone details{display:none}
+body.phone .wrap{padding:6px 10px 4px}
+body.phone header{margin-bottom:4px}
+body.phone h1{font-size:20px}
+body.phone .level{font-size:14px}
+body.phone .hud{margin-bottom:4px;gap:5px}
+body.phone .chip{font-size:12px;padding:1px 9px}
+body.phone .chip img{width:16px;height:16px}
+body.phone #stage{padding:2px;border-width:3px}
+body.phone #msg{margin-top:3px;min-height:1.3em;font-size:13px}
+body.phone .card{flex-direction:row;text-align:left;padding:10px 14px;max-width:520px}
+body.phone .card img.who{width:80px}
+body.phone .card h2{font-size:20px}
+body.phone .card p{font-size:13px;margin-bottom:6px}
+body.rot{overflow:hidden;height:100vh;height:100dvh}
+body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">The high valley · Medium</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip"><img id="seasonIcon" src="art/sun.svg" alt=""><span id="seasonName">Summer</span> <b id="seasonTime">0:35</b></div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <img class="who" id="ovImg" src="art/clean/baal.png" alt="Baal">
+        <div>
+          <h2 id="ovTitle">Baal</h2>
+          <p id="ovText">Baal, the goat-horned storm god, rules these fields. He taunts you by changing the weather and coming after you himself.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> Lead them in through its gate.</p>
+          <p class="rule" id="ovRule">Watch his taunts: wade through rain, wait out the storm on your island, and lead goats out of the lightning rings.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">First test build of the Baal level, with art from the Baal page of the Figma file. Kelly has said Baal is still in progress.</p>
+  <details>
+    <summary>How this test level plays (AI assumptions marked)</summary>
+    <ul>
+      <li>The goal is the pen, against the clock. Your score is how many goats you save. AI assumption: 2½ minutes on Easy, 3 on Medium, 3½ on Hard.</li>
+      <li>Kelly's rule: Baal's taunts change the weather and give effects, like floods, drought and the wheat dying. She drew six taunts.</li>
+      <li>AI assumption, what each taunt does: <b>Rainmaker</b> floods the paths shallow, so everyone wades at half speed. <b>Storm of Baal</b> floods them deep, and everyone is left on a little island until it drains. <b>Drought curse</b> cracks the ground, kills the wheat and slows everyone in the heat. <b>Goat charge</b> sends him running at you in a straight line, knocking you down and frightening goats. <b>Lightning strike</b> marks yellow rings near your goats, and any goat still inside when it strikes faints. <b>Thunder voice</b> scatters the goats near him.</li>
+      <li>AI assumption: he taunts 12 seconds in, then every 20, 18 or 16 seconds, at random, never the same taunt twice running.</li>
+      <li>Placeholder until Kelly draws Baal's own goats: the herd uses the goats from the Pan page, as Kelly asked. A fainted goat is drawn tipped over.</li>
+      <li>Ground from the shared terrain pack: grass paths (cracked earth in a drought) and mud. Walls and obstacles are Kelly's Baal walls sheet. The pen is borrowed from the Cernunnos page.</li>
+      <li>AI assumption, the mazes: three new mazes, made for this level. Easy has 6 goats, Medium 8 and Hard 10.</li>
+      <li>Phone: drag on the maze to steer. Tilt is switched off inside this page viewer.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="assets.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
