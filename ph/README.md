@@ -39,9 +39,9 @@ name. These are living traditions; a cultural reader from the community should c
 | demon | any mob that a charm repels | `demon: true` |
 | god aura | fear, calm or lull around the god's token | `god.aura: { radius, fear, lull }` |
 | flood | the terrain pack's water beats (partial, full, partial, gone); islands under anyone; safe zones stay dry | event `{ type: "flood", rise, hold, fall }` |
-| darkness | a light radius around the shepherd | event `dark`, or `PH.setDark()` |
+| darkness | a light radius around the shepherd; or the light on the god with a small light on the shepherd (Ra), tinted night or sand, with the mini-map hidden (Set) | event `dark` with `at: "god"`, `heroR`, `tint`, `hideMap`, or `PH.setDark(on, r, fear, { at, heroR, tint, hideMap })` |
 | wind / map tilt | pushes everyone; the tilt slowly turns | events `wind`, `tilt` |
-| wall shifts | two wall groups swap; or a lane of walls burns open for a while | events `shift`, `beam`; `PH.tempOpen()` |
+| wall shifts | two wall groups swap; or a lane of walls burns open for a while | events `shift`, `beam`; `PH.tempOpen()`; group `look: "dune"` draws a placeholder sand dune (Set) |
 | calm | every goat calms down | event `calm` |
 | pickups | collect to open the pen (counts), or a charm, a stone, a herb, a discus, flight, a reveal, a calm | `pickups.<type>: { effect }` |
 | mount | find it and ride it | legend `mount: true`, `mount: {...}` |
@@ -159,3 +159,61 @@ Krishna, the cowherd of Vrindavan, plays his flute in the forests by the Yamuna.
 - **AI assumption:** Gather your goats under Govardhan hill while the storm passes. The pen opens once the first storm is over.
 - **AI assumption:** Kaliya poisoned a stretch of the Yamuna: goats near it get uneasy, and he takes goats inside his ring from the water. Walk at him to drive him back. Butter pots calm goats nearby.
 - **AI assumption:** Ground from the shared terrain pack: grove paths, the Yamuna as deep water with fords. 6, 8 and 10 goats; about 3, 3½ and 4 minutes.
+
+## The Egyptian pack: each god's rules and where they came from (Dec 24)
+
+Gods of ancient Egypt (the grouping is an AI assumption, from the Figma spec). **Sobek** is part of this pack: he is a
+finished level with Kelly's art (`sobek/`, his own engine), so he stays where he is on the god menu. The four gods below
+are placeholder levels on this engine. None of their rules are Kelly's own words yet: each is an AI assumption, from the
+Figma spec (`specs2.py`, "Egyptian" pack) or made up to fill in the game. The maze kit rules are Kelly's (see above).
+Each map is generated from a seed by `/home/user/egy/<god>.py` (AI assumption), then checked by `phcheck.js` and
+`kitcheck.js`. Egyptian religion is historical; the gods are still shown with respect, as dignified tokens with no face.
+
+Engine additions for this pack (Dec 24): the darkness can sit on the god (Ra's barque) with a small light on the shepherd,
+can be tinted sand, and can hide the mini-map (Set); `GOD_HOOK.focus` lets an intro card point at a god.js piece (Isis's
+kite); `PH.kill`, `PH.faint`, `PH.scatterSpot` and `PH.inLight` are open to god.js; a `dune` look for group walls; a
+`desert` land in the terrain pack (sand paths, quicksand, the dry hedge tone).
+
+### Anubis (`anubis/`)
+
+Anubis, the jackal god of embalming, guards the necropolis. In the Hall of Two Truths he weighs the heart against Ma'at's feather of truth.
+
+- **AI assumption:** Three times a level the great scale appears in the Hall of Two Truths. It counts down 5 seconds, then every goat on the map is weighed.
+- **AI assumption:** Calm goats pass. A goat more than half scared is claimed by Ammit, unless you stand beside it (within 2 tiles) when the scale comes down.
+- **AI assumption:** The pen opens after the third weighing. Until then the shrines only calm your goats.
+- **AI assumption:** Feathers of Ma'at calm every goat near you at once, and for 8 seconds after. Goats near Anubis calm down.
+- **AI assumption:** Ammit the devourer keeps to the hall and jackals patrol the tombs. Each has a red strike ring; a goat inside it is taken. Walk straight at one to drive it back.
+- **AI assumption:** Ground from the shared terrain pack: sand paths, quicksand as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.
+
+### Ra (`ra/`)
+
+Ra, the sun god, sails his barque across the sky by day and through the Duat, the underworld, by night, fighting the serpent Apep every night.
+
+- **AI assumption:** Day and night take turns. By day the whole map is lit. By night it goes dark except around Ra's barque, with a small light around you.
+- **AI assumption:** Twelve gates of the Duat stand in the maze, one for each hour of the night. They open only at night; walk through each one, in any order.
+- **AI assumption:** Once you have passed all twelve, dawn comes for good and the pen opens.
+- **AI assumption:** At night, goats out of the light get uneasy and following goats can lose you in the dark. Goats within 6 tiles of the barque walk toward its light.
+- **AI assumption:** Apep, the chaos serpent, hunts goats and at night goes for the barque. If he reaches it, the light goes out for 5 seconds. Walk straight at him to drive him back.
+- **AI assumption:** Ground from the shared terrain pack: sand paths, quicksand as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.
+
+### Isis (`isis/`)
+
+Isis, great goddess of magic and healing, gathered Osiris back together and hid baby Horus in the papyrus marshes.
+
+- **AI assumption:** Her kite (Isis in bird form) waits near the start. Walk up to it and it flies a few tiles on toward the hidden nest, then waits for you again.
+- **AI assumption:** The nest is hidden in the papyrus: you see it only from 2 tiles away, or once the kite reaches it. Step on it and the pen opens.
+- **AI assumption:** Under her wings goats take courage: goats near Isis calm down, and a fainted goat near her gets up at once.
+- **AI assumption:** Once a level her wings heal: the first goat you lose comes back to life at her side.
+- **AI assumption:** Set's scorpions hunt the marsh and take goats inside their red ring; walk straight at one to drive it back. Now and then Set's storm blows across the marsh and pushes everyone.
+- **AI assumption:** Ground from the shared terrain pack: sand paths, marsh water and mud as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.
+
+### Set (`set/`)
+
+Set, god of storms, the desert and chaos, rival of Osiris and Horus, who also defended Ra's barque against the serpent Apep.
+
+- **AI assumption:** Every 30 or so seconds Set's sandstorm blows for 9 seconds: you see only a little way around you, the mini-map goes, and the wind pushes everyone.
+- **AI assumption:** Each storm moves the dunes: the dunes standing now blow away and new ones rise on open sand. They never close over anyone.
+- **AI assumption:** In a storm, goats following more than 2 tiles behind you can get lost. Stand still for a moment and every goat within 4 tiles huddles to you and calms down.
+- **AI assumption:** Pen the goats between storms: the pen is shut while a storm blows.
+- **AI assumption:** Set walks the desert. Goats near him get frightened (he is the god of chaos).
+- **AI assumption:** Ground from the shared terrain pack: sand paths, quicksand as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.

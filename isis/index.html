@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Isis level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Isis's papyrus marshes on the Nile: follow her kite to the hidden nest to open the pen; goats take courage under her wings and she heals one lost goat a level; Set's scorpions and storms hunt the marsh. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Isis</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Isis</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Isis</h2>
+          <p id="ovText">Isis, great goddess of magic and healing, gathered Osiris back together and hid baby Horus in the papyrus marshes.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens once you find the hidden nest.</p>
+          <p class="rule" id="ovRule">AI assumption (spec): follow her kite to the hidden marsh nest, then pen your goats.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Isis level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> Her kite (Isis in bird form) waits near the start. Walk up to it and it flies a few tiles on toward the hidden nest, then waits for you again.</li>
+      <li><span class="src">AI assumption:</span> The nest is hidden in the papyrus: you see it only from 2 tiles away, or once the kite reaches it. Step on it and the pen opens.</li>
+      <li><span class="src">AI assumption:</span> Under her wings goats take courage: goats near Isis calm down, and a fainted goat near her gets up at once.</li>
+      <li><span class="src">AI assumption:</span> Once a level her wings heal: the first goat you lose comes back to life at her side.</li>
+      <li><span class="src">AI assumption:</span> Set's scorpions hunt the marsh and take goats inside their red ring; walk straight at one to drive it back. Now and then Set's storm blows across the marsh and pushes everyone.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: sand paths, marsh water and mud as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

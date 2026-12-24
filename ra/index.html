@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Ra level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Ra's desert by day and the Duat by night: at night the light shrinks to the sun barque, goats wander off in the dark and follow its light, the serpent Apep tries to swallow the light, and the shepherd passes the twelve gates of the night to bring the dawn and open the pen. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Ra</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Ra</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Ra</h2>
+          <p id="ovText">Ra, the sun god, sails his barque across the sky by day and through the Duat, the underworld, by night, fighting the serpent Apep every night.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens at dawn, once you have passed all twelve night gates.</p>
+          <p class="rule" id="ovRule">AI assumption (spec): pass all twelve gates of the night, then pen your goats at dawn.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Ra level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> Day and night take turns. By day the whole map is lit. By night it goes dark except around Ra's barque, with a small light around you.</li>
+      <li><span class="src">AI assumption:</span> Twelve gates of the Duat stand in the maze, one for each hour of the night. They open only at night; walk through each one, in any order.</li>
+      <li><span class="src">AI assumption:</span> Once you have passed all twelve, dawn comes for good and the pen opens.</li>
+      <li><span class="src">AI assumption:</span> At night, goats out of the light get uneasy and following goats can lose you in the dark. Goats within 6 tiles of the barque walk toward its light.</li>
+      <li><span class="src">AI assumption:</span> Apep, the chaos serpent, hunts goats and at night goes for the barque. If he reaches it, the light goes out for 5 seconds. Walk straight at him to drive him back.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: sand paths, quicksand as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

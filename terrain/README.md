@@ -41,7 +41,7 @@ each time potatoes rain. Timings per level are in `levels.js` (AI assumption).
 
 ## Lands
 
-meadow, winter-meadow, grove, underworld, deep-forest, pine-forest, andes, marsh (Sobek, ready), highland (ready).
+meadow, winter-meadow, grove, underworld, deep-forest, pine-forest, andes, marsh (Sobek, ready), highland (ready), desert (Dec 24, AI assumption: sand paths and quicksand with the dry hedge tone, for the Egyptian pack: Anubis, Ra, Set).
 
 ## Maze kit (Dec 23)
 

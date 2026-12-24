@@ -11,7 +11,8 @@
 //              seconds, then they scatter), carrier (grabs a goat or an item and drops it far away), boss
 //              (has hit points; must be beaten). Any mob can be a "demon" that a charm repels.
 //    god       a dignified labeled token that walks its realm, with an optional aura (fear, calm or lull).
-//    events    timed: flood (the terrain pack's water tiles), dark (a light radius around the shepherd),
+//    events    timed: flood (the terrain pack's water tiles), dark (a light radius around the shepherd, or on the god
+//              with a small light on the shepherd, tinted night or sand; Egyptian pack, Dec 24),
 //              wind (a push), tilt (a slowly turning push), shift (two wall groups swap), beam (a lane burns
 //              open through the walls for a while), calm (every goat calms down), hook (god.js).
 //    pickups   items to collect; some open the pen (counts), some are a charm, a stone, a herb and so on.
@@ -202,6 +203,9 @@ function mobPass(m, fleeing) {
     return !goatBlocks(t);
   };
 }
+// darkness (Egyptian pack, Dec 24): the light can sit on the god (Ra's barque) with a small light on the shepherd too
+function lightAt() { return dark.at === "god" && god ? god : hero; }
+function inLight(o) { const c = lightAt(); return dist(o, c) <= dark.r || (c !== hero && dark.heroR > 0 && dist(o, hero) <= dark.heroR); }
 const charmR = () => hero.charm ? ((GOD.pickups[hero.charm] || {}).radius || 2.5) : 0;
 const prey = g => live(g) && tileAt(g.x, g.y) !== "pen" && !safeAt(idx(g.x, g.y));
 function nearestGoat(m, r, look) {
@@ -435,7 +439,7 @@ function evStart(e) {
     for (let i = 0; i < W * H; i++) if ((lane(grid[i]) || grid[i] === "quick" || grid[i] === "stag") && grid[i] !== "bridge" && !island.has(i) && !safeAt(i) && !(e.only && !e.only.includes(zone[i]))) { fl.orig[i] = grid[i]; grid[i] = "flood"; fl.tiles.push(i); }
     shake = .5;
   }
-  if (e.type === "dark") { dark = { on: true, r: e.light || 3, fear: e.fear || 0 }; }
+  if (e.type === "dark") { dark = { on: true, r: e.light || 3, fear: e.fear || 0, at: e.at || null, heroR: e.heroR || 0, tint: e.tint || null, hideMap: !!e.hideMap }; }
   if (e.type === "wind" || e.type === "tilt") { push = { on: true, a: (e.type === "wind" ? ((Math.random() * 4) | 0) * Math.PI / 2 : Math.random() * 6.28), f: e.force || .8, spin: e.spin || 0, kind: e.type, label: e.label }; }
   if (e.type === "shift") {   // two wall groups swap: one opens as the other closes
     flags["shift:" + e.a] = !flags["shift:" + e.a]; const aOpen = flags["shift:" + e.a];
@@ -616,6 +620,7 @@ function start(withIntro) {
 let intro = { i: 0, t: 0 };
 function focusOf(f) {
   if (!f) return overview();
+  if (HOOK.focus) { const o = HOOK.focus(f, PH); if (o) return focus(o); }   // a god.js piece the intro points at (Isis's kite)
   if (f === "god") return focus(god); if (f === "hero") return focus(hero, 1); if (f === "ally") return focus(ally); if (f === "mount") return focus(mount);
   if (f === "pen") return focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 });
   if (f.startsWith("mob:")) return focus(mobs.find(m => m.kind === f.slice(4)));
@@ -731,7 +736,7 @@ function step(dt) {
     if (g.st === "saved") { const dx = g.spot.x - g.x, dy = g.spot.y - g.y, d = Math.hypot(dx, dy); if (d > .02) { const mv = Math.min(d, 2.5 * dt); g.x += dx / d * mv; g.y += dy / d * mv; } continue; }
     g.grace = Math.max(0, g.grace - dt); g.lullT = Math.max(0, g.lullT - dt); g.grabCool = Math.max(0, (g.grabCool || 0) - dt);
     if (g.stunT > 0) { g.stunT -= dt; continue; }
-    if (dark.on && dark.fear && dist(g, hero) > dark.r) g.fear += dark.fear * dt;
+    if (dark.on && dark.fear && !inLight(g)) g.fear += dark.fear * dt;
     if (g.st !== "fainted") g.fear = Math.max(0, Math.min(100, g.fear - TUNE.calmRate * dt));
     if (g.st === "fainted") { if ((g.t -= dt) <= 0) { g.st = "idle"; g.fear = 25; } continue; }
     if (g.fear >= 100) { faint(g, TUNE.faintTime); continue; }
@@ -851,7 +856,7 @@ const focus = (o, z = .85) => o ? { x: o.x * T, y: o.y * T, z } : overview();
 function aimCamera(k) { if (!hero || !grid) return; const t = camTarget(); cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k; cam.z += (t.z - cam.z) * k; }
 const LOOK = GOD.look || {};
 function drawMiniMap() {
-  if ((VW >= W * T && VH >= H * T) || state === "intro") return;
+  if ((VW >= W * T && VH >= H * T) || state === "intro" || (dark.on && dark.hideMap)) return;
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const col = { wall: LOOK.wall || "#6a5a3a", floor: LOOK.mini || "#e2cc94", alt: LOOK.altMini || "#c8c0a8", zone: "#e8d49a", mud: "#7a5a3a", quick: "#c9b27a", stag: "#5d8a52", river: "#2f9fb0", bridge: "#b9a98a", fence: "#a5642c", shrine: "#b07ad8", flood: fl.state === "full" ? "#2f9fb0" : "#7cc6c0", pen: "#e9b23a" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
@@ -917,6 +922,12 @@ function drawWall(px, py, x, y, gd) {   // hedges: Kelly's hedge art (maze kit);
   if (gd && gd.look === "block") { ctx.fillStyle = "rgba(160,30,40,.55)"; ctx.fillRect(px + T * .1, py + T * .1, T * .8, T * .8); label(gd.label || "block", px + T / 2, py + T / 2, Math.max(7, T * .2)); }
   if (gd && gd.look === "hill") { ctx.fillStyle = "#6f7d4a"; ctx.beginPath(); ctx.moveTo(px, py + T); ctx.lineTo(px + T / 2, py + T * .1); ctx.lineTo(px + T, py + T); ctx.fill(); }
   if (gd && gd.look === "gap") { ctx.fillStyle = "#1d1b18"; ctx.beginPath(); ctx.ellipse(px + T / 2, py + T * .7, T * .14, T * .1, 0, 0, 7); ctx.fill(); }
+  if (gd && gd.look === "dune") {   // PLACEHOLDER dune (Set, Egyptian pack): a sand mound with a wind ripple, labeled
+    ctx.fillStyle = "#e7c48a"; ctx.fillRect(px, py, T + .5, T + .5); ctx.fillStyle = "#c98f4e"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(1.5, T / 20);
+    ctx.beginPath(); ctx.moveTo(px + T * .04, py + T * .86); ctx.quadraticCurveTo(px + T * .42, py + T * .02, px + T * .96, py + T * .86); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,240,210,.8)"; ctx.beginPath(); ctx.moveTo(px + T * .3, py + T * .56); ctx.quadraticCurveTo(px + T * .5, py + T * .44, px + T * .72, py + T * .6); ctx.stroke();
+    label(gd.label || "dune", px + T / 2, py + T * .72, Math.max(7, T * .19));
+  }
 }
 function drawShrine(px, py) {   // PLACEHOLDER shrine (maze kit S): a plain plinth with a lamp, labeled, until Kelly draws this pack's shrine
   ctx.fillStyle = "rgba(255,230,150,.35)"; ctx.beginPath(); ctx.arc(px + T / 2, py + T / 2, T * .5, 0, 7); ctx.fill();
@@ -1042,9 +1053,22 @@ function drawWeather() {
 }
 function drawDark() {
   if (!dark.on || state === "intro") return;
-  const hx = (hero.x * T - cam.x) * cam.z + VW / 2, hy = (hero.y * T - cam.y) * cam.z + VH / 2, R = dark.r * T * cam.z;
-  ctx.save(); const gr = ctx.createRadialGradient(hx, hy, R * .6, hx, hy, R * 1.25); gr.addColorStop(0, "rgba(8,10,30,0)"); gr.addColorStop(1, "rgba(8,10,30,.86)");
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH); ctx.restore();
+  const sx = o => (o.x * T - cam.x) * cam.z + VW / 2, sy = o => (o.y * T - cam.y) * cam.z + VH / 2, c = lightAt(), R = dark.r * T * cam.z;
+  // tint: "night" (the default, deep blue) or "sand" (Set's sandstorm). Egyptian pack, Dec 24: AI assumption
+  const col = dark.tint === "sand" ? "150,96,52" : "8,10,30", full = dark.tint === "sand" ? .9 : .86;
+  if (c === hero) {
+    ctx.save(); const gr = ctx.createRadialGradient(sx(c), sy(c), R * .6, sx(c), sy(c), R * 1.25); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${full})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH); ctx.restore(); return;
+  }
+  // two lights (Ra: the barque and a small light on the shepherd): paint the dark on its own layer and cut both holes out
+  const lay = drawDark.lay || (drawDark.lay = document.createElement("canvas")), dpr = Math.min(devicePixelRatio || 1, 2);
+  if (lay.width !== cv.width || lay.height !== cv.height) { lay.width = cv.width; lay.height = cv.height; }
+  const lc = lay.getContext("2d"); lc.setTransform(dpr, 0, 0, dpr, 0, 0); lc.globalCompositeOperation = "source-over"; lc.clearRect(0, 0, VW, VH);
+  lc.fillStyle = `rgba(${col},${full})`; lc.fillRect(0, 0, VW, VH); lc.globalCompositeOperation = "destination-out";
+  for (const [o, r] of [[c, R], [hero, dark.heroR * T * cam.z]]) { if (r <= 0) continue;
+    const gr = lc.createRadialGradient(sx(o), sy(o), r * .55, sx(o), sy(o), r * 1.2); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    lc.fillStyle = gr; lc.beginPath(); lc.arc(sx(o), sy(o), r * 1.2, 0, 7); lc.fill(); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lay, 0, 0); ctx.restore();
 }
 function drawPushArrow() {
   if (!push.on || state === "intro") return;
@@ -1095,7 +1119,8 @@ const PH = {
   tileAt, idx, ctr, dist, canSee, route, reach, live, see, say, pop, popBig, tempOpen, openGroup, closeGroup, closeTile, setOpen, callGoat, placeGod, stunHero,
   heroBlocks, goatBlocks, goatPass, mobCfg, label, ring, token, safeAt, lane, occupied, penWhy, kindOf,
   after(secs, fn) { timers.push({ t: secs, fn }); },
-  setDark(on, r, fear) { dark = { on, r: r || dark.r, fear: fear || 0 }; if (on) see("dark"); },
+  setDark(on, r, fear, o = {}) { dark = { on, r: r || dark.r, fear: fear || 0, at: o.at || null, heroR: o.heroR || 0, tint: o.tint || null, hideMap: !!o.hideMap }; if (on) see("dark"); },
+  kill, scatterSpot, inLight, faint,
   startEvent(e) { const x = Object.assign({ next: null }, e); x.on = e.dur || (e.type === "flood" ? e.rise + e.hold + e.fall : .01); ev.push(x); evStart(x); see("event:" + (e.name || e.type)); },
   step, go, skip() { if (state === "intro") { intro.i = introCards.length - 1; nextIntro(); } }, start, loadLevel
 };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gods and Goats</title>
-<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden, Pan's wild wood, the underworld of Hades or Cernunnos's forest or Tapio's moving woods or Pachamama's Andes, or a placeholder level of the Hindu pack, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
+<meta name="claude:search" content="Level select for a browser game about a shepherd herding fainting goats through the realms of old gods. Pick a god's realm, Persephone's garden, Pan's wild wood, the underworld of Hades or Cernunnos's forest or Tapio's moving woods or Pachamama's Andes, or a placeholder level of the Hindu or Egyptian pack, then choose an easy, medium or hard maze inside it. Cartoon god portraits on a deep green ground. Like the world map of an arcade puzzle game.">
 <meta name="games-base" content="../">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -77,7 +77,12 @@ iframe{flex:1;width:100%;border:0}
     { id: "hanuman", name: "Hanuman", lofi: true, token: true, text: "Hill country full of demons. Only Rama's name on the radio or the cane gets you through." },
     { id: "ravana", name: "Ravana", lofi: true, token: true, text: "Golden Lanka. Ten heads watch; Pushpaka carries goats to the Ashoka grove. Light ten lamps." },
     { id: "durga", name: "Durga", lofi: true, token: true, text: "The Himalayan passes through nine dark nights. Her weapons help; Mahishasura changes form." },
-    { id: "krishna", name: "Krishna", lofi: true, token: true, text: "Vrindavan. His flute calls the goats; shelter them under Govardhan hill from Indra's storm." }
+    { id: "krishna", name: "Krishna", lofi: true, token: true, text: "Vrindavan. His flute calls the goats; shelter them under Govardhan hill from Indra's storm." },
+    // Egyptian pack (Dec 24): placeholder levels on the shared engine (ph/). Sobek, finished, is part of this pack and stays above.
+    { pack: "Egyptian pack", note: "coming soon: shapes stand in for the art (Sobek, above, is part of this pack)", id: "anubis", name: "Anubis", lofi: true, token: true, text: "The necropolis. Three times the great scale weighs your goats: keep them calm, or Ammit claims them." },
+    { id: "ra", name: "Ra", lofi: true, token: true, text: "Desert by day, the Duat by night. Stay near the sun barque's light and pass the twelve gates." },
+    { id: "isis", name: "Isis", lofi: true, token: true, text: "The papyrus marshes. Follow her kite to the hidden nest; her wings calm and heal your goats." },
+    { id: "set", name: "Set", lofi: true, token: true, text: "The red desert. Sandstorms hide the map and move the dunes. Pen your goats between storms." }
   ];
   const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
   for (const g of GODS) {

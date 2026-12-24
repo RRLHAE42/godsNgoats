@@ -44,7 +44,7 @@
     hedge:    { letter: "#", src: "K", rule: "every maze wall and the outer border is a hedge, in Kelly's hedge art; nothing else stands in for a hedge",
                 art: { default: "kit/hedge.png", winter: ["kit/hedge-winter-1.png", "kit/hedge-winter-2.png"], dry: "kit/hedge-dry.png", marsh: "kit/hedge-marsh.png", night: "kit/hedge-night.png", forest: "kit/hedge-forest.png" },
                 // AI assumption: which toned copy each land takes when its level has no hedge of its own
-                byLand: { "winter-meadow": "winter", marsh: "marsh", highland: "dry", andes: "dry", "deep-forest": "forest", "pine-forest": "forest", underworld: "night", "underworld-stone": "night" },
+                byLand: { "winter-meadow": "winter", marsh: "marsh", highland: "dry", andes: "dry", "deep-forest": "forest", "pine-forest": "forest", underworld: "night", "underworld-stone": "night", desert: "dry" },
                 note: "a level with its own hedge art (Persephone, Pan, Hades' thorns and leaves, Cernunnos, Tapio) keeps it; the toned copies are AI assumption" },
     obstacle: { letter: "X", src: "AI", min: 3, rule: "a god-themed prop that blocks everyone, one tile or a small cluster inside a lane or dead end",
                 note: "each god's own prop art; a god's own blockers that already do this job count (Tapio's trees T and rocks B, Ganesha's Vighna walls v, Rama's trees t, Vishnu's asura blockades z)" },
@@ -83,7 +83,9 @@
       andes:       { path: ["potato-bare"], potato: ["potato-bare", "potato-planted", "potato-sprouting", "potato-grown", "potato-overgrown"],
                      water: ["water-full", "water-partial", "water-dry"] },
       marsh:       { path: ["sand-path"], mud: "mud", water: ["water-full", "water-partial", "water-dry"], stagnant: "water-stagnant", still: "water-still", quicksand: "quicksand" },
-      highland:    { path: ["mountain-path"], grass: "grassland", quicksand: "quicksand" }
+      highland:    { path: ["mountain-path"], grass: "grassland", quicksand: "quicksand" },
+      // Egyptian pack (Dec 24, AI assumption): desert sand paths with quicksand as the slow ground (Ra, Set, Anubis's necropolis)
+      desert:      { path: ["sand-path"], quicksand: "quicksand" }
     },
     art: (name) => "../terrain/art/" + name + ".png",
     kitArt: (file) => "../terrain/art/" + file,
