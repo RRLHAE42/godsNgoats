@@ -15,6 +15,7 @@ html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 #menu{max-width:1040px;margin:0 auto;padding:22px max(3vw,12px) 32px}
 h1{font:400 clamp(34px,6vw,56px)/1.05 Marcellus,Georgia,serif;margin:0 0 4px}
+.tag{font:400 italic clamp(19px,2.6vw,24px)/1.3 Marcellus,Georgia,serif;color:var(--gold);margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 22px;font-size:17px}
 .gods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
 .god{background:var(--cream);color:#1d1b18;border:3px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3)}
@@ -23,6 +24,8 @@ h1{font:400 clamp(34px,6vw,56px)/1.05 Marcellus,Georgia,serif;margin:0 0 4px}
 .god h2{font:400 26px/1.1 Marcellus,Georgia,serif;margin:4px 0 0}
 .god p{margin:0;font-size:15px;color:#4a4136}
 .god .go{margin-top:auto;align-self:flex-start;background:#2c5424;color:var(--cream);border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:700}
+.god .badge{align-self:flex-start;background:var(--gold);color:#1d1b18;border:2px solid var(--line);border-radius:999px;padding:2px 10px;font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.god.lofi .go{background:#8a5a00}
 .god.soon{cursor:default;opacity:.55;box-shadow:none}
 .god.soon:hover{transform:none;outline:none}
 .god.soon .go{background:#8a8170}
@@ -42,6 +45,7 @@ iframe{flex:1;width:100%;border:0}
 <body>
 <div id="menu">
   <h1>Gods and Goats</h1>
+  <p class="tag">Goatliness is next to godliness.</p>
   <p class="sub">Your goats have bolted into the realms of the gods. Pick a realm, then pick a maze: easy, medium or hard.</p>
   <div class="gods" id="gods"></div>
 </div>
@@ -54,36 +58,39 @@ iframe{flex:1;width:100%;border:0}
   // Each realm is its own folder with its own art, rules and three mazes.
   const base = document.querySelector('meta[name="games-base"]').content;
   const GODS = [
-    { id: "persephone", name: "Persephone", art: "persephone/art/persephone.png", text: "Her garden turns from summer to winter. Bring her your herd and she adds goats to it." },
-    { id: "pan", name: "Pan", art: "pan/art/pan.png", text: "His pipes and his satyr's dance lead your goats astray, then scatter them." },
-    { id: "hades", name: "Hades", art: "hades/art/hades.png", text: "The underworld. Lava hardens while Persephone visits, and Cerberus hunts your goats." },
-    { id: "cernunnos", name: "Cernunnos", art: "cernunnos/art/cern.png", text: "The horned lord of the forest. His magic calls your goats, and a ghost wolf pack hunts them." },
-    { id: "tapio", name: "Tapio", art: "tapio/art/tapio.png", text: "The old king of the forest. His magic mist moves the maze, and your goats panic." },
-    { id: "pachamama", name: "Pachamama", art: "pachamama/art/pachamama.png", text: "Mother Earth of the Andes. Potatoes or rain fall from the sky, and the Amaru hunts your llamas." },
-    { id: "sobek", name: "Sobek", art: "sobek/art/sobek.png", text: "The crocodile god of the marshes. His staff floods the maze, and crocodiles eat your goats." },
-    { id: "baal", name: "Baal", art: "baal/art/baal.png", text: "The goat-horned storm god. His taunts bring rain, storms, drought, lightning and a charge." },
-    { id: "ahpuch", name: "Ah Puch", art: "ahpuch/art/ahpuch.png", text: "The Maya god of death. His owl snatches goats and drops them far across the maze." },
+    { id: "persephone", name: "Persephone", art: "persephone/art/clean/persephone.png", text: "Her garden turns from summer to winter. Bring her your herd and she adds goats to it." },
+    { id: "pan", name: "Pan", art: "pan/art/clean/pan.png", text: "His pipes and his satyr's dance lead your goats astray, then scatter them." },
+    { id: "hades", name: "Hades", art: "hades/art/clean/hades.png", text: "The underworld. Lava hardens while Persephone visits, and Cerberus hunts your goats." },
+    { id: "cernunnos", name: "Cernunnos", art: "cernunnos/art/clean/cern.png", text: "The horned lord of the forest. His magic calls your goats, and a ghost wolf pack hunts them." },
+    { id: "tapio", name: "Tapio", art: "tapio/art/clean/tapio.png", text: "The old king of the forest. His magic mist moves the maze, and your goats panic." },
+    { id: "pachamama", name: "Pachamama", art: "pachamama/art/clean/pachamama.png", text: "Mother Earth of the Andes. Potatoes or rain fall from the sky, and the Amaru hunts your llamas." },
+    { id: "sobek", name: "Sobek", art: "sobek/art/clean/sobek.png", text: "The crocodile god of the marshes. His staff floods the maze, and crocodiles eat your goats." },
+    { lofi: true, id: "baal", name: "Baal", art: "baal/art/clean/baal.png", text: "The goat-horned storm god. His taunts bring rain, storms, drought, lightning and a charge." },
+    { lofi: true, id: "ahpuch", name: "Ah Puch", art: "ahpuch/art/clean/ahpuch.png", text: "The Maya god of death. His owl snatches goats and drops them far across the maze." },
+    // Unfinished for art (Kelly, Dec 23): marked Coming soon, with "Play in low fidelity" open to anyone (Kelly: "Open to anyone").
     // Hindu pack: placeholder levels on the shared engine (ph/). No portraits yet: a text-only placeholder token.
-    { pack: "Hindu pack", note: "placeholder levels, shapes stand in for the art", id: "ganesha", name: "Ganesha", token: true, text: "Remover of obstacles. Walls fade where he walks; gather 21 modaks, with Mushika's help." },
-    { id: "brahma", name: "Brahma", token: true, text: "The creator's lotus pond. New paths bloom; win back the four Vedas from Madhu and Kaitabha." },
-    { id: "vishnu", name: "Vishnu", token: true, text: "Islands of the cosmic ocean. His avatars flood, bridge, raise and open the map." },
-    { id: "shiva", name: "Shiva", token: true, text: "Kailash and the cremation grounds. Snakes, creatures and skeletons; clear it on Nandi the bull." },
-    { id: "rama", name: "Rama", token: true, text: "The forest and Lanka. A monkey on your side, floating stones with Rama's name, and Ravana to beat." },
-    { id: "hanuman", name: "Hanuman", token: true, text: "Hill country full of demons. Only Rama's name on the radio or the cane gets you through." },
-    { id: "ravana", name: "Ravana", token: true, text: "Golden Lanka. Ten heads watch; Pushpaka carries goats to the Ashoka grove. Light ten lamps." },
-    { id: "durga", name: "Durga", token: true, text: "The Himalayan passes through nine dark nights. Her weapons help; Mahishasura changes form." },
-    { id: "krishna", name: "Krishna", token: true, text: "Vrindavan. His flute calls the goats; shelter them under Govardhan hill from Indra's storm." }
+    { pack: "Hindu pack", note: "coming soon: shapes stand in for the art", id: "ganesha", name: "Ganesha", lofi: true, token: true, text: "Remover of obstacles. Walls fade where he walks; gather 21 modaks, with Mushika's help." },
+    { id: "brahma", name: "Brahma", lofi: true, token: true, text: "The creator's lotus pond. New paths bloom; win back the four Vedas from Madhu and Kaitabha." },
+    { id: "vishnu", name: "Vishnu", lofi: true, token: true, text: "Islands of the cosmic ocean. His avatars flood, bridge, raise and open the map." },
+    { id: "shiva", name: "Shiva", lofi: true, token: true, text: "Kailash and the cremation grounds. Snakes, creatures and skeletons; clear it on Nandi the bull." },
+    { id: "rama", name: "Rama", lofi: true, token: true, text: "The forest and Lanka. A monkey on your side, floating stones with Rama's name, and Ravana to beat." },
+    { id: "hanuman", name: "Hanuman", lofi: true, token: true, text: "Hill country full of demons. Only Rama's name on the radio or the cane gets you through." },
+    { id: "ravana", name: "Ravana", lofi: true, token: true, text: "Golden Lanka. Ten heads watch; Pushpaka carries goats to the Ashoka grove. Light ten lamps." },
+    { id: "durga", name: "Durga", lofi: true, token: true, text: "The Himalayan passes through nine dark nights. Her weapons help; Mahishasura changes form." },
+    { id: "krishna", name: "Krishna", lofi: true, token: true, text: "Vrindavan. His flute calls the goats; shelter them under Govardhan hill from Indra's storm." }
   ];
   const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
   for (const g of GODS) {
     if (g.pack) { const h = document.createElement("h2"); h.className = "pack"; h.textContent = g.pack; if (g.note) { const n = document.createElement("small"); n.textContent = g.note; h.append(n); } el.append(h); }
-    const b = document.createElement("button"); b.type = "button"; b.className = "god" + (g.id ? "" : " soon");
+    const b = document.createElement("button"); b.type = "button"; b.className = "god" + (g.id ? "" : " soon") + (g.lofi ? " lofi" : "");
     if (g.art) { const im = document.createElement("img"); im.src = base + g.art; im.alt = ""; b.append(im); }
     else if (g.token) { const t = document.createElement("div"); t.className = "tok"; t.textContent = g.name; const s = document.createElement("small"); s.textContent = "placeholder"; t.append(s); b.append(t); }
+    if (g.lofi) { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = "Coming soon"; b.append(bd); }
     const h = document.createElement("h2"); h.textContent = g.name;
     const p = document.createElement("p"); p.textContent = g.text;
-    const go = document.createElement("span"); go.className = "go"; go.textContent = g.id ? "Play" : "Not yet";
+    const go = document.createElement("span"); go.className = "go"; go.textContent = !g.id ? "Not yet" : g.lofi ? "Play in low fidelity" : "Play";
     b.append(h, p, go);
+    if (g.lofi) b.setAttribute("aria-label", g.name + ", coming soon, play in low fidelity");
     if (g.id) b.addEventListener("click", () => open(g)); else b.disabled = true;
     el.append(b);
   }

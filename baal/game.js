@@ -622,11 +622,11 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are loose in Baal's fields. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves[0]), art: "art/baal.png", title: () => "Baal", text: () => "The goat-horned storm god walks his fields and taunts you. Every so often he changes the weather or comes after you himself." },
-  { view: () => focus(thieves[0]), art: "art/taunt-storm.png", title: () => "Rain, storm and drought", text: () => "Rain floods the paths shallow, so everyone wades. His storm floods them deep and leaves everyone on a little island. His drought cracks the ground, kills the wheat and slows everyone in the heat." },
-  { view: () => focus(thieves[0]), art: "art/taunt-lightning.png", title: () => "Lightning, thunder and the charge", text: () => "Lightning strikes inside the yellow rings, so lead your goats out of them. His thunder voice scatters nearby goats. And when he charges, get out of his way." },
+  { view: () => focus(thieves[0]), art: "art/clean/baal.png", title: () => "Baal", text: () => "The goat-horned storm god walks his fields and taunts you. Every so often he changes the weather or comes after you himself." },
+  { view: () => focus(thieves[0]), art: "art/clean/taunt-storm.png", title: () => "Rain, storm and drought", text: () => "Rain floods the paths shallow, so everyone wades. His storm floods them deep and leaves everyone on a little island. His drought cracks the ground, kills the wheat and slows everyone in the heat." },
+  { view: () => focus(thieves[0]), art: "art/clean/taunt-lightning.png", title: () => "Lightning, thunder and the charge", text: () => "Lightning strikes inside the yellow rings, so lead your goats out of them. His thunder voice scatters nearby goats. And when he charges, get out of his way." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -666,7 +666,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/pen.png" : (lastCause === "croc" ? "art/taunt-storm.png" : "art/goat-faint.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "croc" ? "art/clean/taunt-storm.png" : "art/clean/goat-faint.png");
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : "Baal's storms scattered the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
@@ -1084,7 +1084,7 @@ function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
     if (k === "shrine") drawFit(art(A.shrine), px - T * .08, py - T * .28, T * 1.16, T * 1.2);
-    if (k === "fence") drawFit(art(A.fence), px - T * .08, py - T * .1, T * 1.16, T * 1.1);
+    if (k === "fence") TERRAIN.drawFence(ctx, art(A.fence), art(A.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y));   // fence v2 (Dec 23): joins along a run; the "along" piece where it runs up the screen
   }
 }
 

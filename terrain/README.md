@@ -54,7 +54,7 @@ So every god's three mazes are built from one kit, set out in `terrain.js` (`TER
 |---|---|---|---|---|---|
 | Hedge | `#` | every maze wall and the outer border; nothing else stands in for a hedge | all walls | Kelly's hedge for the level; levels with none take Kelly's Persephone hedge, toned to the land (`kit/hedge-dry`, `-marsh`, `-night`, `-forest`, `-winter`) | K (hedges), AI (tones) |
 | Obstacle | `X` | a god-themed prop that blocks everyone, on the path, one tile or a small cluster | 3 | each god's own props; a god's own blockers count (Tapio's trees `T` and rocks `B`, Ganesha's Vighna walls, Rama's trees, Vishnu's asura blockades); gods with none get Kelly's Tapio boulder (`kit/boulder`, `kit/boulder-ash`) or, on the placeholder engine, a labeled rock | AI |
-| Fence | `F` | goats can't cross; the shepherd hops it | 1 | Kelly's fence (`kit/fence`, `kit/fence-winter`); Pan and Hades keep their own | K (rule), AI (one in every map) |
+| Fence | `F` | goats can't cross; the shepherd hops it | 1 | v2 fence after Kelly's (`kit/fence-v2`, `kit/fence-winter-v2`, and `-along` where hedges sit above and below; Dec 23); her v1 `kit/fence`, `kit/fence-winter` kept; Pan and Hades keep their own | K (rule), AI (one in every map, the v2 drawing) |
 | Shrine | `S` | goats brought to it are sent to the pen; on the placeholder engine, while the pen waits for its clear rule, it only calms them | 1 Easy, 2 Medium and Hard | Kelly's Persephone shrine (`kit/shrine`, `kit/shrine-winter`); Pan and Hades keep their own; placeholder engine: a labeled plinth | K (rule), AI (counts, the wait) |
 | Slow ground | `m`, `q`, `s` | mud, quicksand or marsh water, whichever fits the land | 1 patch | terrain pack | K (mud slows), AI (which, where) |
 | Pen | `P` | 2 x 2, gate on the right, hedges on its other three sides | 1 | each level's pen | K |
@@ -88,3 +88,10 @@ Kit art in `art/kit/`: `hedge`, `hedge-winter-1`, `hedge-winter-2`, `fence`, `fe
 
 Baal's straight, tee, corner and gate wall pieces are not used now that his walls are hedges (AI assumption); they wait for
 a wall set if Kelly wants one.
+
+## Dec 23 floors v2
+
+Kelly (Dec 23): Hades' floor "everything gets lost in it"; Tapio's "has the same problem". New quiet, lighter floors so the
+characters, hedges and lava read: `ash-floor-v2` (pale ash stone, faint ember cracks; land `underworld`) and `pine-floor-v2`
+(pale reindeer-lichen ground; land `pine-forest`). AI assumption: colours, value and motifs. The v1 files are kept; Shiva's
+ash patches still use v1 `ash-floor`.

@@ -322,11 +322,11 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in it. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves.find(t => t.who === "pan")), art: "art/pan.png", title: () => "Pan", text: () => "He wanders the woods playing his pipes. Any goat that gets caught in his circle follows him. He doesn't hurt them, but after a few seconds they scatter and you have to find them again." },
-  { view: () => focus(thieves.find(t => t.who === "satyr")), art: "art/satyr.png", title: () => "The satyr", text: () => "She dances through the maze, and goats in her circle dance off after her. They scatter after a few seconds too." },
+  { view: () => focus(thieves.find(t => t.who === "pan")), art: "art/clean/pan.png", title: () => "Pan", text: () => "He wanders the woods playing his pipes. Any goat that gets caught in his circle follows him. He doesn't hurt them, but after a few seconds they scatter and you have to find them again." },
+  { view: () => focus(thieves.find(t => t.who === "satyr")), art: "art/clean/satyr.png", title: () => "The satyr", text: () => "She dances through the maze, and goats in her circle dance off after her. They scatter after a few seconds too." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud", text: () => "Mud slows everyone down. Pan and the satyr too." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -366,7 +366,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/siren-eat.png" : "art/goat-faint.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/siren-eat.png" : "art/clean/goat-faint.png");
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The Siren ate the herd" : "Winter caught the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;

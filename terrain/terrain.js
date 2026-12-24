@@ -48,7 +48,14 @@
                 note: "a level with its own hedge art (Persephone, Pan, Hades' thorns and leaves, Cernunnos, Tapio) keeps it; the toned copies are AI assumption" },
     obstacle: { letter: "X", src: "AI", min: 3, rule: "a god-themed prop that blocks everyone, one tile or a small cluster inside a lane or dead end",
                 note: "each god's own prop art; a god's own blockers that already do this job count (Tapio's trees T and rocks B, Ganesha's Vighna walls v, Rama's trees t, Vishnu's asura blockades z)" },
-    fence:    { letter: "F", src: "K", min: 1, rule: "goats can't cross; the shepherd hops it", art: { default: "kit/fence.png", winter: "kit/fence-winter.png" } },
+    fence:    { letter: "F", src: "K", min: 1, rule: "goats can't cross; the shepherd hops it",
+                // Dec 23 v2 (Kelly: "I don't know if I love the fence graphic or the way that's working"). AI assumption: the v2
+                // drawing, lower and lighter, posts on the tile edges so a run joins post to post; "along" is the piece for a fence
+                // that runs up the screen (hedges above and below), so it no longer stands face-on across a sideways lane.
+                // Kelly's originals stay as kit/fence.png and kit/fence-winter.png (v1).
+                art: { default: "kit/fence-v2.png", winter: "kit/fence-winter-v2.png" },
+                along: { default: "kit/fence-v2-along.png", winter: "kit/fence-winter-v2-along.png" },
+                v1: { default: "kit/fence.png", winter: "kit/fence-winter.png" } },
     shrine:   { letter: "S", src: "K", min: { Easy: 1, Medium: 2, Hard: 2 }, rule: "goats brought to it are sent to the pen", art: { default: "kit/shrine.png", winter: "kit/shrine-winter.png" },
                 note: "counts are AI assumption; where a god's pen waits for a clear rule, the shrine keeps the goats safe until the pen opens (AI assumption)" },
     slow:     { letters: ["m", "q", "s"], src: "K", min: 1, rule: "mud, quicksand or marsh water, whichever fits the land: it slows everyone (K: \"the mud slows everything down\")" },
@@ -70,9 +77,9 @@
       meadow:      { path: ["meadow-path-1", "meadow-path-2", "meadow-path-3"], mud: "mud" },
       "winter-meadow": { path: ["snow-path-1", "snow-path-2", "snow-path-3"], mud: "ice" },
       grove:       { path: ["grove-path-1", "grove-path-2", "grove-path-3"], mud: "grove-mud" },
-      underworld:  { path: ["ash-floor"], "hardened-lava": "hardened-lava", lava: "lava", "pink-lava": "pink-lava" },
+      underworld:  { path: ["ash-floor-v2"], "hardened-lava": "hardened-lava", lava: "lava", "pink-lava": "pink-lava" },
       "deep-forest": { path: ["forest-floor"], mud: "forest-mud" },
-      "pine-forest": { path: ["pine-floor"] },
+      "pine-forest": { path: ["pine-floor-v2"] },   // Dec 23 v2 floors (AI assumption): quieter, lighter, so characters and hedges read; v1 files kept
       andes:       { path: ["potato-bare"], potato: ["potato-bare", "potato-planted", "potato-sprouting", "potato-grown", "potato-overgrown"],
                      water: ["water-full", "water-partial", "water-dry"] },
       marsh:       { path: ["sand-path"], mud: "mud", water: ["water-full", "water-partial", "water-dry"], stagnant: "water-stagnant", still: "water-still", quicksand: "quicksand" },
@@ -80,6 +87,19 @@
     },
     art: (name) => "../terrain/art/" + name + ".png",
     kitArt: (file) => "../terrain/art/" + file,
+    // fence v2 (Dec 23, AI assumption): a fence runs "along" the screen when hedges (or more fence) sit above and below it
+    // and not left and right. tileAt(x, y) gives the engine's tile kind ("wall", "fence", ...).
+    fenceAlong(tileAt, x, y) {
+      const b = (dx, dy) => { const t = tileAt(x + dx, y + dy); return t === "wall" || t === "fence" || t === "pond"; };
+      return b(0, -1) && b(0, 1) && !(b(-1, 0) && b(1, 0));
+    },
+    // draws one fence tile: across a lane face-on (posts on the tile edges, so a run shares them), or along a lane
+    drawFence(ctx, across, along, px, py, T, isAlong) {
+      const fit = (im, x, y, w, h) => { const k = Math.min(w / im.width, h / im.height), dw = im.width * k, dh = im.height * k; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
+      if (isAlong && along) { fit(along, px + T * .25, py - T * .55, T * .5, T * 1.55); return true; }
+      if (across) { fit(across, px - T * .08, py - T * .1, T * 1.16, T * 1.1); return true; }
+      return false;
+    },
     hedgeFor(land, pick) { const h = kit.hedge.art, k = pick || kit.hedge.byLand[land] || "default"; return [].concat(h[k] || h.default).map(f => "../terrain/art/" + f); }
   };
 })();

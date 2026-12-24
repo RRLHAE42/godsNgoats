@@ -46,3 +46,30 @@ were cut out, and each was trimmed and scaled down for the game.
 - Persephone and Hades together (Designer (44) 1).
 
 sun.svg and snow.svg (the season icons) are the old code-drawn ones.
+
+## Dec 23 white cleanup (character frames), in `clean/`
+
+Kelly (Dec 23): "in a lot of the characters in the walks and stuff, you masked it right, but you left little clips of white
+throughout. Can you refine clipping masks to remove all of the excess white where you have it?"
+
+The first cutout cleared white from the picture's edges only, so white enclosed by the outline stayed (between legs, between
+a staff and the body, inside smoke, under a belly), and a pale fringe stayed along the outline. Cleaned copies of
+24 character frames are in `clean/`, same names; Kelly's files here are kept as they were.
+
+- Fringe: every frame. Pale edge pixels next to a dark outline were turned back into the outline colour with the right
+  transparency (AI assumption: the method).
+- Enclosed white made transparent: 12 pockets in 9 frames (comes-back.png, goat-faint.png, hades-a.png, hades-b.png, persephone-walk-a.png, shep-back-a.png, shep-back-b.png, siren-wander-a.png, spawn-goats.png).
+  AI assumption: which white was background. Rule: near-white areas outside the drawing (bordered by the outline, in the
+  lower half of the figure or large and open), checked by eye on contact sheets; a few were picked by hand (smoke and scene
+  frames, the dizzy swirl over a fainted goat). White Kelly drew is kept: eyes and eye shines, teeth, highlights, snow,
+  flowers, fur, foam, glow.
+- The game now loads the `clean/` copies.
+
+## Dec 23 fence v2
+
+Kelly (Dec 23): "Persephone's is looking good, but it looks like I don't know if I love the fence graphic or the way that's
+working." The level now uses the maze kit's v2 fence (`../../terrain/art/kit/fence-v2*.png`): lower, lighter posts with her
+rails and flowering vine (snow caps in winter), posts on the tile edges so a run joins post to post, and an "along" piece
+for a fence between hedges above and below, so it no longer stands face-on across a sideways lane. Her `fence.png`,
+`fence-winter.png` and the corner pieces are kept. AI assumption: the v2 drawing and the along piece. Check image:
+/home/user/floorcheck/fence-old-vs-v2.png.

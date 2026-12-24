@@ -105,7 +105,9 @@ function stepSobekFlood(dt) {
 // Crocodiles (Kelly: "you've got crocodiles everywhere. They swim, they're on land, they eat your goats").
 // AI assumption: they hunt the nearest goat they can see (further in water than on land), swim faster than they
 // crawl, go back to the water after a few seconds on land, can't climb onto an island while the flood is deep,
-// rest after a meal, and back off when the shepherd walks at them. Goats near one get scared.
+// rest after a meal, and back off when the shepherd walks at them alone. Goats near one get scared.
+// Dec 24 (AI assumption, from Kelly's Dec 23 ask): only a shepherd with no goats following can drive one back; a swimming
+// crocodile beside a shepherd leading goats lunges at the herd instead (see "lunge" in stepCrocs).
 const wetKind = t => t === "river" || t === "flood" || t === "stag";
 function crocNext(c, goal, waterOnly) {   // the next tile on its way to the first tile that goal() accepts
   const s0 = idx(c.x, c.y), prev = new Map([[s0, -1]]), q = [s0], deep = sf.state === "full";
@@ -140,7 +142,32 @@ function stepCrocs(dt) {
       if (c.t <= 0 || dist(hero, c) < S.shoo) { c.mode = "hunt"; c.landT = S.landTime + 1; c.nx = null; }
       continue;
     }
-    if (c.mode !== "retreat" && dist(hero, c) < S.shoo && hero.stunT <= 0) { c.mode = "retreat"; c.t = 2.5; pop(c.x, c.y, "snap!"); say("You drove a crocodile back."); }
+    // Kelly (Dec 23, her second ask): "If you're next to a swimming gator in Sobek's level with goats, it should eat your goats."
+    // A swimming crocodile beside the shepherd goes for the herd: it lunges at the nearest following goat, out of the water
+    // and up the bank if it has to, and the strike ring does the rest. AI assumption: the shepherd can only shoo one off
+    // when alone, with no goats following; the lunge reach (S.beside, tiles from the shepherd), speed (S.lunge, tiles a
+    // second) and how long it lasts (S.lungeTime, seconds); defaults below if a map leaves them out.
+    const beside = S.beside || S.shoo + .4, herd = flock.filter(g => g.st === "follow");
+    if (c.mode === "lunge") {
+      const g = c.prey && c.prey.st === "follow" ? c.prey : null;
+      if (!g || c.t <= 0) { c.mode = "hunt"; c.landT = inWater ? 0 : S.landTime + 1; c.nx = null; c.prey = null; }
+      else {
+        const dx = g.x - c.x, dy = g.y - c.y, d = Math.hypot(dx, dy) || 1, mv = Math.min(d, (S.lunge || 2.8) * dt);
+        const ok = (x, y) => { const t = tileAt(x, y); return t !== "wall" && t !== "pen" && t !== "fence"; };
+        if (ok(c.x + dx / d * mv, c.y)) c.x += dx / d * mv;
+        if (ok(c.x, c.y + dy / d * mv)) c.y += dy / d * mv;
+        if (Math.abs(dx) > .01) c.face = Math.sign(dx);
+        for (const o of goats) if (o.st !== "dead" && o.st !== "saved" && o.st !== "fainted" && dist(o, c) < S.scare) o.fear += S.fright * dt;
+        continue;
+      }
+    }
+    if (inWater && herd.length && dist(hero, c) < beside && c.mode !== "lunge") {
+      let g = null, bd = 1e9; for (const o of herd) { const d = dist(o, c); if (d < bd) { bd = d; g = o; } }
+      c.mode = "lunge"; c.prey = g; c.t = S.lungeTime || 1.4; c.nx = null; pop(c.x, c.y, "SNAP!");
+      say("A crocodile is going for your herd! Alone, you can drive one back. With goats behind you, keep away from it.");
+      continue;
+    }
+    if (c.mode !== "retreat" && !herd.length && dist(hero, c) < S.shoo && hero.stunT <= 0) { c.mode = "retreat"; c.t = 2.5; pop(c.x, c.y, "snap!"); say("You drove a crocodile back. (Only when you're alone: with goats behind you, it goes for them.)"); }
     for (const g of goats) if (g.st !== "dead" && g.st !== "saved" && g.st !== "fainted" && c.mode !== "rest" && dist(g, c) < S.scare) g.fear += S.fright * dt;
     let prey = null, goal = null;
     if (c.mode === "retreat") {
@@ -164,7 +191,15 @@ function stepCrocs(dt) {
       c.re = .3;
       if (prey && idx(prey.x, prey.y) === idx(c.x, c.y)) c.nx = { x: prey.x, y: prey.y };
       else if (prey && (!c.extra || sf.beat >= 0) && inWater && dist(prey, c) < 1.3) c.nx = { x: c.x + (prey.x - c.x) * .25, y: c.y + (prey.y - c.y) * .25 };
-      else if (goal) c.nx = crocNext(c, goal, (!c.extra || sf.beat >= 0) && inWater);
+      else if (goal) {
+        c.nx = crocNext(c, goal, (!c.extra || sf.beat >= 0) && inWater);
+        // AI assumption (Dec 24): a swimming crocodile that sees a goat it can't get right up to swims to the
+        // water nearest that goat, instead of floating still, so it is there when the herd comes by
+        if (!c.nx && prey && (!c.extra || sf.beat >= 0) && inWater) {
+          const here = Math.hypot(Math.floor(c.x) + .5 - prey.x, Math.floor(c.y) + .5 - prey.y) - .5;
+          c.nx = crocNext(c, i => wetKind(grid[i]) && Math.hypot(i % W + .5 - prey.x, ((i / W) | 0) + .5 - prey.y) < here, true);
+        }
+      }
       else {   // drift about in the water
         // AI assumption: now and then a river crocodile hauls out onto the bank to bask for a while
         const bank = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => idx(c.x + dx, c.y + dy)).filter(n => grid[n] === "floor" || grid[n] === "mud");
@@ -583,12 +618,12 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are loose in Sobek's marshes. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves[0]), art: "art/sobek-flood.png", title: () => "Sobek", text: () => "The crocodile god walks his marsh. When he raises his staff, the whole maze floods. You and your goats are left on little islands until the water goes down." },
-  { view: () => focus(crocs[0]), art: "art/croc.png", title: () => "Crocodiles", text: () => "They swim the river and crawl on land. Each one has a red ring: any goat that steps inside it gets eaten. More swim in with every flood. Walk straight at one to drive it back." },
-  { view: () => focus(goats[0]), art: "art/goat-scared-3.png", title: () => "Jumpy goats", text: () => "Sobek's goats scare easily. A frightened goat jumps and quivers and won't follow you. Too frightened, and it faints." },
+  { view: () => focus(thieves[0]), art: "art/clean/sobek-flood.png", title: () => "Sobek", text: () => "The crocodile god walks his marsh. When he raises his staff, the whole maze floods. You and your goats are left on little islands until the water goes down." },
+  { view: () => focus(crocs[0]), art: "art/clean/croc.png", title: () => "Crocodiles", text: () => "They swim the river and crawl on land. Each one has a red ring: any goat that steps inside it gets eaten. More swim in with every flood. Walk at one on your own to drive it back, but with goats behind you a swimming crocodile goes for your herd." },
+  { view: () => focus(goats[0]), art: "art/clean/goat-scared-3.png", title: () => "Jumpy goats", text: () => "Sobek's goats scare easily. A frightened goat jumps and quivers and won't follow you. Too frightened, and it faints." },
   { view: () => focus(firstOf("s") || firstOf("m")), art: "../terrain/art/water-stagnant.png", title: () => "The marsh", text: () => "Mud and marsh water slow everyone down, and quicksand slows you to a crawl. The river is too deep to cross." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -628,7 +663,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/pen.png" : (lastCause === "croc" ? "art/croc-eat-land.png" : "art/goat-scared-5.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "croc" ? "art/clean/croc-eat-land.png" : "art/clean/goat-scared-5.png");
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "croc" ? "The crocodiles took the herd" : "The marsh took the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
@@ -1032,7 +1067,7 @@ function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
     if (k === "shrine") drawFit(art(A.shrine), px - T * .08, py - T * .28, T * 1.16, T * 1.2);
-    if (k === "fence") drawFit(art(A.fence), px - T * .08, py - T * .1, T * 1.16, T * 1.1);
+    if (k === "fence") TERRAIN.drawFence(ctx, art(A.fence), art(A.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y));   // fence v2 (Dec 23, AI assumption)
   }
 }
 

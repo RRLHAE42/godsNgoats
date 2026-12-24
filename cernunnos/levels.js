@@ -14,6 +14,8 @@
 //  (stand this close to the hunted goat to protect it), and the numbers below.
 //  dog:   speed (walking), chase (running), chaseTime, sight (tiles), howl (tiles), fright, shoo (how close you
 //         must get to chase it off), first/every (seconds between hunts)
+//         spread (Dec 24): how far apart, in tiles, the wolves keep while they run around. Kelly (Dec 23): "it seems
+//         like the dogs are a little on top of each other. So can you spread them out when they run around?" AI assumption: 1 tile.
 //  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
 //  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
 //    #  hedge: every wall and the border
@@ -29,7 +31,7 @@ window.LEVELS = [
     name: "The edge of the forest", difficulty: "Easy",
     seasons: false, time: 150,
     cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6, call: 10 },
-    dog: { speed: 0.7, range: 7, chase: 2.6, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 22 },
+    dog: { speed: 0.7, range: 7, chase: 2.6, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, spread: 1.0, first: 10, every: 22 },
     map: [
       "###################",
       "#@....#X.........X#",
@@ -50,7 +52,7 @@ window.LEVELS = [
     name: "The deep green wood", difficulty: "Medium",
     seasons: false, time: 180,
     cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6, call: 10 },
-    dog: { speed: 0.7, range: 7, chase: 2.8, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 20 },
+    dog: { speed: 0.7, range: 7, chase: 2.8, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, spread: 1.0, first: 10, every: 20 },
     map: [
       "#######################",
       "#@...S#.........#...g.#",
@@ -73,7 +75,7 @@ window.LEVELS = [
     name: "Cernunnos's hunting ground", difficulty: "Hard",
     seasons: false, time: 210,
     cern: { radius: 2.5, speed: 0.6, range: 7, first: 12, every: 20, calm: 6, call: 10 },
-    dog: { speed: 0.7, range: 7, chase: 3.0, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, first: 10, every: 18 },
+    dog: { speed: 0.7, range: 7, chase: 3.0, chaseTime: 7, sight: 6, howl: 3, fright: 45, shoo: 1.0, guard: 1.2, spread: 1.0, first: 10, every: 18 },
     map: [
       "###########################",
       "#@...S#.gm..#.#.#.......#.#",

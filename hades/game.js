@@ -316,11 +316,11 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in the underworld. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(per), art: "art/hades-and-p-appear.png", title: () => "Hades and Persephone", text: () => "While Persephone is with him, the thorns grow leaves and the lava hardens over, so you can cross it. Now and then Hades raises his arms and every goat turns into a skeleton for 10 seconds." },
-  { view: () => focus(firstOf("L")), art: "art/hades-heartbreak.png", title: () => "When Hades is alone", text: () => "When Persephone goes back up, his heart breaks and he vanishes. The leaves turn to thorns and the lava melts, so the short cuts close. Get off the lava before it melts." },
-  { view: () => focus(siren), art: "art/dog.png", title: () => "Cerberus", text: () => "He wanders and eats goats. Any goat in his circle runs to him. Walk into it and your whole herd leaves you for him. When he howls, nearby goats scatter." },
+  { view: () => focus(per), art: "art/clean/hades-and-p-appear.png", title: () => "Hades and Persephone", text: () => "While Persephone is with him, the thorns grow leaves and the lava hardens over, so you can cross it. Now and then Hades raises his arms and every goat turns into a skeleton for 10 seconds." },
+  { view: () => focus(firstOf("L")), art: "art/clean/hades-heartbreak.png", title: () => "When Hades is alone", text: () => "When Persephone goes back up, his heart breaks and he vanishes. The leaves turn to thorns and the lava melts, so the short cuts close. Get off the lava before it melts." },
+  { view: () => focus(siren), art: "art/clean/dog.png", title: () => "Cerberus", text: () => "He wanders and eats goats. Any goat in his circle runs to him. Walk into it and your whole herd leaves you for him. When he howls, nearby goats scatter." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -360,7 +360,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/dog-eat.png" : "art/goat-faint.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/clean/dog-eat.png" : "art/clean/goat-faint.png");
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "Cerberus ate the herd" : "The underworld took the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
@@ -677,7 +677,7 @@ function drawMiniMap() {
   if ((VW >= W * T && VH >= H * T) || state === "intro") return;   // the whole maze already shows
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const winter = season === "winter";
-  const col = { wall: winter ? "#2a1414" : "#5a1f2a", floor: "#8a3a2a", mud: "#7a4a2a", lava: winter ? "#ff7a1a" : pinkT > 0 ? "#ff4fb0" : "#a68a7a", pond: winter ? "#5a3a8a" : "#e06ab0", fence: "#a5642c", shrine: "#b07ad8", pen: "#e9b23a" };
+  const col = { wall: winter ? "#2a1414" : "#5a1f2a", floor: "#aca2ac", mud: "#7a4a2a", lava: winter ? "#ff7a1a" : pinkT > 0 ? "#ff4fb0" : "#a68a7a", pond: winter ? "#5a3a8a" : "#e06ab0", fence: "#a5642c", shrine: "#b07ad8", pen: "#e9b23a" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
@@ -712,7 +712,7 @@ function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
     const floor = k === "lava" && lava ? lava : k === "mud" && art(A.mud) ? art(A.mud) : art(floors[tileHash(x, y) % floors.length]);
-    if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = k === "lava" ? "#ff7a1a" : "#7a3326"; ctx.fillRect(px, py, T + .5, T + .5); }
+    if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = k === "lava" ? "#ff7a1a" : "#aca2ac"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "lava" && lavaHot()) { ctx.fillStyle = `rgba(255,${season === "summer" ? 80 : 160},${season === "summer" ? 180 : 40},${.12 + .08 * Math.sin(time * 4 + x + y)})`; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
       if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path

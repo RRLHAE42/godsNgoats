@@ -33,7 +33,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, thieves = [], per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "Q": "floor", "A": "floor", "T": "wall", "B": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor", "W": "water", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
+const KIND = { "Q": "floor", "A": "floor", "T": "wall", "B": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor", "W": "water", "X": "wall", "p": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud; p (Dec 24) potato field obstacle
 let penBox = null, pondBox = null, ponds = [];
 // Tapio: his magic mist moves the hedges, trees and rocks (Kelly's rule). obst says what each wall tile is.
 let layoutI = 0, mistT = 0, fx = [], obst = [];
@@ -146,6 +146,13 @@ function stepAmaru(dt) {
   amaru.x += dx / d * mv; amaru.y += dy / d * mv; if (Math.abs(dx) > .01) amaru.face = Math.sign(dx);
 }
 const STAGE = ["floor", "floor", "floor", "grown", "over"];
+// potato field obstacles (p): walls until the llamas eat them (Dec 24)
+const isField = i => grid[i] === "wall" && obst[i] === "field";
+const edible = i => { const x = i % W, y = (i / W) | 0; return x > 0 && y > 0 && x < W - 1 && y < H - 1 && (crop[i] >= 1 || isField(i)); };
+function eatPatch(i) {
+  if (isField(i)) { grid[i] = "floor"; obst[i] = "eaten"; crop[i] = 0; cropT[i] = 0; return; }
+  setCrop(i, 0);
+}
 function setCrop(i, s) { crop[i] = s; cropT[i] = 0; if (grid[i] === "floor" || grid[i] === "grown" || grid[i] === "over") grid[i] = STAGE[s]; }
 const occupied = i => idx(hero.x, hero.y) === i || goats.some(g => g.st !== "dead" && g.st !== "saved" && idx(g.x, g.y) === i);
 const MIST = 2.4;
@@ -232,7 +239,7 @@ function loadLevel(i) {
   crop = new Array(W * H).fill(0); cropT = new Array(W * H).fill(0); hero.stunKind = "";
   flood = { state: "full", beat: -1, t: 0, prev: "full", fade: 0 }; wet = { state: "none", beat: -1, t: 0, tiles: [] }; rainFx = 0; if (amaru) amaru.t = L.amaru.sleep;
   layoutI = 0; mistT = 0; fx = []; obst = []; hero.stunT = 0;
-  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "prop" : "hedge"; }));
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { obst[y * W + x] = c === "T" ? "tree" : c === "B" ? "rock" : c === "X" ? "prop" : c === "p" ? "field" : "hedge"; }));
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
   mapSiren();
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
@@ -476,13 +483,13 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} llamas are loose in the high Andes. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves[0]), art: "art/pachamama.png", title: () => "Pachamama", text: () => "Mother Earth walks the paths. Every so often she raises her arms. Sometimes potatoes rain from the sky and pummel everyone for a moment. Sometimes it's rain, and the paths near the water flood." },
-  { view: () => overview(), art: "art/tile-overgrown.png", title: () => "The potatoes grow", text: () => "Where they land, the potatoes sprout, grow, and then overgrow the path so nobody can get through. Your llamas mow any big plants next to them, so bring them along to clear the way." },
-  { view: () => focus(amaru), art: "art/amaru-coiled.png", title: () => "The Amaru", text: () => "A winged serpent sleeps coiled on the path. When it wakes it flaps in place, then slithers after your llamas and swallows them whole. Get close to it and it slinks back to sleep." },
+  { view: () => focus(thieves[0]), art: "art/clean/pachamama.png", title: () => "Pachamama", text: () => "Mother Earth walks the paths. Every so often she raises her arms. Sometimes potatoes rain from the sky and pummel everyone for a moment. Sometimes it's rain, and the paths near the water flood." },
+  { view: () => overview(), art: "art/tile-overgrown.png", title: () => "The potatoes grow", text: () => "Where they land, the potatoes sprout, grow, and then overgrow the path so nobody can get through. Your llamas eat every potato patch next to them, the rain's and the potato fields that wall the maze, so bring them along to clear the way and chew open shortcuts." },
+  { view: () => focus(amaru), art: "art/clean/amaru-coiled.png", title: () => "The Amaru", text: () => "A winged serpent sleeps coiled on the path. When it wakes it flaps in place, then slithers after your llamas and swallows them whole. Get close to it and it slinks back to sleep." },
   { view: () => focus(firstOf("W")), art: "../terrain/art/water-full.png", title: () => "The water", text: () => "Deep water blocks everyone. When the potatoes rain, it drains to shallow water you can wade through, then dries out, then floods back up." },
-  { view: () => focus(goats[0]), art: "art/llama-spit.png", title: () => "Llamas spit", text: () => "Rush near your llamas and they get scared. A scared llama spits, and if you're close you'll stop to wipe your face." },
+  { view: () => focus(goats[0]), art: "art/clean/llama-spit.png", title: () => "Llamas spit", text: () => "Rush near your llamas and they get scared. A scared llama spits, and if you're close you'll stop to wipe your face." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead llamas in through its gate. A shrine sends any llamas with you straight to the pen. Llamas can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -682,18 +689,22 @@ function step(dt) {
     if (crop[i] === 3 && occupied(i)) { cropT[i] = 0; continue; }   // it never closes over someone standing in it
     setCrop(i, crop[i] + 1);
   }
-  // Kelly's rule: the llamas mow it. AI assumption: a llama eats grown and overgrown plants on its own
-  // tile or next to it, about one tile a second, whether it is following you or not.
+  // Kelly's rule: the llamas mow it. Kelly (Dec 23): "the llamas should eat any of the potato patches you come across,
+  // not just the ones that grow up from the rain." So a llama eats every potato patch on its own tile or next to it:
+  // the rain's potatoes at any stage, and the potato field obstacles (p) that stand in the maze as walls, so the
+  // llamas can chew open shortcuts. AI assumption: about one tile a second (a field tile: pacha.fieldMow seconds),
+  // whether it is following you or not; the outer edge of the map stays solid (it is all hedge); Kelly's maze
+  // obstacle props (X) and the hedges are not food.
   for (const g of goats) {
     if (g.st === "dead" || g.st === "saved" || g.st === "shrine" || g.stunT > 0) continue;
     if (g.mowT > 0) {
-      if ((g.mowT -= dt) <= 0) { setCrop(g.mowI, 0); pop(g.mowI % W + .5, ((g.mowI / W) | 0) + .5, "munch"); }
+      if ((g.mowT -= dt) <= 0) { eatPatch(g.mowI); pop(g.mowI % W + .5, ((g.mowI / W) | 0) + .5, "munch"); }
       continue;
     }
     const cx = Math.floor(g.x), cy = Math.floor(g.y);
     for (const [ox, oy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const i = (cy + oy) * W + cx + ox;
-      if (crop[i] >= 3 && !goats.some(o => o !== g && o.mowT > 0 && o.mowI === i)) { g.mowI = i; g.mowT = L.pacha.mow; g.face = ox ? ox : g.face; break; }
+      if (edible(i) && !goats.some(o => o !== g && o.mowT > 0 && o.mowI === i)) { g.mowI = i; g.mowT = isField(i) ? (L.pacha.fieldMow || 1.5) : L.pacha.mow; g.face = ox ? ox : g.face; break; }
     }
   }
 
@@ -901,9 +912,9 @@ function drawMiniMap() {
   if ((VW >= W * T && VH >= H * T) || state === "intro") return;   // the whole maze already shows
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const winter = season === "winter";
-  const col = { wall: "#2f5a22", floor: "#e0a050", grown: "#8fc060", over: "#4f8a32", pen: "#e9b23a", wet: wet.state === "full" ? "#2f9fb0" : "#7cc6c0", water: flood.state === "full" ? "#2f9fb0" : flood.state === "partial" ? "#7cc6c0" : "#c9a070" };
+  const col = { wall: "#2f5a22", field: "#6f9a3a", floor: "#e0a050", grown: "#8fc060", over: "#4f8a32", pen: "#e9b23a", wet: wet.state === "full" ? "#2f9fb0" : "#7cc6c0", water: flood.state === "full" ? "#2f9fb0" : flood.state === "partial" ? "#7cc6c0" : "#c9a070" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = (isField(y * W + x) ? col.field : col[grid[y * W + x]]) || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
   for (const g of goats) if (g.st !== "dead") dot(g, Math.max(1.5, c * .35), g.st === "panic" ? "#ff7aa8" : "#ffffff");
   if (siren) dot(siren, Math.max(2.5, c * .55), "#e8335f");
@@ -937,19 +948,16 @@ function drawTiles() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, k = grid[i], px = x * T, py = y * T;
     if (k === "wall") {
-      const hsh = tileHash(x, y), pad = T + .5;
-      if (obst[i] === "prop") {
-        // Kelly's rule: "use the full potato field as obstacles". The obstacles (X) are her full potato field, and on
-        // about two tiles in three one of her maze obstacles stands in it (AI assumption: the share, picked by position).
-        const field = art(stages[4]); if (field) ctx.drawImage(field, px, py, pad, pad); else { ctx.fillStyle = "#3c6a2a"; ctx.fillRect(px, py, pad, pad); }
-        ctx.fillStyle = "rgba(20,40,10,0.22)"; ctx.fillRect(px, py, pad, pad);
-        if (hsh % 3) { const base = art(stages[0]); if (base) ctx.drawImage(base, px, py, pad, pad); drawFit(art(A.obstacles[(hsh >> 1) % A.obstacles.length]), px - T * .04, py - T * .08, T * 1.08, T * 1.08); }
-        continue;
-      }
-      // maze kit (Dec 23): every other wall, the border included, is a hedge on bare earth
-      const base = art(stages[0]); if (base) ctx.drawImage(base, px, py, pad, pad); else { ctx.fillStyle = "#e0a050"; ctx.fillRect(px, py, pad, pad); }
-      const hs = [].concat(A.hedge); ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px, py + T * .15, pad, T * .75);
-      drawFit(art(hs[hsh % hs.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
+      // Dec 24, Kelly: "Pachamama needs refinement on her maze blocks, like for what the level is actually made of. It looks
+      // very choppy." Hedges, potato field and Kelly's obstacle props are drawn as one set on bare earth: hedges and fields
+      // are autotiled runs (art/hedge-run-v2.png, art/field-run-v2.png, made by scripts/pachaart.py from the dry hedge and
+      // Kelly's full potato field tile), so a wall joins its neighbours instead of standing as a separate square; each prop
+      // stands on its tile's floor with a contact shadow, all at one scale (drawn after the ground, below).
+      // AI assumption: the shapes, outline, front faces and scale. Kelly's earlier tiles and obstacle art are kept as they were.
+      const base = art(stages[0]); if (base) ctx.drawImage(base, px, py, T + .5, T + .5); else { ctx.fillStyle = "#e0a050"; ctx.fillRect(px, py, T + .5, T + .5); }
+      if (obst[i] === "field") { runCell(A.fieldRun, x, y, isFieldOrProp, "#4f8a32"); continue; }
+      if (obst[i] === "prop") { if (blockMask(x, y, isFieldAt)) runCell(A.fieldRun, x, y, isFieldAt, "#4f8a32"); continue; }   // a prop stands in the field where field touches it
+      runCell(A.hedgeRun, x, y, isHedgeAt, A.hedgeBase);
       continue;
     }
     if (k === "mud") { const im = art(A.mud); if (im) ctx.drawImage(im, px, py, T + .5, T + .5); else { ctx.fillStyle = "#7a4a2a"; ctx.fillRect(px, py, T + .5, T + .5); } continue; }
@@ -971,11 +979,34 @@ function drawTiles() {
   // maze kit: Kelly's shrine and fence art on top of the ground (Dec 23)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
+    if (k === "wall" && obst[y * W + x] === "prop") {   // Kelly's maze obstacle, seated on its tile: feet on the tile's lower edge
+      ctx.fillStyle = "rgba(30,18,6,0.35)"; ctx.beginPath(); ctx.ellipse(px + T * .5, py + T * .8, T * .4, T * .14, 0, 0, 7); ctx.fill();
+      const im = art(propArt(x, y)); if (im) { const k2 = Math.min(T * .88 / im.width, T * .92 / im.height), w = im.width * k2, h = im.height * k2; ctx.drawImage(im, px + (T - w) / 2, py + T * .9 - h, w, h); }
+    }
     if (k === "shrine") drawFit(art(A.shrine), px - T * .08, py - T * .28, T * 1.16, T * 1.2);
-    if (k === "fence") drawFit(art(A.fence), px - T * .08, py - T * .1, T * 1.16, T * 1.1);
+    if (k === "fence") TERRAIN.drawFence(ctx, art(A.fence), art(A.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y));   // fence v2 (Dec 23, AI assumption)
   }
 }
 
+// autotile helpers for the v2 blocks: a cell of a 4 x 4 sheet picked by which neighbours belong to the same run
+// (N = 1, E = 2, S = 4, W = 8); off the map counts as hedge, so the border is one run
+const wallAt = (x, y, kind) => (x < 0 || y < 0 || x >= W || y >= H) ? kind === "hedge" : grid[y * W + x] === "wall" && obst[y * W + x] === kind;
+const isHedgeAt = (x, y) => wallAt(x, y, "hedge") || wallAt(x, y, "tree") || wallAt(x, y, "rock");
+const isFieldAt = (x, y) => wallAt(x, y, "field") && x >= 0;
+const isFieldOrProp = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (wallAt(x, y, "field") || wallAt(x, y, "prop"));
+const blockMask = (x, y, same) => (same(x, y - 1) ? 1 : 0) | (same(x + 1, y) ? 2 : 0) | (same(x, y + 1) ? 4 : 0) | (same(x - 1, y) ? 8 : 0);
+function runCell(src, x, y, same, fallback) {
+  const im = art(src), px = x * T, py = y * T;
+  if (!im) { ctx.fillStyle = fallback || "#2f5a22"; ctx.fillRect(px, py, T + .5, T + .5); return; }
+  const m = blockMask(x, y, same), c = im.width / 4;
+  ctx.drawImage(im, (m % 4) * c, ((m / 4) | 0) * c, c, c, px, py, T + .5, T + .5);
+}
+// which of Kelly's obstacles stands on a prop tile: the map's own pick (L.props, "x,y": name), else a steady pick by position
+function propArt(x, y) {
+  const A = ASSETS[season], named = L.props && L.props[x + "," + y];
+  if (named) return "art/obst-" + named + ".png";
+  return A.obstacles[(tileHash(x, y) >>> 1) % A.obstacles.length];
+}
 function drawPondTile(x, y) {
   const im = art(ASSETS[season].pond), px = x * T, py = y * T;
   if (!im) { ctx.fillStyle = season === "winter" ? "#cfe9f5" : "#58bfe6"; ctx.fillRect(px, py, T + .5, T + .5); return; }

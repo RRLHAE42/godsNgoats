@@ -398,10 +398,10 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze, for now. ${goats.length} goats are lost in Tapio's forest. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves[0]), art: "art/tapio.png", title: () => "Tapio", text: () => "The old king of the forest walks his woods. Every so often he raises his staff and a magic mist rolls in. When it lifts, the hedges, trees and rocks have moved." },
-  { view: () => overview(), art: "art/goat-hedge-smash.png", title: () => "The goats panic", text: () => "The mist frightens the goats and they charge off, smashing through hedges and rocks. Trees stop them. Goats following you charge straight at you and knock you down for a moment." },
+  { view: () => focus(thieves[0]), art: "art/clean/tapio.png", title: () => "Tapio", text: () => "The old king of the forest walks his woods. Every so often he raises his staff and a magic mist rolls in. When it lifts, the hedges, trees and rocks have moved." },
+  { view: () => overview(), art: "art/clean/goat-hedge-smash.png", title: () => "The goats panic", text: () => "The mist frightens the goats and they charge off, smashing through hedges and rocks. Trees stop them. Goats following you charge straight at you and knock you down for a moment." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "The pen never moves. Lead goats in through its gate before the next mist. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -441,7 +441,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/goat-yell.png" : "art/goat-yell.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/clean/goat-yell.png" : "art/clean/goat-yell.png");
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The forest took the herd" : "The forest took the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
@@ -803,7 +803,7 @@ function drawMiniMap() {
   if ((VW >= W * T && VH >= H * T) || state === "intro") return;   // the whole maze already shows
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const winter = season === "winter";
-  const col = { wall: winter ? "#4d5a4a" : "#3f7a2c", floor: winter ? "#eef1f4" : "#efc27a", mud: winter ? "#a9d3ee" : "#7a4a2a", pond: winter ? "#bfe3f5" : "#2f8fd0", fence: "#a5642c", shrine: "#b07ad8", pen: "#e9b23a" };
+  const col = { wall: winter ? "#4d5a4a" : "#3f7a2c", floor: winter ? "#eef1f4" : "#aab09c", mud: winter ? "#a9d3ee" : "#7a4a2a", pond: winter ? "#bfe3f5" : "#2f8fd0", fence: "#a5642c", shrine: "#b07ad8", pen: "#e9b23a" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
@@ -860,10 +860,7 @@ function drawTiles() {
     if (k === "fence" && L.map[y][x] === "V" && art(A.fenceV)) {
       // Kelly's V fence (AI assumption: it marks a fence where the path bends)
       drawFit(art(A.fenceV), px - T * .1, py - T * .2, T * 1.2, T * 1.2);
-    } else if (k === "fence" && fence) {
-      // Kelly's fence is drawn face-on, so it stays upright on both kinds of path
-      drawFit(fence, px - T * .08, py - T * .1, T * 1.16, T * 1.1);
-    }
+    } else if (k === "fence") TERRAIN.drawFence(ctx, fence, art(A.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y));   // fence v2 (Dec 23): joins along a run; the "along" piece where it runs up the screen
   }
 }
 
@@ -992,6 +989,52 @@ function drawPersephone() {
   drawFeet(sprite(key, time), x, y + T * .45, h, flip, fade);
 }
 
+// ---------- Tapio's mist, drawn (Dec 23) ----------
+// Kelly (Dec 23): "for Typio's magic, I don't love the way the smoke effect is happening. Can we refine the smoke effect?"
+// It was her mist art tiled inside a hard, pulsing circle. Now each patch is soft layered puffs of her mist art that roll in
+// on a breeze from one side, drift across, and thin out downwind. What the mist covers (inMist, p.r), how long it lasts
+// (MIST) and when the maze changes under it (MIST / 2) are unchanged: at the swap the patch is fully covered.
+// AI assumption: the puff count and sizes, the breeze, the timing curve, the slow drift of the art and the pale veil.
+const mistCv = document.createElement("canvas"), mistCx = mistCv.getContext("2d");
+const smoothStep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+function mistPuffs(p) {
+  if (p.puffs) return p.puffs;
+  let s = Math.floor(Math.abs(Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453)) % 233280;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const a = rnd() * Math.PI * 2; p.wind = { x: Math.cos(a), y: Math.sin(a) };
+  p.puffs = [{ dx: 0, dy: 0, r: 1.4, d: .04, drift: .5 }];   // the body of the patch: a soft-edged core that covers it at the swap
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const b = (i + rnd() * .6) / n * Math.PI * 2, dd = .5 + rnd() * .3, up = (1 - (Math.cos(b) * p.wind.x + Math.sin(b) * p.wind.y)) / 2;
+    p.puffs.push({ dx: Math.cos(b) * dd, dy: Math.sin(b) * dd, r: .42 + rnd() * .22, d: .16 * (1 - up), drift: .7 + rnd() * .5 });   // upwind puffs arrive first
+  }
+  return p.puffs;
+}
+function drawMistPatch(p, u, mist) {
+  const R = p.r * T, S = Math.ceil(R * 4.2), c = S / 2, puffs = mistPuffs(p), w = p.wind;
+  if (mistCv.width !== S || mistCv.height !== S) { mistCv.width = S; mistCv.height = S; } else mistCx.clearRect(0, 0, S, S);
+  const m = mistCx; m.globalCompositeOperation = "source-over";
+  for (const f of puffs) {   // the shape: each puff fades in, drifts with the breeze and grows as it thins
+    const a = smoothStep(f.d, f.d + .36, u) * (1 - smoothStep(.62 + f.d * .6, 1, u));
+    if (a <= .01) continue;
+    const off = (u - .5) * R * 1.1 * f.drift, x = c + f.dx * R + w.x * off, y = c + f.dy * R + w.y * off, r = f.r * R * (.88 + .3 * u);
+    const g = m.createRadialGradient(x, y, 0, x, y, r);
+    if (g) { g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.62, `rgba(0,0,0,${a * .92})`); g.addColorStop(1, "rgba(0,0,0,0)"); }   // (no gradient in the headless sims)
+    m.fillStyle = g || `rgba(0,0,0,${a})`; m.beginPath(); m.arc(x, y, r, 0, Math.PI * 2); m.fill();
+  }
+  m.globalCompositeOperation = "source-in";   // fill the shape with Kelly's mist art, sliding slowly downwind
+  if (mist) {
+    // two layers of the art at different sizes and speeds, so it rolls with some depth and the tile seams don't line up
+    const pat = m.createPattern(mist, "repeat");
+    for (const [sz, sp, al] of [[2.2, .22, 1], [3.1, .12, .5]]) {
+      const k = T * sz / mist.width, ox = (w.x * time * T * sp) % (T * sz), oy = (w.y * time * T * sp) % (T * sz);
+      m.save(); m.globalAlpha = al; m.translate(ox + sz * 7, oy + sz * 11); m.scale(k, k); m.fillStyle = pat; m.fillRect(-S / k - mist.width, -S / k - mist.height, S / k * 3, S / k * 3); m.restore();
+    }
+  } else { m.fillStyle = "#7fd6a0"; m.fillRect(0, 0, S, S); }
+  m.globalCompositeOperation = "source-atop"; m.fillStyle = "rgba(232,246,228,.16)"; m.fillRect(0, 0, S, S);   // a pale veil so it reads as mist
+  m.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = .95; ctx.drawImage(mistCv, p.x * T - c, p.y * T - c); ctx.globalAlpha = 1;
+}
 function drawFlip() {
   if (flipFx <= 0) return;
   const k = flipFx / 1.4;
@@ -1022,20 +1065,12 @@ function draw() {
   ctx.globalAlpha = 1; ctx.textAlign = "start";
   // smash pictures where a goat broke through, and the mist over everything
   for (const f of fx) {
-    const im = art(f.kind === "rock" ? "art/goat-boulder-smash.png" : f.kind === "shepherd" ? "art/goat-shepherd-smash.png" : "art/goat-hedge-smash.png");
+    const im = art(f.kind === "rock" ? "art/clean/goat-boulder-smash.png" : f.kind === "shepherd" ? "art/clean/goat-shepherd-smash.png" : "art/clean/goat-hedge-smash.png");
     ctx.globalAlpha = Math.min(1, f.life * 2.5); drawFit(im, (f.x - .9) * T, (f.y - 1.2) * T, T * 1.8, T * 1.6); ctx.globalAlpha = 1;
   }
   if (mistT > 0) {
-    const k = Math.sin((1 - mistT / MIST) * Math.PI), mist = art("art/mist.png");
-    ctx.globalAlpha = .9 * k;
-    for (const p of mistPatches) {   // only the patches the mist rolls over
-      const R = p.r * T * (1.05 + .1 * Math.sin(time * 2));
-      ctx.save(); ctx.beginPath(); ctx.arc(p.x * T, p.y * T, R, 0, 7); ctx.clip();
-      if (mist) { const s = T * 2.2; for (let y = p.y * T - R; y < p.y * T + R; y += s) for (let x = p.x * T - R; x < p.x * T + R; x += s) ctx.drawImage(mist, x + Math.sin(time + y) * T * .3, y, s + 1, s + 1); }
-      else { ctx.fillStyle = "#7fd6a0"; ctx.fillRect(p.x * T - R, p.y * T - R, R * 2, R * 2); }
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
+    const u = 1 - mistT / MIST, mist = art("art/mist.png");
+    for (const p of mistPatches) drawMistPatch(p, u, mist);   // only the patches the mist rolls over
   }
   drawFlip();
   ctx.restore(); ctx.save();

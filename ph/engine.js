@@ -46,14 +46,16 @@ const SPR = {
   shepStand: { frames: ["shep-front.png"] }, goatIdle: { frames: ["goat-idle.png"] }, goatWalk: { frames: ["goat-walk-a.png", "goat-walk-b.png"], fps: 5 },
   goatScared: { frames: ["goat-scared.png"] }, goatFaint: { frames: ["goat-faint.png"] }
 };
-for (const k in SPR) SPR[k].frames = SPR[k].frames.map(f => ART + f);
+// Dec 23: Kelly asked to clear the white left inside the outlines; cleaned copies sit in art/clean/, her originals stay in art/
+for (const k in SPR) SPR[k].frames = SPR[k].frames.map(f => ART + "clean/" + f);
 const LAND = TERRAIN.lands[GOD.land] || TERRAIN.lands.meadow;
 const TA = n => TERRAIN.art(n);
 const TILE = {
   path: [].concat(LAND.path).map(TA), alt: GOD.alt ? [].concat(GOD.alt).map(TA) : null, mud: TA(GOD.mudArt || "mud"),
   quick: TA("quicksand"), stag: TA("water-stagnant"), full: TA("water-full"), partial: TA("water-partial"), dry: TA("water-dry"), pen: ART + "pen.png",
   // maze kit: Kelly's hedge art toned to the land (GOD.hedge picks another tone), Kelly's fence. AI assumption: the tone per land
-  hedge: TERRAIN.hedgeFor(GOD.land, GOD.hedge), fence: TERRAIN.kitArt(TERRAIN.kit.fence.art[GOD.land === "winter-meadow" ? "winter" : "default"])
+  hedge: TERRAIN.hedgeFor(GOD.land, GOD.hedge), fence: TERRAIN.kitArt(TERRAIN.kit.fence.art[GOD.land === "winter-meadow" ? "winter" : "default"]),
+  fenceAlong: TERRAIN.kitArt(TERRAIN.kit.fence.along[GOD.land === "winter-meadow" ? "winter" : "default"])
 };
 const IMG = {};
 function load(src) { if (!src || IMG[src]) return; const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; IMG[src] = im; }
@@ -947,7 +949,7 @@ function drawTiles() {
     if (k === "wall") { drawWall(px, py, x, y, gd); continue; }
     if (!img(laneArt(k === "zone" || k === "bridge" || k === "pen" ? "floor" : k, x, y, i), px, py)) { ctx.fillStyle = k === "river" || k === "flood" ? "#3fb8b4" : (LOOK.floor || "#d8c08a"); ctx.fillRect(px, py, pad, pad); }
     if (k === "flood" && fl.state === "partial") { ctx.fillStyle = "rgba(60,180,190,0.25)"; ctx.fillRect(px, py, pad, pad); }
-    if (k === "fence") { const im = art(TILE.fence); if (im) drawFit(im, px - T * .08, py - T * .1, T * 1.16, T * 1.1); else { ctx.fillStyle = "#a5642c"; ctx.fillRect(px + 2, py + T * .4, T - 4, T * .2); } }
+    if (k === "fence") { const im = art(TILE.fence); if (TERRAIN.drawFence(ctx, im, art(TILE.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y))) { /* fence v2 (Dec 23) */ } else { ctx.fillStyle = "#a5642c"; ctx.fillRect(px + 2, py + T * .4, T - 4, T * .2); } }
     if (k === "shrine") drawShrine(px, py);
     if (k === "zone" && zone[i] && GOD.zones[zone[i]].tint) { ctx.fillStyle = GOD.zones[zone[i]].tint; ctx.fillRect(px, py, pad, pad); }
     if (k === "bridge") { ctx.fillStyle = "#9d907a"; ctx.beginPath(); ctx.roundRect(px + T * .06, py + T * .12, T * .88, T * .76, T * .2); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 2; ctx.stroke(); label(GOD.bridgeLabel || "stone", px + T / 2, py + T / 2, Math.max(7, T * .22), "#5a2a00", "rgba(255,240,200,.9)"); }

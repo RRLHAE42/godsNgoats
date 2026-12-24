@@ -2,7 +2,7 @@
 //  ASSET MAP  —  the one place to skin the game.
 //  Every tile, sprite and colour the game draws comes from here.
 //  To use your own artwork, set `src` to an image file in the
-//  art/ folder (for example "art/goat.png"). Leave `src` empty
+//  art/ folder (for example "art/clean/goat.png"). Leave `src` empty
 //  and the game draws the gray-box placeholder shape instead.
 //  Art grid: 64 x 64 px per tile, PNG with transparency.
 //  Animated sprites: frames side by side in one strip; set `frames`.
@@ -20,11 +20,11 @@ window.ASSETS = {
   },
 
   sprites: {
-    hero:        { src: "art/hero-walk.png", frames: 2, fill: "#2c55c9", trim: "#f2efe6", size: 0.95 },
-    goat:        { src: "art/goat.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
-    goatScared:  { src: "art/goat-scared.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
-    goatFainted: { src: "art/goat-fainted.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
-    goatLost:    { src: "art/goat-fainted.png", frames: 1, fill: "rgba(255,255,255,0.35)", trim: "#8a8a8a", size: 0.62 },
+    hero:        { src: "art/clean/hero-walk.png", frames: 2, fill: "#2c55c9", trim: "#f2efe6", size: 0.95 },
+    goat:        { src: "art/clean/goat.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
+    goatScared:  { src: "art/clean/goat-scared.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
+    goatFainted: { src: "art/clean/goat-fainted.png", frames: 1, fill: "#f7f5ef", trim: "#3b3a38", size: 0.62 },
+    goatLost:    { src: "art/clean/goat-fainted.png", frames: 1, fill: "rgba(255,255,255,0.35)", trim: "#8a8a8a", size: 0.62 },
     cyclops:     { src: "", frames: 1, fill: "#9a4330", trim: "#f2efe6", size: 1.0 }
   },
 

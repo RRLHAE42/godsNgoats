@@ -322,11 +322,11 @@ let intro = { i: 0, t: 0 };
 const firstOf = ch => { for (let y = 0; y < H; y++) { const x = L.map[y].indexOf(ch); if (x >= 0) return { x: x + .5, y: y + .5 }; } return null; };
 const INTRO = [
   { view: () => overview(), title: () => `${L.name} · ${L.difficulty}`, text: () => `This is the whole maze. ${goats.length} goats are lost in Cernunnos's forest. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.` },
-  { view: () => focus(thieves.find(t => t.who === "cern")), art: "art/cern.png", title: () => "Cernunnos", text: () => "The horned lord of the wild walks his forest. Goats in his green circle stay calm, and the wolves leave them alone. Now and then he poofs, the animals of the forest appear, and the goats nearby run to him. Pick them up there." },
-  { view: () => focus(thieves.find(t => t.who === "dog")), art: "art/ghost-dog-howl.png", title: () => "The wolf pack", text: () => "Ghost wolves roam the forest as a pack. When they howl, they split into three and run through the hedges to hunt one goat. Stand right beside that goat to protect it, walk into a wolf to chase it off, or get the goat to the pen or to Cernunnos." },
+  { view: () => focus(thieves.find(t => t.who === "cern")), art: "art/clean/cern.png", title: () => "Cernunnos", text: () => "The horned lord of the wild walks his forest. Goats in his green circle stay calm, and the wolves leave them alone. Now and then he poofs, the animals of the forest appear, and the goats nearby run to him. Pick them up there." },
+  { view: () => focus(thieves.find(t => t.who === "dog")), art: "art/clean/ghost-dog-howl.png", title: () => "The wolf pack", text: () => "Ghost wolves roam the forest as a pack. When they howl, they split into three and run through the hedges to hunt one goat. Stand right beside that goat to protect it, walk into a wolf to chase it off, or get the goat to the pen or to Cernunnos." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(firstOf("m") || firstOf("O")), title: () => "Mud", text: () => "Mud slows you and your goats down. The ghost hounds float over it." },
-  { view: () => focus(hero, 1), art: "art/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -366,7 +366,7 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 function finish(won, timeUp) {
   state = won ? "won" : "lost";
   const s = goats.filter(g => g.st === "saved").length, all = s === goats.length;
-  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/ghost-dog-eat.png" : "art/goat-faint.png");
+  ovImg.src = all || won ? "art/pen.png" : (lastCause === "siren" ? "art/clean/ghost-dog-eat.png" : "art/clean/goat-faint.png");
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "siren" ? "The ghost hounds took the herd" : "The forest took the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
@@ -566,18 +566,21 @@ function step(dt) {
       continue;
     }
     if (th.mode === "eat") {
-      for (const w of W3) if (w !== th.eater) { const dx = th.eater.x - w.x, dy = th.eater.y - w.y, d = Math.hypot(dx, dy) || 1; if (d > .8) { const mv = Math.min(d - .8, P.speed * 2 * dt); w.x += dx / d * mv; w.y += dy / d * mv; } }
+      for (const w of W3) if (w !== th.eater) { const dx = th.eater.x - w.x, dy = th.eater.y - w.y, d = Math.hypot(dx, dy) || 1, gap = wolfGap() * 1.1; if (d > gap) { const mv = Math.min(d - gap, P.speed * 2 * dt); w.x += dx / d * mv; w.y += dy / d * mv; } }
       if (th.t <= 0) { th.x = th.eater.x; th.y = th.eater.y; regroup(th); }
       continue;
     }
     if (th.mode === "regroup") {
       // the three run back together to a path tile at home, then walk on as one pack again
       let all = true;
-      for (const w of W3) { const dx = th.home2.x - w.x, dy = th.home2.y - w.y, d = Math.hypot(dx, dy); if (d > .1) { all = false; const mv = Math.min(d, P.speed * 2.5 * dt); w.x += dx / d * mv; w.y += dy / d * mv; if (Math.abs(dx) > .01) w.face = Math.sign(dx); } }
+      // Dec 24 (AI assumption): the first wolf runs to the home tile and the other two stop one and two wolf gaps
+      // short of it, so they line up as a pack again instead of piling onto one spot
+      W3.forEach((w, k) => { const dx = th.home2.x - w.x, dy = th.home2.y - w.y, d = Math.hypot(dx, dy), stop = k * wolfGap(); if (d > stop + .15) { all = false; const mv = Math.min(d - stop, P.speed * 2.5 * dt); w.x += dx / d * mv; w.y += dy / d * mv; if (Math.abs(dx) > .01) w.face = Math.sign(dx); } });
       th.x = W3[0].x; th.y = W3[0].y;
-      if (all) { th.x = th.home2.x; th.y = th.home2.y; th.tx = th.x - .5; th.ty = th.y - .5; th.px = -1; th.wolves = null; th.f = null; th.mode = "walk"; pickThiefStep(th); trailPack(th, 0); }
+      if (all) { th.x = th.home2.x; th.y = th.home2.y; th.tx = th.x - .5; th.ty = th.y - .5; th.px = -1; th.f = W3.slice(1).map(w => ({ x: w.x, y: w.y, face: w.face })); th.wolves = null; th.mode = "walk"; pickThiefStep(th); trailPack(th, 0); }
     }
   }
+  spreadWolves();
   // the shepherd can't walk through a hound
   for (const th of thieves) if (th.who === "dog") { const hd = dist(th, hero); if (hd < .7 && hd > 0) { hero.vx += (hero.x - th.x) / hd * 4; hero.vy += (hero.y - th.y) / hd * 4; } }
   // Cernunnos's circle keeps goats calm: they can't be scared there
@@ -706,7 +709,38 @@ const MAGIC = 4.2;
 function trailPack(th, dt) {
   if (!th.f) th.f = [{ x: th.x, y: th.y }, { x: th.x, y: th.y }];
   let lead = th;
-  for (const f of th.f) { const dx = lead.x - f.x, dy = lead.y - f.y, d = Math.hypot(dx, dy); if (d > .55) { const mv = Math.min(d - .55, (L.dog.speed + .4) * dt * 2); f.x += dx / d * mv; f.y += dy / d * mv; } f.face = Math.sign(dx) || f.face || 1; lead = f; }
+  const gap = wolfGap();
+  for (const f of th.f) { const dx = lead.x - f.x, dy = lead.y - f.y, d = Math.hypot(dx, dy); if (d > gap) { const mv = Math.min(d - gap, (L.dog.speed + .4) * dt * 2); f.x += dx / d * mv; f.y += dy / d * mv; } if (Math.abs(dx) > .01) f.face = Math.sign(dx); lead = f; }
+}
+// Kelly (Dec 23): "it seems like the dogs are a little on top of each other. So can you spread them out when they run around?"
+// Dec 24, AI assumption: wolves keep about one tile apart (L.dog.spread, tiles; 1 if a map leaves it out), walking as a pack,
+// howling, hunting, eating and regrouping, and wolves of different packs keep apart too. Each frame any two wolves closer than
+// that are pushed apart. The wolf that leads (the walking pack's leader, the hunter nearest the hunted goat, the eater, the
+// first wolf home) holds its ground and the others make room, so the chase and the bite work as before.
+const wolfGap = () => L.dog.spread || 1;
+function spreadWolves() {
+  const all = [];
+  for (const th of thieves) if (th.who === "dog") {
+    if (th.wolves) {
+      let lead = th.wolves[0];
+      if (th.mode === "hunt" && th.prey) { let bd = 1e9; for (const w of th.wolves) if (!w.gone) { const d = dist(w, th.prey); if (d < bd) { bd = d; lead = w; } } }
+      if (th.mode === "eat" && th.eater) lead = th.eater;
+      for (const w of th.wolves) all.push({ o: w, fixed: w === lead });
+    } else {
+      all.push({ o: th, fixed: true });
+      for (const f of th.f || []) all.push({ o: f, fixed: false });
+    }
+  }
+  const gap = wolfGap();
+  for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
+    const A = all[a], B = all[b]; let dx = B.o.x - A.o.x, dy = B.o.y - A.o.y, d = Math.hypot(dx, dy);
+    if (d >= gap) continue;
+    if (d < 1e-3) { const ang = (a * 2.4 + b * 1.3); dx = Math.cos(ang); dy = Math.sin(ang); d = 1; } else { dx /= d; dy /= d; }
+    const push = gap - Math.min(d, gap), wa = A.fixed && !B.fixed ? 0 : !A.fixed && B.fixed ? 1 : .5;
+    A.o.x -= dx * push * wa; A.o.y -= dy * push * wa; B.o.x += dx * push * (1 - wa); B.o.y += dy * push * (1 - wa);
+  }
+  // the pack leader's own position (th.x) follows whoever leads the hunt, as before
+  for (const th of thieves) if (th.who === "dog" && th.wolves && th.mode === "hunt") { const lead = th.wolves.find(w => !w.gone) || th.wolves[0]; th.x = lead.x; th.y = lead.y; }
 }
 function regroup(th) {
   if (!th.wolves) th.wolves = [{ x: th.x, y: th.y, face: 1 }, ...(th.f || [{ x: th.x, y: th.y }, { x: th.x, y: th.y }]).map(f => ({ x: f.x, y: f.y, face: 1 }))];
@@ -875,7 +909,7 @@ function drawTiles() {
       drawFit(art(A.fenceV), px - T * .1, py - T * .2, T * 1.2, T * 1.2);
     } else if (k === "fence" && fence) {
       // Kelly's fence is drawn face-on, so it stays upright on both kinds of path
-      drawFit(fence, px - T * .08, py - T * .1, T * 1.16, T * 1.1);
+      TERRAIN.drawFence(ctx, fence, art(A.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y));   // fence v2 (Dec 23, AI assumption)
     }
   }
 }
