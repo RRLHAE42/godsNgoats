@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Dumuzi level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Dumuzi, the Sumerian shepherd god, on the steppe of Uruk: his shepherd's song gathers the flock, the sheepfold takes half the herd in spring, then the galla come for him, the level flips to the underworld and his sister Geshtinanna takes his place while the galla scatter goats. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Dumuzi</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Dumuzi</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Dumuzi</h2>
+          <p id="ovText">Dumuzi, the shepherd god of Sumer and Inanna's husband, is taken to the underworld for half the year; his sister Geshtinanna takes the other half.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> In spring the sheepfold takes half the herd. After the flip to the underworld, it takes the rest.</p>
+          <p class="rule" id="ovRule">AI assumption (spec): pen half the herd in spring with Dumuzi, then the other half below with Geshtinanna.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: tilt phone to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Dumuzi level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> Dumuzi walks the steppe, a fellow shepherd. Every 18 seconds he sings his shepherd's song: goats within 8 tiles sing back and walk to him, and goats following you calm down. Goats near him stay calm.</li>
+      <li><span class="src">AI assumption:</span> In spring the sheepfold (the pen) takes half the herd: 3, 4 or 5 goats. Then it is full until the flip.</li>
+      <li><span class="src">AI assumption:</span> Halfway through the clock (or 8 seconds after the spring half is in) the galla come for Dumuzi and the level flips to the underworld: ash ground, dusk, and his sister Geshtinanna takes his place. She keeps his song going.</li>
+      <li><span class="src">AI assumption:</span> Below, the fold takes the rest of the herd. The galla roam and scatter goats as they pass: a goat they touch runs off. Walk straight at a galla to drive it back.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: grass paths on the steppe, ash below, mud as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../nav.js"></script>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

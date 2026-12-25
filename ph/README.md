@@ -217,3 +217,50 @@ Set, god of storms, the desert and chaos, rival of Osiris and Horus, who also de
 - **AI assumption:** Pen the goats between storms: the pen is shut while a storm blows.
 - **AI assumption:** Set walks the desert. Goats near him get frightened (he is the god of chaos).
 - **AI assumption:** Ground from the shared terrain pack: sand paths, quicksand as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.
+
+## The Mesopotamian pack: each god's rules and where they came from (Dec 25)
+
+Gods of Sumer, Babylon and Canaan (the grouping is an AI assumption, from the Figma spec). **Baal** is part of this pack: he
+has his own level and engine (`baal/`), so he stays where he is on the god menu. The three gods below are placeholder levels
+on this engine. None of their rules are Kelly's own words yet: each is an AI assumption, from the Figma spec (`specs2.py`,
+"Mesopotamian and Levantine" pack) or made up to fill in the game. The maze kit rules are Kelly's (see above). Each map is
+generated from a seed by `/home/user/meso/<god>.py` (AI assumption), then checked by `phcheck.js` and `kitcheck.js`.
+Mesopotamian religion is historical; the gods are still shown with respect, as dignified tokens with no face, and Inanna's
+descent is told without harm or gore (the game follows her road down and back up).
+
+Engine additions for this pack (Dec 25): a god.js can weaken the shepherd with `hero.noRun` (Shift no longer runs),
+`hero.speedK` (a speed multiplier), `hero.loseTrail` (goats lose your trail sooner) and `hero.noShoo` (walking at a
+creature no longer drives it back), all used by Inanna's gates; a `steppe` land in the terrain pack (grass paths, mud, the dry
+hedge tone) for Dumuzi.
+
+### Inanna (`inanna/`)
+
+Inanna, Sumerian queen of heaven, goddess of love and war, went down to the underworld through seven gates, giving up one of her powers at each, and came back up.
+
+- **AI assumption:** The road down to Kur passes seven gates, in order. At each one you give up something, as Inanna gave up her crown, her lapis necklace, her twin beads, her breastplate, her gold ring, her measuring rod and line, and her royal robe.
+- **AI assumption:** What each gate takes: 1 the mini-map, 2 running, 3 a fifth of your speed, 4 your hold on the herd (goats lose your trail sooner), 5 the light (you see 3½ tiles), 6 your staff (you can't drive creatures back), 7 the last of the light (2¼ tiles).
+- **AI assumption:** Goats grow more nervous at each gate: the deeper a goat is, the more scared it stays (its fear can't settle below 7 for each gate above it), so it faints sooner.
+- **AI assumption:** At the bottom, Ereshkigal's throne. Touch it and the galla rise. They chase you, knock you back and frighten your goats, but keep to Kur.
+- **AI assumption:** Go back up and each gate gives back what it took. Back in Uruk with everything returned, the pen opens; the gates stand open from then on.
+- **AI assumption:** Goats near Inanna in Uruk calm down. Ground from the shared terrain pack: sand paths in Uruk, ash in Kur, mud as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.
+
+### Dumuzi (`dumuzi/`)
+
+Dumuzi, the shepherd god of Sumer and Inanna's husband, is taken to the underworld for half the year; his sister Geshtinanna takes the other half.
+
+- **AI assumption:** Dumuzi walks the steppe, a fellow shepherd. Every 18 seconds he sings his shepherd's song: goats within 8 tiles sing back and walk to him, and goats following you calm down. Goats near him stay calm.
+- **AI assumption:** In spring the sheepfold (the pen) takes half the herd: 3, 4 or 5 goats. Then it is full until the flip.
+- **AI assumption:** Halfway through the clock (or 8 seconds after the spring half is in) the galla come for Dumuzi and the level flips to the underworld: ash ground, dusk, and his sister Geshtinanna takes his place. She keeps his song going.
+- **AI assumption:** Below, the fold takes the rest of the herd. The galla roam and scatter goats as they pass: a goat they touch runs off. Walk straight at a galla to drive it back.
+- **AI assumption:** Ground from the shared terrain pack: grass paths on the steppe, ash below, mud as the slow ground. 6, 8 and 10 goats; 3, 3½ and 4 minutes.
+
+### Enki (`enki/`)
+
+Enki, god of fresh water, wisdom and craft, keeps the me, the gifts of civilization, at Eridu. Inanna once sailed off with them to Uruk in the Boat of Heaven.
+
+- **AI assumption:** Canals split the marsh. Sluice gates sit on them: an open gate is a crossing, a shut one is water. You and your goats cross canals only on open gates.
+- **AI assumption:** Enki swaps the sluices every 16 seconds: the open ones shut and the shut ones open (never on anyone standing on one). Enki opens shut gates he walks up to, and so do you: walk up to a shut gate and you work it open.
+- **AI assumption:** The me tablets lie around the marsh. Pick them up and bring them to the me boat at Eridu. With every tablet aboard, the boat sets sail down the long canal to Uruk.
+- **AI assumption:** The boat sails only while you are within 5 tiles of it. Enki's enkum monsters swim after it from Eridu; one that reaches the boat holds it still. Walk straight at an enkum to drive it back. They can't swim under an open crossing.
+- **AI assumption:** When the boat reaches Uruk, the pen opens. Sweet-water springs calm the goats near them, and goats near Enki calm down.
+- **AI assumption:** Ground from the shared terrain pack: sand paths, marsh water as the slow ground, canals as deep water. 6, 8 and 10 goats; 3, 3½ and 4 minutes.

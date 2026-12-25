@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods and Goats: Enki level (placeholder)</title>
+<meta name="claude:search" content="A placeholder test level from a browser game about a shepherd herding fainting goats through the realms of gods. Enki's marsh canals at Eridu: sluice gates open and close the canal crossings, goats cross only on open gates, the shepherd works the sluices, carries the me tablets to the boat and brings it down the canal to Uruk while Enki's enkum monsters chase it. Placeholder shapes, easy, medium and hard maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods and Goats</h1>
+    <div class="level" id="levelName">Enki</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Enki</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <h2 id="ovTitle">Enki</h2>
+          <p id="ovText">Enki, god of fresh water, wisdom and craft, keeps the me, the gifts of civilization, at Eridu. Inanna once sailed off with them to Uruk in the Boat of Heaven.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> The pen opens once the me boat reaches Uruk with every me tablet aboard.</p>
+          <p class="rule" id="ovRule">AI assumption (spec): carry the me tablets to the boat, bring the boat down the canal to Uruk, then pen your goats.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: tilt phone to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Enki level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src">AI assumption:</span> Canals split the marsh. Sluice gates sit on them: an open gate is a crossing, a shut one is water. You and your goats cross canals only on open gates.</li>
+      <li><span class="src">AI assumption:</span> Enki swaps the sluices every 16 seconds: the open ones shut and the shut ones open (never on anyone standing on one). Enki opens shut gates he walks up to, and so do you: walk up to a shut gate and you work it open.</li>
+      <li><span class="src">AI assumption:</span> The me tablets lie around the marsh. Pick them up and bring them to the me boat at Eridu. With every tablet aboard, the boat sets sail down the long canal to Uruk.</li>
+      <li><span class="src">AI assumption:</span> The boat sails only while you are within 5 tiles of it. Enki's enkum monsters swim after it from Eridu; one that reaches the boat holds it still. Walk straight at an enkum to drive it back. They can't swim under an open crossing.</li>
+      <li><span class="src">AI assumption:</span> When the boat reaches Uruk, the pen opens. Sweet-water springs calm the goats near them, and goats near Enki calm down.</li>
+      <li><span class="src">AI assumption:</span> Ground from the shared terrain pack: sand paths, marsh water as the slow ground, canals as deep water. 6, 8 and 10 goats; 3, 3½ and 4 minutes.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../nav.js"></script>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

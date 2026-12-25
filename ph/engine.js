@@ -269,7 +269,8 @@ function stepMobs(dt) {
     if (K.scare) for (const g of goats) if (live(g) && g.st !== "fainted" && dist(g, m) < K.scare) g.fear += (K.fright || 20) * dt;
     if (K.stunHero && hero.stunT <= 0 && dist(hero, m) < .7 && !(K.demon && hero.charm) && !(mount && mount.riding)) stunHero(m, K.stunHero, K.stunSay);
     if (K.role === "boss" && dist(hero, m) < .8 && m.hitCool <= 0 && hero.stunT <= 0) { bossHit(m); continue; }
-    if (K.shoo > 0 && dist(hero, m) < K.shoo && hero.stunT <= 0) { m.mode = "retreat"; m.from = hero; m.t = K.retreat || 2.5; m.nx = null; see("shoo"); pop(m.x, m.y, K.shooSay || "shoo!"); if (K.role === "lurer") freeStolen(m); continue; }
+    if (K.shoo > 0 && !hero.noShoo && dist(hero, m) < K.shoo && hero.stunT <= 0) {   // hero.noShoo: Inanna's sixth gate (Dec 25)
+      m.mode = "retreat"; m.from = hero; m.t = K.retreat || 2.5; m.nx = null; see("shoo"); pop(m.x, m.y, K.shooSay || "shoo!"); if (K.role === "lurer") freeStolen(m); continue; }
     if (K.role === "lurer") { stepLurer(m, dt); continue; }
     // hunt the nearest goat it can see; otherwise the shepherd (if it hunts people) or wander its post
     const p = K.sight ? nearestGoat(m, K.sight, true) : null, tgt = p || (K.huntHero && dist(hero, m) < K.huntHero && !(K.demon && hero.charm) ? hero : null);
@@ -698,7 +699,7 @@ function step(dt) {
   const [ix, iy, run] = hero.stunT > 0 ? [0, 0, false] : moveInput();
   hero.vx += ix * TUNE.accel * dt; hero.vy += iy * TUNE.accel * dt;
   const fr = Math.max(0, 1 - TUNE.friction * dt * (ix || iy ? 0.35 : 1)); hero.vx *= fr; hero.vy *= fr;
-  const sp = Math.hypot(hero.vx, hero.vy), top = (run ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero);
+  const sp = Math.hypot(hero.vx, hero.vy), top = (run && !hero.noRun ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero) * (hero.speedK || 1);   // noRun, speedK: Inanna's gates (Dec 25)
   if (sp > top && hero.stunT <= 0) { hero.vx *= top / sp; hero.vy *= top / sp; }
   if (Math.abs(hero.vx) > .3) hero.face = Math.sign(hero.vx);
   hero.walk = sp > .5 ? hero.walk + dt : 0;
@@ -768,7 +769,8 @@ function step(dt) {
       if (d > .01 && g.fear < 65) { const mv = Math.min(d, TUNE.goatSpeed * dt * groundPace(g) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
       if (tileAt(g.x, g.y) === "pen") { flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "saved!"); g.spot = penSpot(); g.st = "saved"; see("saved"); continue; }
       if (tileAt(g.x, g.y) === "shrine" && toShrine(g)) continue;
-      if (dist(g, hero) > TUNE.loseTrail) { g.st = "idle"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "baa?");
+      if (dist(g, hero) > (hero.loseTrail || TUNE.loseTrail)) {   // hero.loseTrail: Inanna's gates (Dec 25)
+        g.st = "idle"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "baa?");
         say([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => tileAt(g.x + ox, g.y + oy) === "fence") ? "Goats can't jump fences. Go back the long way." : "A goat lost the trail. Go back for it."); }
     }
   }
