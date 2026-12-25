@@ -65,6 +65,7 @@ const IMG = {};
 function load(src) { if (!src || IMG[src]) return; const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; IMG[src] = im; }
 for (const k in TILE) [].concat(TILE[k] || []).forEach(load);
 for (const k in SPR) SPR[k].frames.forEach(load);
+for (const c of GOD.intro || []) if (c.art) load(c.art);   // pictures on the level's own intro cards (Dionysus, Dec 25)
 const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
 const sprite = (k, t = 0) => { const a = SPR[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(a.frames[f]); };

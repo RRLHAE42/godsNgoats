@@ -13,7 +13,7 @@
 // ============================================================
 (() => {
 const A = "art/clean/";
-// Kelly's art. Strips are frames side by side; h = drawn height in tiles (goats, Dionysus, vines) or w = drawn width (Kitty).
+// Kelly's art. Strips are frames side by side (each one's place in the atlas below); h = drawn height in tiles (goats, Dionysus, vines) or w = drawn width (Kitty).
 // AI assumption: the sizes, matched so a goat is one tile tall in every pose and Kitty is about 1.7 tiles long.
 const SP = {
   goatStand: { src: "goat-stand", n: 1, h: 1.03 }, goatWalk: { src: "goat-walk", n: 2, h: 1.02, fps: 5 }, goatEat: { src: "goat-eat", n: 1, h: 1.13 },
@@ -23,18 +23,19 @@ const SP = {
   kCarry: { src: "kitty-carry", n: 1, w: 2.0 }, kCarryWalk: { src: "kitty-carry-walk", n: 4, w: 2.0, fps: 7 }, kPlay: { src: "kitty-play", n: 4, w: 2.3, fps: 3 },
   vine: { src: "vine", n: 5, h: 1.45 }
 };
-const IMG = {};
-for (const k in SP) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = A + SP[k].src + ".png"; IMG[k] = im; }
+// All of it in one picture, art/clean/sprites.png (fewer files for the upload limits): [x, y, w, h] of each strip in it
+const ATLAS = {"dionysus-power":[0,0,253,380],"dionysus":[255,0,217,360],"dionysus-walk":[474,0,460,340],"kitty":[936,0,232,240],"kitty-carry":[0,382,295,200],"vine":[297,382,555,200],"kitty-play":[0,584,1036,170],"goat-walk":[1038,584,370,170],"goat-dizzy":[0,756,628,170],"goat-eat":[630,756,177,160],"goat-tipsy":[809,756,604,160],"kitty-pounce":[0,928,1255,150],"kitty-carry-walk":[0,1080,884,150],"goat-stand":[886,1080,136,150],"goat-snooze":[0,1232,812,150],"kitty-stalk":[0,1384,1420,120]};
+const SHEET = new Image(); SHEET.onload = () => { SHEET.ok = true; }; SHEET.src = A + "sprites.png";
 const LEAFY = 0, FLOWERS = 1, GREEN = 2, PURPLE = 3, WITHERED = 4;   // Kelly's growth strip, frames 2 to 6 (her frame 1, the short stake, is not used)
 const STAGE_NAME = ["leafy", "flowers", "green grapes", "purple grapes", "withered"];
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // draw frame k of a sprite with its feet at (x, footY), flipped if asked; returns false if the art isn't loaded
 function sprite(ctx, T, key, k, x, footY, flip, scale = 1) {
-  const S = SP[key], im = IMG[key]; if (!im || !im.ok || !im.width) return false;
-  const fw = im.width / S.n, fh = im.height, dh = S.h ? S.h * T * scale : (S.w * T * scale) * fh / fw, dw = dh * fw / fh;
+  const S = SP[key], R = ATLAS[S.src], im = SHEET; if (!im.ok || !im.width || !R) return false;
+  const fw = R[2] / S.n, fh = R[3], dh = S.h ? S.h * T * scale : (S.w * T * scale) * fh / fw, dw = dh * fw / fh;
   ctx.save(); ctx.translate(x, footY); if (flip) ctx.scale(-1, 1);
-  ctx.drawImage(im, (k % S.n) * fw, 0, fw, fh, -dw / 2, -dh, dw, dh); ctx.restore(); return true;
+  ctx.drawImage(im, R[0] + (k % S.n) * fw, R[1], fw, fh, -dw / 2, -dh, dw, dh); ctx.restore(); return true;
 }
 const frameAt = (key, t) => Math.floor(t * (SP[key].fps || 6)) % SP[key].n;
 
