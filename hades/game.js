@@ -24,6 +24,8 @@ function load(src) {
 for (const s of ["summer", "winter"]) for (const k in ASSETS[s]) [].concat(ASSETS[s][k]).forEach(v => { if (/\.(png|svg)$/.test(v)) load(v); });
 for (const k in ASSETS.sprites) ASSETS.sprites[k].frames.forEach(load);
 // a steady per-tile pick, so a tile keeps the same hedge art every frame
+// pushable walls (Dec 25): one shared placeholder symbol for every realm (Kelly: "just make them all a unified symbol")
+const PUSH_ART = TERRAIN.kitArt(TERRAIN.kit.push.art); load(PUSH_ART);
 const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
 const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(a.frames[f]); };
@@ -33,7 +35,7 @@ let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = 
 let levelT = 0, per = null, perHome = new Set(), puffs = [], hintedPen = false, season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
-const KIND = { "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "L": "lava", "O": "pond", "S": "shrine", "P": "pen", "C": "floor", "E": "floor", "@": "floor", "g": "floor", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
+const KIND = { "I": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "V": "fence", "L": "lava", "O": "pond", "S": "shrine", "P": "pen", "C": "floor", "E": "floor", "@": "floor", "g": "floor", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
 let penBox = null, pondBox = null, ponds = [];
 // Hades level: in "summer" Persephone is with Hades, in "winter" he is alone.
 // pinkT: the lava glows pink for a few seconds when they arrive, then hardens over.
@@ -79,6 +81,32 @@ function box(ch) {
   return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
+// ---------- pushable walls (Dec 25): Kelly's rule, the shared mechanic in ../terrain/terrain.js ----------
+// AI assumption: tiles the shepherd must keep reaching are every map letter that isn't plain maze (the pen, shrines, fences,
+// the god's and creatures' own spots, water and so on) plus every goat still to save.
+let PUSHW = null;
+const PUSH_PLAIN = "#.I@gmqsXTBp";
+function makePush() {
+  const keyStatic = [];
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (!PUSH_PLAIN.includes(c)) keyStatic.push(y * W + x); }));
+  const live = () => goats.filter(g => g.st !== "dead" && g.st !== "saved");
+  PUSHW = TERRAIN.pushWalls({ W, H, grid: () => grid, heroR: TUNE.heroR, hero: () => hero,
+    bodies: () => [{ x: hero.x, y: hero.y, r: TUNE.heroR }, ...live().map(g => ({ x: g.x, y: g.y, r: TUNE.goatR })), ...pushBodies()],
+    heroPass: i => !heroBlocks(grid[i]), goatPass: i => !goatBlocks(grid[i]),
+    maybeOpen: i => pushMaybeOpen(i),
+    dynGroup: i => pushMaybeOpen(i) ? (pushFieldGroup(i) || grid[i]) : null,
+    floorOK: i => pushFloorOK(i),
+    goatTiles: () => live().map(g => idx(g.x, g.y)),
+    homes: () => { const o = []; for (let i = 0; i < W * H; i++) if (grid[i] === "pen" || grid[i] === "shrine") o.push(i); return o; },
+    keys: () => keyStatic, say, pop, moved: (a, b) => pushMoved(a, b) });
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "I") PUSHW.add(y * W + x, "floor"); }));
+}
+// this level's side of the pushable walls: who stands on tiles, what may open later, where a wall may slide (AI assumption)
+const pushBodies = () => [siren, per && !per.gone && per].filter(o => o && o.x != null).map(o => ({ x: o.x, y: o.y, r: .32 }));
+const pushMaybeOpen = i => grid[i] === "pond" || grid[i] === "lava";   // the pond freezes over in winter and the lava hardens
+const pushFloorOK = i => ["floor", "mud"].includes(grid[i]);
+const pushFieldGroup = i => null;
+const pushMoved = (a, b) => {};
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
@@ -90,7 +118,7 @@ function loadLevel(i) {
     if (c === "C") siren = { x: x + .5, y: y + .5, mode: "sing", eatT: 0, howlT: 0, nextHowl: 0, tx: x, ty: y, px: -1, py: -1 };   // Cerberus
     if (c === "E") per = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, gone: false, scene: null, poseT: 0, born: 0, spawnT: 0 };
   }));
-  penBox = box("P"); pondBox = box("O"); ponds = findPonds(); pinkT = 0; boneT = 0;
+  penBox = box("P"); makePush(); pondBox = box("O"); ponds = findPonds(); pinkT = 0; boneT = 0;
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; hintedPen = false;
   document.body.classList.remove("winter");
   if (siren) { siren.nextHowl = L.cerberus.howlEvery; mapSirenHome(); pickSirenStep(); }
@@ -321,6 +349,7 @@ const INTRO = [
   { view: () => focus(firstOf("L")), art: "art/clean/hades-heartbreak.png", title: () => "When Hades is alone", text: () => "When Persephone goes back up, his heart breaks and he vanishes. The leaves turn to thorns and the lava melts, so the short cuts close. Get off the lava before it melts." },
   { view: () => focus(siren), art: "art/clean/dog.png", title: () => "Cerberus", text: () => "He wanders and eats goats. Any goat in his circle runs to him. Walk into it and your whole herd leaves you for him. When he howls, nearby goats scatter." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
+  { view: () => focus(PUSHW.list().map(i => ({ x: i % W + .5, y: ((i / W) | 0) + .5 })).sort((p, q) => dist(p, hero) - dist(q, hero))[0]), art: PUSH_ART, title: () => "Walls that slide", text: () => "Walls with the push symbol slide one tile when you walk into them and lean for a moment. They won't slide if that would shut off a goat or the pen, and your goats can't push them." },
   { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
@@ -438,6 +467,7 @@ function step(dt) {
   if (Math.abs(ix) > Math.abs(iy) && !heroBlocks(tileAt(hero.x + Math.sign(ix) * .6, cy))) hero.y += (cy - hero.y) * ea;
   if (Math.abs(iy) > Math.abs(ix) && !heroBlocks(tileAt(cx, hero.y + Math.sign(iy) * .6))) hero.x += (cx - hero.x) * ea;
   const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
+  PUSHW.press(dt, ix, iy); PUSHW.step(dt);   // pushable walls (Dec 25)
   if (Math.max(hitX, hitY) > TUNE.thudSpeed) thud();
   // rushing scares the herd: run near your goats and they start to shake, and can faint
   if (sp > TUNE.maxSpeed * 1.15 && boneT <= 0) for (const g of flock) if (dist(g, hero) < 3.5) g.fear += TUNE.rushFear * dt;
@@ -680,7 +710,7 @@ function drawMiniMap() {
   const winter = season === "winter";
   const col = { wall: winter ? "#2a1414" : "#5a1f2a", floor: "#aca2ac", mud: "#7a4a2a", lava: winter ? "#ff7a1a" : pinkT > 0 ? "#ff4fb0" : "#a68a7a", pond: winter ? "#5a3a8a" : "#e06ab0", fence: "#a5642c", shrine: "#b07ad8", pen: "#e9b23a" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { ctx.fillStyle = PUSHW.has(y * W + x) ? PUSHW.miniColor : col[grid[y * W + x]] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
   for (const g of goats) if (g.st !== "dead") dot(g, Math.max(1.5, c * .35), g.st === "lured" ? "#ff7aa8" : g.st === "scatter" ? "#ffd04a" : "#ffffff");
   if (siren) dot(siren, Math.max(2.5, c * .55), "#e8335f");
@@ -711,7 +741,7 @@ function drawTiles() {
   const A = ASSETS[season], floors = [].concat(A.floor), fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
   const lava = art(season === "summer" && pinkT > 0 ? A.lavaPink : A.lava);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = grid[y * W + x], px = x * T, py = y * T;
+    const k = PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x], px = x * T, py = y * T;   // a pushable wall: its floor here, the wall after the tiles
     const floor = k === "lava" && lava ? lava : k === "mud" && art(A.mud) ? art(A.mud) : art(floors[tileHash(x, y) % floors.length]);
     if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = k === "lava" ? "#ff7a1a" : "#aca2ac"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "lava" && lavaHot()) { ctx.fillStyle = `rgba(255,${season === "summer" ? 80 : 160},${season === "summer" ? 180 : 40},${.12 + .08 * Math.sin(time * 4 + x + y)})`; ctx.fillRect(px, py, T + .5, T + .5); }
@@ -739,6 +769,7 @@ function drawTiles() {
       if (im) drawFit(im, px - T * .08, py - T * .1, T * 1.16, T * 1.1);
     }
   }
+  PUSHW.draw(ctx, T, art(PUSH_ART));   // pushable walls (Dec 25)
 }
 
 function drawPondTile(x, y) {
@@ -889,5 +920,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get boneT() { return boneT; }, get pinkT() { return pinkT; }, step, go };
+window.GAME = { get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get boneT() { return boneT; }, get pinkT() { return pinkT; }, step, go };
 }

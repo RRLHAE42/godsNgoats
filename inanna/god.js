@@ -25,8 +25,17 @@ window.GOD_HOOK = {
     flood(PH.idx(PH.hero.x, PH.hero.y), 0); f.gates.forEach(g => flood(g.i, g.n));
     // Kur is drawn as ash (the level's alt ground); Uruk is a safe zone the galla can't enter
     for (let i = 0; i < W * H; i++) { if (seg[i] > 0 && PH.grid[i] === "floor") PH.grid[i] = "alt"; if (seg[i] === 0) PH.zone[i] = "uruk"; }
+    // pushable walls (Dec 25, AI assumption): each one belongs to the depth around it, and only slides inside that depth,
+    // so a push never opens a way round a gate. A wall that stands between two depths stays put.
+    if (PH.pushWalls) for (const i of PH.pushWalls.list()) { const s = this.segAround(PH, i, -1); PH.pushWalls.at.get(i).under = s > 0 ? "alt" : "floor"; }
     this.apply(PH);
   },
+  segAround(PH, i, skip) {   // the one depth a tile's open neighbours share, or -2 if they belong to two
+    const W = PH.W, seg = PH.flags.seg, set = new Set(); for (const n of [i + 1, i - 1, i + W, i - W]) if (n !== skip && seg[n] >= 0) set.add(seg[n]);
+    return set.size === 1 ? [...set][0] : set.size ? -2 : -1;
+  },
+  pushOK(from, to, PH) { const seg = PH.flags.seg, s = this.segAround(PH, from, to); return seg[to] >= 0 && (s === -1 || s === seg[to]); },
+  pushMoved(from, to, PH) { const seg = PH.flags.seg; seg[from] = seg[to]; PH.zone[from] = PH.zone[to]; seg[to] = -1; },
   depth(PH, o) { const k = PH.flags.seg[PH.idx(o.x, o.y)]; return k < 0 ? 0 : k; },
   apply(PH) {   // set what the gates have taken on the shepherd
     const h = PH.hero, n = PH.flags.gave, D = GOD.descent;

@@ -56,7 +56,8 @@ const TILE = {
   quick: TA("quicksand"), stag: TA("water-stagnant"), full: TA("water-full"), partial: TA("water-partial"), dry: TA("water-dry"), pen: ART + "pen.png",
   // maze kit: Kelly's hedge art toned to the land (GOD.hedge picks another tone), Kelly's fence. AI assumption: the tone per land
   hedge: TERRAIN.hedgeFor(GOD.land, GOD.hedge), fence: TERRAIN.kitArt(TERRAIN.kit.fence.art[GOD.land === "winter-meadow" ? "winter" : "default"]),
-  fenceAlong: TERRAIN.kitArt(TERRAIN.kit.fence.along[GOD.land === "winter-meadow" ? "winter" : "default"])
+  fenceAlong: TERRAIN.kitArt(TERRAIN.kit.fence.along[GOD.land === "winter-meadow" ? "winter" : "default"]),
+  push: TERRAIN.kitArt(TERRAIN.kit.push.art)   // pushable walls (Dec 25): the one shared symbol (Kelly: "a unified symbol")
 };
 const IMG = {};
 function load(src) { if (!src || IMG[src]) return; const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; IMG[src] = im; }
@@ -71,6 +72,7 @@ let level = 1, L, grid, grp, W, H, T = 40, hero, goats, trail, flock, state = "r
 let levelT = 0, time = 0, shake = 0, popups = [], puffs = [], lastCause = "", heroTile = -1, penBox = null;
 let mobs = [], god = null, pickups = [], ally = null, mount = null, flags = {}, seen = {}, ev = [], temp = new Map(), zone = [], prop = [], shrineSaid = 0;
 let fl = { state: "none", beat: -1, t: 0, tiles: [], orig: {}, e: null };   // the flood
+let PUSHW = null;   // pushable walls (Dec 25, maze kit letter I): TERRAIN.pushWalls
 let timers = [], dark = { on: false, r: 3, fear: 0 }, push = { on: false, a: 0, f: 0, spin: 0, kind: "" }, lockWhy = "", lockSaid = 0;
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0 };
@@ -78,7 +80,7 @@ const see = k => { seen[k] = (seen[k] || 0) + 1; };
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // map letters every god shares; GOD.legend adds that god's own letters
 // maze kit (TERRAIN.kit, Dec 23): # hedge, X obstacle, F fence (goats can't cross, the shepherd hops it), S shrine
-const BASE = { "#": { tile: "wall" }, "X": { tile: "wall", obst: true }, "F": { tile: "fence" }, "S": { tile: "shrine" }, ".": { tile: "floor" }, ",": { tile: "alt" }, "m": { tile: "mud" }, "q": { tile: "quick" },
+const BASE = { "#": { tile: "wall" }, "I": { tile: "wall", push: true }, "X": { tile: "wall", obst: true }, "F": { tile: "fence" }, "S": { tile: "shrine" }, ".": { tile: "floor" }, ",": { tile: "alt" }, "m": { tile: "mud" }, "q": { tile: "quick" },
   "R": { tile: "river" }, "s": { tile: "stag" }, "P": { tile: "pen" }, "@": { tile: "floor", hero: true }, "g": { tile: "floor", goat: true }, "G": { tile: "floor", god: true } };
 const legend = ch => (GOD.legend && GOD.legend[ch]) || BASE[ch] || BASE["."];
 const merged = (a, b) => Object.assign({}, a || {}, b || {});
@@ -131,7 +133,8 @@ function setOpen(i, open) {   // open = the group's lane; closed = its closed ti
   grid[i] = open ? (gd.open || "floor") : (gd.closed || "wall");
 }
 // a tile opened for a while: it closes again when its time runs out, but never over anyone standing in it
-function tempOpen(i, secs, as) { if (grid[i] !== "wall" && !temp.has(i)) return; grid[i] = as || "floor"; temp.set(i, secs); see("temp-open"); }
+// AI assumption (Dec 25): a pushable wall is never burned or faded open
+function tempOpen(i, secs, as) { if ((grid[i] !== "wall" && !temp.has(i)) || (PUSHW && PUSHW.has(i))) return; grid[i] = as || "floor"; temp.set(i, secs); see("temp-open"); }
 function stepTemp(dt) {
   for (const [i, s] of temp) {
     const n = s - dt; if (n > 0) { temp.set(i, n); continue; }
@@ -449,7 +452,7 @@ function evStart(e) {
   if (e.type === "beam") {   // a lane of walls burns open for a while; never the border or the pen's walls
     const src = god || hero, row = Math.random() < .5, cx = src.x | 0, cy = src.y | 0, list = [];
     for (let k = 1; k < (row ? W : H) - 1; k++) { const x = row ? k : cx, y = row ? cy : k, i = y * W + x;
-      if (grid[i] === "wall" && !nearPen(x, y) && !grp[i]) list.push(i); }
+      if (grid[i] === "wall" && !nearPen(x, y) && !grp[i] && !PUSHW.has(i)) list.push(i); }
     for (const i of list) tempOpen(i, e.dur, "floor");
     flags.beam = { row, at: row ? cy : cx, t: e.dur }; shake = .5;
   }
@@ -502,6 +505,28 @@ function box(ch) {
   L.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === ch) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }));
   return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
+// ---------- pushable walls (Dec 25): Kelly's rule, the shared mechanic in ../terrain/terrain.js ----------
+const PLAIN = "#.,I@gmqsX";   // map letters that are plain maze; every other letter marks a piece of the level the shepherd must keep reaching
+function makePush() {
+  const keyStatic = [];
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { const lg = legend(c); if (!PLAIN.includes(c) && !lg.mob) keyStatic.push(y * W + x); }));
+  const bodies = () => [{ x: hero.x, y: hero.y, r: TUNE.heroR }, ...goats.filter(g => g.st !== "dead" && g.st !== "saved").map(g => ({ x: g.x, y: g.y, r: TUNE.goatR })),
+    ...mobs.filter(m => m.K.role !== "carrier").map(m => ({ x: m.x, y: m.y, r: .3 })), god && { x: god.x, y: god.y, r: .35 }, ally && { x: ally.x, y: ally.y, r: .3 }, mount && !mount.riding && { x: mount.x, y: mount.y, r: .35 },
+    ...pickups.filter(p => !p.taken).map(p => ({ x: p.x, y: p.y, r: .2 }))];
+  PUSHW = TERRAIN.pushWalls({ W, H, grid: () => grid, heroR: TUNE.heroR, hero: () => hero, bodies,
+    heroPass: i => !heroBlocks(grid[i]), goatPass: i => !TERRAIN.blocks(kindOf(grid[i]), "herd"),
+    maybeOpen: i => !!grp[i] || temp.has(i) || grid[i] === "flood" || closeLater.has(i),   // tiles that open later count as open
+    dynGroup: i => grp[i] ? "group:" + grp[i] : temp.has(i) ? "temp" : grid[i] === "flood" ? "flood" : closeLater.has(i) ? "closing" : null,
+    floorOK: i => ["floor", "alt", "mud", "quick", "zone"].includes(grid[i]) && !grp[i] && !temp.has(i),
+    goatTiles: () => goats.filter(g => g.st !== "dead" && g.st !== "saved").map(g => idx(g.x, g.y)),
+    homes: () => { const o = []; for (let i = 0; i < W * H; i++) if (grid[i] === "pen" || grid[i] === "shrine") o.push(i); return o; },
+    // AI assumption: the god's own walk (its home tiles) stays open and in reach, so a pushable wall never cages the god
+    keys: () => keyStatic.concat(pickups.filter(p => !p.taken).map(p => idx(p.x, p.y)), ally && !ally.won ? [idx(ally.x, ally.y)] : [], mount && !mount.riding ? [idx(mount.x, mount.y)] : [], god && god.home ? [...god.home] : []),
+    allow: (from, to) => !HOOK.pushOK || HOOK.pushOK(from, to, PH),
+    moved: (from, to) => { if (HOOK.pushMoved) HOOK.pushMoved(from, to, PH); },
+    say, pop });
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (legend(c).push) PUSHW.add(y * W + x, "floor"); }));
+}
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
@@ -523,6 +548,7 @@ function loadLevel(i) {
   }));
   if (ally && ally.K.needsWin === false) ally.won = true;
   penBox = box("P"); levelT = L.time; heroTile = -1;
+  makePush();
   fl = { state: "none", beat: -1, t: 0, tiles: [], orig: {}, e: null }; dark = { on: false, r: 3, fear: 0 }; push = { on: false, a: 0, f: 0, spin: 0, kind: "" };
   if (god) { god.home = homeAround(god, god.K.range || 6); pickStep(god); }
   initEvents(); lockWhy = penWhy(); lockSaid = 0;
@@ -634,7 +660,7 @@ function focusOf(f) {
 const INTRO = () => [
   { view: () => overview(), title: `${L.name} · ${L.difficulty}`, text: `This is the whole maze: ${GOD.realm}. ${goats.length} goats are loose. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.`, src: "placeholder level" },
   ...(GOD.intro || []).map(c => ({ view: () => focusOf(c.focus), title: c.title, text: c.text, src: c.src })),
-  { view: () => overview(), title: "The maze kit", text: "Every maze is built from the same kit: hedges, rocks that block the way, a fence your goats can't cross (you can hop it), ground that slows everyone, and a shrine that sends the goats with you to the pen once the pen is open.", src: "maze kit (AI assumption); placeholder rocks and shrine" },
+  { view: () => overview(), title: "The maze kit", text: "Every maze is built from the same kit: hedges, walls with the push symbol that slide when you walk into them, rocks that block the way, a fence your goats can't cross (you can hop it), ground that slows everyone, and a shrine that sends the goats with you to the pen once the pen is open.", src: "maze kit (AI assumption); pushable walls are Kelly's rule, the symbol is a placeholder" },
   { view: () => focusOf("pen"), title: "The pen is the goal", text: (GOD.penText || "Lead goats in through its gate.") + " When the clock runs out, your score is how many are in the pen.", src: GOD.penSrc || "" },
   { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
 ];
@@ -708,6 +734,7 @@ function step(dt) {
   if (Math.abs(iy) > Math.abs(ix) && !heroBlocks(tileAt(cx, hero.y + Math.sign(iy) * .6))) hero.x += (cx - hero.x) * ea;
   const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
   if (Math.max(hitX, hitY) > TUNE.thudSpeed && !(mount && mount.riding)) thud();
+  PUSHW.press(dt, ix, iy); PUSHW.step(dt);   // pushable walls (Dec 25)
   if (sp > TUNE.maxSpeed * 1.15 * (mount && mount.riding ? mount.K.speed || 1 : 1)) for (const g of flock) if (dist(g, hero) < 3.5) g.fear += TUNE.rushFear * dt;
   // Vishnu's discus and the like: blockades next to you break
   if (hero.discus) for (const i of groupTiles[GOD.discusBreaks || "blockade"] || []) if (grid[i] === "wall" && Math.hypot(i % W + .5 - hero.x, ((i / W) | 0) + .5 - hero.y) < 1.3) { setOpen(i, true); grp[i] = null; pop(i % W + .5, ((i / W) | 0) + .5, "cleared!"); see("discus"); shake = .3; }
@@ -863,7 +890,7 @@ function drawMiniMap() {
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
   const col = { wall: LOOK.wall || "#6a5a3a", floor: LOOK.mini || "#e2cc94", alt: LOOK.altMini || "#c8c0a8", zone: "#e8d49a", mud: "#7a5a3a", quick: "#c9b27a", stag: "#5d8a52", river: "#2f9fb0", bridge: "#b9a98a", fence: "#a5642c", shrine: "#b07ad8", flood: fl.state === "full" ? "#2f9fb0" : "#7cc6c0", pen: "#e9b23a" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let k = grid[i]; if (grp[i] && (GOD.groups[grp[i]] || {}).look === "maya" && !flags.revealT && k === "river") k = "floor"; ctx.fillStyle = col[k] || col.floor; ctx.fillRect(mx + x * c, my + y * c, c, c); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let k = grid[i]; if (grp[i] && (GOD.groups[grp[i]] || {}).look === "maya" && !flags.revealT && k === "river") k = "floor"; ctx.fillStyle = PUSHW.has(i) ? PUSHW.miniColor : (col[k] || col.floor); ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
   for (const p of pickups) if (!p.taken) dot(p, Math.max(1.5, c * .3), (GOD.pickups[p.type] || {}).color || "#f2c230");
   for (const g of goats) if (g.st !== "dead") dot(g, Math.max(1.5, c * .35), "#ffffff");
@@ -960,6 +987,7 @@ function drawTiles() {
     const i = y * W + x, px = x * T, py = y * T, gd = grp[i] && (GOD.groups || {})[grp[i]];
     let k = grid[i];
     if (gd && gd.look === "maya" && !flags.revealT && k === "river") k = "floor";   // maya: it looks like a path
+    if (k === "wall" && PUSHW.has(i)) k = PUSHW.under(i);   // a pushable wall: draw its floor here, the wall itself after the tiles
     if (k === "wall") { drawWall(px, py, x, y, gd); continue; }
     if (!img(laneArt(k === "zone" || k === "bridge" || k === "pen" ? "floor" : k, x, y, i), px, py)) { ctx.fillStyle = k === "river" || k === "flood" ? "#3fb8b4" : (LOOK.floor || "#d8c08a"); ctx.fillRect(px, py, pad, pad); }
     if (k === "flood" && fl.state === "partial") { ctx.fillStyle = "rgba(60,180,190,0.25)"; ctx.fillRect(px, py, pad, pad); }
@@ -975,6 +1003,7 @@ function drawTiles() {
     if (gd && gd.ghost && k !== "wall") { ctx.globalAlpha = .28; drawWall(px, py, x, y, gd); ctx.globalAlpha = 1; }
     if (temp.has(i) && !gd) { ctx.fillStyle = `rgba(255,140,40,${.18 + .1 * Math.sin(time * 6)})`; ctx.fillRect(px, py, pad, pad); }
   }
+  PUSHW.draw(ctx, T, art(TILE.push));
   if (penBox) { const p = penBox; drawFit(art(TILE.pen), p.x * T, p.y * T, p.w * T, p.h * T);
     if (lockWhy) { ctx.save(); ctx.strokeStyle = "#b02a2a"; ctx.lineWidth = Math.max(3, T / 9); ctx.beginPath(); ctx.moveTo((p.x + p.w) * T, p.y * T + 4); ctx.lineTo((p.x + p.w) * T, (p.y + p.h) * T - 4); ctx.stroke(); ctx.restore(); label("closed", (p.x + p.w / 2) * T, (p.y - .1) * T, Math.max(9, T * .24), "#fff", "rgba(176,42,42,.9)"); } }
 }
@@ -1117,7 +1146,7 @@ const PH = {
   get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get mobs() { return mobs; }, get god() { return god; },
   get pickups() { return pickups; }, get ally() { return ally; }, get mount() { return mount; }, get flags() { return flags; }, get seen() { return seen; },
   get state() { return state; }, get time() { return time; }, get levelT() { return levelT; }, get lockWhy() { return lockWhy; }, get penBox() { return penBox; },
-  get ev() { return ev; }, get fl() { return fl; }, get dark() { return dark; }, get push() { return push; }, get groupTiles() { return groupTiles; }, get temp() { return temp; },
+  get ev() { return ev; }, get fl() { return fl; }, get dark() { return dark; }, get push() { return push; }, get groupTiles() { return groupTiles; }, get temp() { return temp; }, get pushWalls() { return PUSHW; },
   auto: null,
   tileAt, idx, ctr, dist, canSee, route, reach, live, see, say, pop, popBig, tempOpen, openGroup, closeGroup, closeTile, setOpen, callGoat, placeGod, stunHero,
   heroBlocks, goatBlocks, goatPass, mobCfg, label, ring, token, safeAt, lane, occupied, penWhy, kindOf,

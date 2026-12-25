@@ -59,6 +59,7 @@ So every god's three mazes are built from one kit, set out in `terrain.js` (`TER
 | Slow ground | `m`, `q`, `s` | mud, quicksand or marsh water, whichever fits the land | 1 patch | terrain pack | K (mud slows), AI (which, where) |
 | Pen | `P` | 2 x 2, gate on the right, hedges on its other three sides | 1 | each level's pen | K |
 | Ponds, rivers | `O`, `R`, `W` | stay where a level has them; a pond is walled water unless frozen | not required | terrain pack | K |
+| Pushable wall | `I` | the shepherd walks into it, leans a moment, and it slides one tile onto free path; goats and creatures treat it as a wall | 1, and a share of the inside walls: Easy > Medium > Hard | ONE shared placeholder symbol, `kit/push-wall.png` (source `kit/push-wall.svg`), the same in every realm | K (walls that push around, more on easier levels, one unified symbol), AI (letter, shares, timing, the guard) |
 | Glade | (none) | no 2 x 2 open plaza of plain path, except a glade a level lists on purpose (`glades: [x, y, w, h]`); the pen gate's approach and a god's own zone (Ravana's grove, Krishna's hill) are open by design | | | AI |
 
 Maze shape (AI assumption): walls read as connected hedge runs with one-tile lanes. In the Dec 23 cleanup a one-tile hedge
@@ -95,3 +96,36 @@ Kelly (Dec 23): Hades' floor "everything gets lost in it"; Tapio's "has the same
 characters, hedges and lava read: `ash-floor-v2` (pale ash stone, faint ember cracks; land `underworld`) and `pine-floor-v2`
 (pale reindeer-lichen ground; land `pine-forest`). AI assumption: colours, value and motifs. The v1 files are kept; Shiva's
 ash patches still use v1 `ash-floor`.
+
+## Pushable walls (Dec 25)
+
+Kelly (Dec 25, voice): "each of these mazes should have hedges and walls that you can't walk through, but there should be a
+style of wall that when you walk against it, you can push around. And it basically, like, the easier the level, the more of
+the maze you can move around." And: "make the push around walls some sort of symbol that we use for now that I'll update in
+the future, but just make them all a unified symbol".
+
+One mechanic for every engine, in `terrain.js` (`TERRAIN.pushWalls`, rules in `TERRAIN.kit.push`), and one picture:
+**`art/kit/push-wall.png`**. Swap that one file and every realm changes. Source: **K** = Kelly said it, **AI** = AI assumption.
+
+| Rule | Source |
+|---|---|
+| Some walls can be pushed around; the easier the map, the more of the maze moves | K |
+| One unified placeholder symbol for all of them, to be redrawn later | K |
+| Map letter `I` (the only letter no level used) | AI |
+| The symbol: a yellow crate with a four-way push arrow, a black outline and a white halo, so it never reads as a hedge and shows on every floor | AI |
+| Only the shepherd pushes. Walk straight into one and lean on it for about a fifth of a second (`hold` .22 s); it slides one tile in about a quarter second (`slide` .28 s, easing out). Keep leaning and it goes on, one tile per lean | AI |
+| It slides only onto free path: a plain lane or slow ground (mud, quicksand) with nobody on it. Never onto a wall, obstacle, fence, shrine, pen, water or pond, another pushable wall, a goat, a creature, the god, an item or any of the level's own pieces | AI |
+| Never on or into the outer border, never on the pen's sides | AI |
+| Goats and creatures treat it as a wall; every path search (creatures, goats, the god, the autopilot, the mini-map) reads the live map, so it sees where the wall is now | AI |
+| The guard: a push is refused if it would cut a goat, the pen, a shrine or any of the level's pieces off from the shepherd, or a goat off from the pen. It is checked on the map as it is, with every tile that opens or closes later (a god's wall groups, floods, burned lanes, fields) open, with all of those shut, and with each of them open on its own; and the tiles that open later that the shepherd can walk up to stay in reach. A refused push says so: "This wall won't slide that way: it would shut off a goat or the pen." | AI |
+| Shares (of the maze's inside walls): about 25% Easy, 15% Medium, 8% Hard, placed by `/home/user/pushwork/placeI.js` where at least one first push is allowed; `kitcheck.js` checks Easy > Medium > Hard in every level | AI |
+| Mini-map: pushable walls show yellow | AI |
+
+When a level changes its maze (AI assumption):
+- **Tapio's mist**: pushable walls inside a mist patch are rebuilt with the rest: the mist takes them and the next layout's pushable walls rise there; walls outside the mist stay where you pushed them. Then, as always, nobody is shut in: a pushable wall the mist has to open is gone. Charging goats bounce off pushable walls (like trees) rather than smashing them.
+- **Floods** (Sobek, Baal, Ah Puch, Pachamama's rain, the placeholder engine's flood, Krishna's storm): water rises around a pushable wall, never over it; a wall can't be pushed into water.
+- **Pachamama's field**: pushable walls never slide onto the potato field or planted ground, so the llamas and crops never meet one.
+- **Wall groups** (Ganesha's Vighna walls, Brahma's lotus paths, Vishnu's forms, Shiva's drum and third eye, Hanuman's hill, Durga's trident rocks, Set's dunes, Enki's sluice gates): a pushable wall is never part of a group, never slides onto a group tile, and is never burned or faded open (Shiva's eye and Vishnu's strides skip it).
+- **Inanna's descent**: each pushable wall belongs to the depth around it and only slides inside that depth, so a push never opens a way round a gate.
+- **Dumuzi's flip**: the ground a pushable wall leaves behind turns to the underworld's ground too.
+- **The placeholder engine's gods**: the god's own walk stays clear, so a pushable wall never cages the god.

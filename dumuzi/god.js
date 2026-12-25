@@ -52,6 +52,7 @@ window.GOD_HOOK = {
   flip(PH) {   // the galla come for Dumuzi; Geshtinanna takes his place, and the steppe turns to the underworld
     const f = PH.flags; f.below = true; PH.see("flip");
     for (let i = 0; i < PH.W * PH.H; i++) if (PH.grid[i] === "floor") PH.grid[i] = "alt";
+    if (PH.pushWalls) PH.pushWalls.remap(u => u === "floor" ? "alt" : u);   // pushable walls (Dec 25): the floor they leave behind flips too
     PH.setDark(true, GOD.flip.dusk, 0);
     const g = PH.god; if (g) { g.K = Object.assign({}, g.K, GOD.sister); PH.popBig(g.x, g.y, "Geshtinanna"); }
     PH.say("The galla have taken Dumuzi below. The level flips to the underworld: Geshtinanna takes his place, and the fold takes the rest of your herd.");

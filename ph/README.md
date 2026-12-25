@@ -21,6 +21,14 @@ creatures don't step on it (AI assumption); `m` mud or `q` quicksand. The level 
 blockade moved from X to z and Garuda from F to w; Rama's named stones from S to n (the kit took those letters).
 `/home/user/scripts/kitcheck.js` checks every map; `phcheck.js` knows the kit letters (goats can't cross a fence).
 
+## Pushable walls (Dec 25)
+
+Map letter `I` (in `BASE`, every god): Kelly's rule, "a style of wall that when you walk against it, you can push around...
+the easier the level, the more of the maze you can move around", drawn with the one shared placeholder symbol
+`../terrain/art/kit/push-wall.png`. The mechanic and its guard live in `../terrain/terrain.js` (`TERRAIN.pushWalls`); rules and
+how each god's changing maze treats them are in `../terrain/README.md`. god.js may add `GOD_HOOK.pushOK(from, to, PH)` and
+`GOD_HOOK.pushMoved(from, to, PH)` (Inanna uses both); `PH.pushWalls` is the live set. `pushfuzz-ph.js` fuzzes every map.
+
 ## Placeholder art
 
 Only the shepherd, the goats, the pen, the hedges and the fence are Kelly's art. Everything else is drawn on the canvas as a simple labeled
