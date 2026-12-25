@@ -23,6 +23,7 @@ says which tiles it draws. Source: **K** = Kelly said it, **AI** = AI assumption
 | Water, partial flood | 0.5 | 0.5 | K (wadeable) / AI (speed) | Pachamama, Sobek |
 | Water, dry bed | 1 | 1 | K | Pachamama, Sobek |
 | Water, stagnant (Sobek's marsh) | 0.45 | 0.45 | AI | ready for Sobek |
+| Wine (spilled from a cracked barrel) | 1.2, slippery (slide .8: less grip to start, turn and stop) | 1.2; goats on it get a little nervous (+8 fear a second) | K (walkable, slippery) / AI (speeds, grip, fear, spreads to up to 2 path tiles beside the barrel's old tile, soaks away after 40 s) | Dionysus |
 
 ## Obstacles (they block)
 
@@ -41,7 +42,7 @@ each time potatoes rain. Timings per level are in `levels.js` (AI assumption).
 
 ## Lands
 
-meadow, winter-meadow, grove, underworld, deep-forest, pine-forest, andes, marsh (Sobek, ready), highland (ready), desert (Dec 24, AI assumption: sand paths and quicksand with the dry hedge tone, for the Egyptian pack: Anubis, Ra, Set), steppe (Dec 25, AI assumption: grass paths and mud with the dry hedge tone, for Dumuzi in the Mesopotamian pack).
+meadow, winter-meadow, grove, underworld, deep-forest, pine-forest, andes, marsh (Sobek, ready), highland (ready), desert (Dec 24, AI assumption: sand paths and quicksand with the dry hedge tone, for the Egyptian pack: Anubis, Ra, Set), steppe (Dec 25, AI assumption: grass paths and mud with the dry hedge tone, for Dumuzi in the Mesopotamian pack), vineyard (Dec 25, AI assumption: `vineyard-path-1`, `vineyard-path-2` and `wine-puddle`, made in the pack's style in vineyard colours, light enough for the purple panther and the goats to read; mud as the slow ground; for Dionysus).
 
 ## Maze kit (Dec 23)
 
@@ -85,6 +86,7 @@ Kit art in `art/kit/`: `hedge`, `hedge-winter-1`, `hedge-winter-2`, `fence`, `fe
 | Sobek | Persephone's, toned marsh (borrowed) | own stones and marsh plants | Persephone's (borrowed) | Persephone's (borrowed) |
 | Baal | Persephone's, toned dry (borrowed) | own props | Persephone's (borrowed) | Persephone's (borrowed) |
 | Ah Puch | Persephone's, toned night (borrowed) | PLACEHOLDER carved stones (AI) | Persephone's (borrowed) | Persephone's (borrowed) |
+| Dionysus | Kelly's grape wall square | Kelly's crate, carved grape stone, vine trellis, amphora and vat | Persephone's (borrowed) | Persephone's (borrowed) |
 | Hindu pack (placeholder engine) | Persephone's, toned to each land (borrowed) | PLACEHOLDER labeled rock; Ganesha, Rama and Vishnu also have their own blockers | Persephone's (borrowed) | PLACEHOLDER labeled plinth |
 
 Baal's straight, tee, corner and gate wall pieces are not used now that his walls are hedges (AI assumption); they wait for
@@ -129,3 +131,4 @@ When a level changes its maze (AI assumption):
 - **Inanna's descent**: each pushable wall belongs to the depth around it and only slides inside that depth, so a push never opens a way round a gate.
 - **Dumuzi's flip**: the ground a pushable wall leaves behind turns to the underworld's ground too.
 - **The placeholder engine's gods**: the god's own walk stays clear, so a pushable wall never cages the god.
+- **Dionysus (Dec 25)**: Kelly's rule: in this level the walls that move are the cracked barrels (`GOD.pushArt`: her barrel top with a stand-in crack, `dionysus/art/clean/barrel-cracked.png`), not the shared symbol; grapevine walls and her other walls never move. Same mechanic and guard. Kelly's rule: the tile a barrel leaves turns to slippery wine you can walk through (AI assumption: spreads to up to 2 path tiles, never onto a vine, soaks away after 40 s). A barrel may slide onto wine. Shares: Easy 25.7%, Medium 15.0%, Hard 8.0%.

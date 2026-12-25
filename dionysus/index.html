@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods N Goats: Dionysus level</title>
+<meta name="claude:search" content="A test level from a browser game about a shepherd herding fainting goats through the realms of gods. Dionysus's vineyard: Dionysus (they/them) strikes a power pose and the grapevines swell with purple grapes, goats that pass a ripe vine gorge themselves, get drunk and fall asleep, the purple panther Kitty stalks, pounces, carries goats off and plays with them until they're dizzy, and cracked barrels slide and spill slippery wine. Kelly's own art, easy, medium and hard maps.">
+<link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
+<meta property="og:title" content="Gods N Goats: Dionysus">
+<meta property="og:description" content="Lead your fainting goats through Dionysus's vineyard terraces. Goatliness is next to godliness.">
+<meta property="og:image" content="../terrain/art/brand/og-image.png">
+<meta property="og:image:alt" content="Gods N Goats">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods N Goats</h1>
+    <div class="level" id="levelName">Dionysus</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <img class="who" id="ovImg" src="art/clean/dionysus.png" alt="Dionysus">
+        <div>
+          <img class="brandmark" src="../terrain/art/brand/logo-small.png" alt="Gods N Goats">
+          <h2 id="ovTitle">Dionysus</h2>
+          <p id="ovText">Dionysus, god of wine, vines and wild celebration, walks their vineyard with their purple panther, Kitty. When they strike their power pose, every vine swells with grapes.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> Lead them in through its gate, or to a shrine.</p>
+          <p class="rule" id="ovRule">Kelly's rule: goats gorge themselves on purple grapes and end up drunk, then asleep. Kitty picks goats up and plays with them until they're dizzy. Cracked barrels slide, and spill wine.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: tilt phone to steer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Test build of the Dionysus level, drawn with Kelly's art, on the shared engine. The ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src k">Kelly's rule:</span> Dionysus is a they/them god. They have a standing pose, a walking pose and a power pose. When they strike the power pose, all the grapes on the vines bulge and grow.</li>
+      <li><span class="src k">Kelly's rule:</span> Leafy grapevines on stakes stand all over the map. You can walk past them, but if you lead a goat past one with purple grapes on it, the goat eats them. There aren't always grapes: after the power pose the vines slowly swell, wither and die, then grow back to the leafy stage, before the flowers. The flowers don't come back until Dionysus does their thing again. Only purple grapes get eaten.</li>
+      <li><span class="src k">Kelly's rule:</span> Goats gorge themselves on grapes, then they're drunk, then drunk asleep.</li>
+      <li><span class="src k">Kelly's rule:</span> Kitty, Dionysus's purple panther, stalks, pounces, picks up goats and playfully moves them around the map, and plays with them like a mouse, leaving them dizzy.</li>
+      <li><span class="src k">Kelly's rule:</span> Grapevine walls and the other walls don't move. The walls you can move are the cracked barrels. Moving one floods the map a little: where the barrel was turns slippery with wine, but you can still walk through it.</li>
+      <li><span class="src">AI assumption:</span> Dionysus strikes their power pose about every 22 seconds (first at 6 seconds) and stands still for 2½ seconds. The vines run flowers (2 s), green grapes (3 s), purple grapes (9 s), withered with flies (4 s), then rest leafy until the next pose.</li>
+      <li><span class="src">AI assumption:</span> A goat that eats gorges for 2 seconds (you can't lead it), is drunk for 8 seconds (it still follows, slower, and wobbles off course; drunk goats stay calm), then sleeps for 7 seconds (you can't lead it until it wakes). An eaten vine goes back to leafy.</li>
+      <li><span class="src">AI assumption:</span> Kitty prowls; when he sees a goat he stalks it slowly, then pounces from about 2 tiles. The pounce startles goats nearby (they can faint). He carries the goat 5 to 9 tiles away, plays with it for 3 seconds, and leaves it dizzy for 4 seconds (you can't lead it). Then he rests for 6 seconds. Walk straight at Kitty to shoo him off; touch him while he carries a goat and he drops it. He never hurts a goat.</li>
+      <li><span class="src">AI assumption:</span> Spilled wine: the tile the barrel leaves and up to 2 path tiles beside it. You go 1.2 times as fast on it, with little grip, so you slide; goats on it get a little nervous. It soaks away after 40 seconds.</li>
+      <li><span class="src">AI assumption:</span> Ground: vineyard paths and wine puddles in the shared terrain pack's style, mud as the slow ground. The shrine is Kelly's Persephone shrine, the fence her fence v2, until this level has its own. 6, 8 and 10 goats; 3, 3½ and 4 minutes.</li>
+      <li><span class="src k">Kelly's rule:</span> in this level the walls that move are the cracked barrels (every other realm uses the shared push symbol). Walk into one and lean for a moment to slide it one tile; it spills wine where it was.</li>
+      <li><span class="src">AI assumption:</span> only you can push them (goats and Kitty treat them as walls), they only slide onto free path, and a push that would shut off a goat, a shrine, the pen or anything the level needs is refused. The crack on the barrel is a stand-in until Kelly draws one.</li>
+      <li><span class="src">Still to draw:</span> the crack on the cracked barrel (a stand-in crack sits on Kelly's barrel); this level's scared and fainted goat (the shared goat stands in); a vineyard shrine and fence (Persephone's stand in). The vineyard paths and the wine puddle are AI-made in the terrain pack's style.</li>
+    </ul>
+  </details>
+</div>
+<script src="../nav.js"></script>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>

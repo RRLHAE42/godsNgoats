@@ -4,7 +4,7 @@
 // Loads before each level's own scripts. To add a god, add a line here and to the menu in gods/index.html.
 (() => {
   const GODS = [
-    ["persephone", "Persephone", "persephone"], ["pan", "Pan", "pan"], ["hades", "Hades", "hades"], ["cernunnos", "Cernunnos", "cern"],
+    ["persephone", "Persephone", "persephone"], ["pan", "Pan", "pan"], ["hades", "Hades", "hades"], ["dionysus", "Dionysus", "dionysus"], ["cernunnos", "Cernunnos", "cern"],
     ["tapio", "Tapio", "tapio"], ["pachamama", "Pachamama", "pachamama"], ["sobek", "Sobek", "sobek"],
     ["baal", "Baal", "baal", 1], ["ahpuch", "Ah Puch", "ahpuch", 1], ["ganesha", "Ganesha", "", 1], ["brahma", "Brahma", "", 1],
     ["vishnu", "Vishnu", "", 1], ["shiva", "Shiva", "", 1], ["rama", "Rama", "", 1], ["hanuman", "Hanuman", "", 1],
@@ -36,7 +36,12 @@ body.phone header{align-items:center;flex-wrap:nowrap}
 #nav .g i{background:radial-gradient(circle,#fff4cf 0 40%,#f2c230 42%)}
 #nav .g small{display:block;font-weight:600;font-size:12px;color:#7a4f00}
 #nav .g[aria-current]{background:#f2e3a6}
-#nav a:focus-visible,#nav button:focus-visible{outline:3px solid #fff;outline-offset:2px}`;
+#nav a:focus-visible,#nav button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#nav .logo{height:64px;width:auto;flex:none}
+body.phone #nav .logo{height:44px}
+.card .brandmark{display:block;width:130px;height:auto;margin:0 0 4px}
+body.phone .card .brandmark{width:70px;margin:0 0 2px}
+@media(max-width:640px){.card .brandmark{width:90px;margin:0 auto 4px}}`;
   document.head.append(css);
 
   // Inside our own menu's frame, links leave the frame; inside someone else's page, they stay in it.
@@ -52,7 +57,9 @@ body.phone header{align-items:center;flex-wrap:nowrap}
   nav.setAttribute("role", "dialog"); nav.setAttribute("aria-modal", "true"); nav.setAttribute("aria-label", "Pick a different god");
   const inn = make("div", "in"), top = make("div", "top"), grid = make("div", "grid");
   const keep = make("button", "keep", "Keep playing"); keep.type = "button";
-  top.append(make("h2", "", "Pick a god"), link(MENU, "main", "Main menu"), keep);
+  // Dec 25 branding (Kelly: "use that throughout the site"): the Gods N Goats logo heads the panel
+  const logo = make("img", "logo"); logo.src = "../terrain/art/brand/logo-small.png"; logo.alt = "Gods N Goats";
+  top.append(logo, make("h2", "", "Pick a god"), link(MENU, "main", "Main menu"), keep);
   for (const [id, name, pic, lofi] of GODS) {
     const a = link("../" + id + "/", "g"), t = make("span", "", name);
     if (pic) { const im = make("img"); im.src = "../" + id + "/art/clean/" + pic + ".png"; im.alt = ""; im.loading = "lazy"; a.append(im); } else a.append(make("i"));

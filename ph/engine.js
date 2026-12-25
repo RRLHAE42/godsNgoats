@@ -55,9 +55,11 @@ const TILE = {
   path: [].concat(LAND.path).map(TA), alt: GOD.alt ? [].concat(GOD.alt).map(TA) : null, mud: TA(GOD.mudArt || "mud"),
   quick: TA("quicksand"), stag: TA("water-stagnant"), full: TA("water-full"), partial: TA("water-partial"), dry: TA("water-dry"), pen: ART + "pen.png",
   // maze kit: Kelly's hedge art toned to the land (GOD.hedge picks another tone), Kelly's fence. AI assumption: the tone per land
-  hedge: TERRAIN.hedgeFor(GOD.land, GOD.hedge), fence: TERRAIN.kitArt(TERRAIN.kit.fence.art[GOD.land === "winter-meadow" ? "winter" : "default"]),
+  hedge: GOD.hedgeArt ? [].concat(GOD.hedgeArt) : TERRAIN.hedgeFor(GOD.land, GOD.hedge), fence: TERRAIN.kitArt(TERRAIN.kit.fence.art[GOD.land === "winter-meadow" ? "winter" : "default"]),
   fenceAlong: TERRAIN.kitArt(TERRAIN.kit.fence.along[GOD.land === "winter-meadow" ? "winter" : "default"]),
-  push: TERRAIN.kitArt(TERRAIN.kit.push.art)   // pushable walls (Dec 25): the one shared symbol (Kelly: "a unified symbol")
+  push: GOD.pushArt || TERRAIN.kitArt(TERRAIN.kit.push.art),   // pushable walls (Dec 25): the one shared symbol (Kelly: "a unified symbol"); a level may draw its own (Dionysus's cracked barrels)
+  // Dec 25 (Dionysus): a level with its own art may name its obstacle props, its shrine and the wine its barrels spill
+  obst: [].concat(GOD.obstArt || []), shrine: GOD.shrineArt || null, wine: TA(LAND.wine || "wine-puddle")
 };
 const IMG = {};
 function load(src) { if (!src || IMG[src]) return; const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; IMG[src] = im; }
@@ -100,7 +102,7 @@ const kindOf = t => t === "floor" || t === "zone" ? (GOD.floorKind || "path") : 
 const heroBlocks = t => (hero && hero.flyT > 0 && (t === "river" || t === "flood")) ? false : TERRAIN.blocks(kindOf(t), "hero");
 const goatBlocks = t => (t === "pen" && lockWhy) ? true : TERRAIN.blocks(kindOf(t), "herd");
 const groundPace = o => TERRAIN.pace(kindOf(tileAt(o.x, o.y)), o === hero ? "hero" : "herd") * (o === hero && mount && mount.riding ? (mount.K.speed || 1) : 1);
-const lane = t => t === "floor" || t === "alt" || t === "mud" || t === "zone" || t === "bridge";
+const lane = t => t === "floor" || t === "alt" || t === "mud" || t === "zone" || t === "bridge" || t === "wine";
 const occupied = i => idx(hero.x, hero.y) === i || goats.some(g => live(g) && idx(g.x, g.y) === i) || (ally && ally.won && idx(ally.x, ally.y) === i);
 function canSee(a, b) {   // nothing but walls blocks a line of sight
   const n = Math.ceil(dist(a, b) / .2);
@@ -256,6 +258,7 @@ function eat(m, g) {
 function stepMobs(dt) {
   for (const m of mobs) {
     const K = m.K; m.t -= dt; m.re = (m.re || 0) - dt; m.hitCool = Math.max(0, (m.hitCool || 0) - dt); m.fleeT = Math.max(0, (m.fleeT || 0) - dt); m.cool = Math.max(0, (m.cool || 0) - dt);
+    if (K.role === "hook") { if (HOOK.mobStep) HOOK.mobStep(m, dt, PH); continue; }   // a creature only that god has (Dionysus's Kitty)
     if (m.pinT > 0) { m.pinT -= dt; continue; }
     if (K.role === "carrier") { stepCarrier(m, dt); continue; }
     if (m.mode === "yield") { m.fade -= dt; if (m.fade <= 0) m.gone = true; continue; }
@@ -517,7 +520,7 @@ function makePush() {
     heroPass: i => !heroBlocks(grid[i]), goatPass: i => !TERRAIN.blocks(kindOf(grid[i]), "herd"),
     maybeOpen: i => !!grp[i] || temp.has(i) || grid[i] === "flood" || closeLater.has(i),   // tiles that open later count as open
     dynGroup: i => grp[i] ? "group:" + grp[i] : temp.has(i) ? "temp" : grid[i] === "flood" ? "flood" : closeLater.has(i) ? "closing" : null,
-    floorOK: i => ["floor", "alt", "mud", "quick", "zone"].includes(grid[i]) && !grp[i] && !temp.has(i),
+    floorOK: i => ["floor", "alt", "mud", "quick", "zone", "wine"].includes(grid[i]) && !grp[i] && !temp.has(i),
     goatTiles: () => goats.filter(g => g.st !== "dead" && g.st !== "saved").map(g => idx(g.x, g.y)),
     homes: () => { const o = []; for (let i = 0; i < W * H; i++) if (grid[i] === "pen" || grid[i] === "shrine") o.push(i); return o; },
     // AI assumption: the god's own walk (its home tiles) stays open and in reach, so a pushable wall never cages the god
@@ -659,8 +662,8 @@ function focusOf(f) {
 }
 const INTRO = () => [
   { view: () => overview(), title: `${L.name} · ${L.difficulty}`, text: `This is the whole maze: ${GOD.realm}. ${goats.length} goats are loose. Save as many as you can before the clock runs out: you have ${Math.round(L.time / 60 * 10) / 10} minutes.`, src: "placeholder level" },
-  ...(GOD.intro || []).map(c => ({ view: () => focusOf(c.focus), title: c.title, text: c.text, src: c.src })),
-  { view: () => overview(), title: "The maze kit", text: "Every maze is built from the same kit: hedges, walls with the push symbol that slide when you walk into them, rocks that block the way, a fence your goats can't cross (you can hop it), ground that slows everyone, and a shrine that sends the goats with you to the pen once the pen is open.", src: "maze kit (AI assumption); pushable walls are Kelly's rule, the symbol is a placeholder" },
+  ...(GOD.intro || []).map(c => ({ view: () => focusOf(c.focus), art: c.art, title: c.title, text: isPhone() && c.phoneText ? c.phoneText : c.text, src: c.src })),
+  GOD.kitText ? { view: () => overview(), title: "The maze kit", text: GOD.kitText, src: GOD.kitSrc || "maze kit (AI assumption)" } : { view: () => overview(), title: "The maze kit", text: "Every maze is built from the same kit: hedges, walls with the push symbol that slide when you walk into them, rocks that block the way, a fence your goats can't cross (you can hop it), ground that slows everyone, and a shrine that sends the goats with you to the pen once the pen is open.", src: "maze kit (AI assumption); pushable walls are Kelly's rule, the symbol is a placeholder" },
   { view: () => focusOf("pen"), title: "The pen is the goal", text: (GOD.penText || "Lead goats in through its gate.") + " When the clock runs out, your score is how many are in the pen.", src: GOD.penSrc || "" },
   { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
 ];
@@ -723,13 +726,16 @@ function step(dt) {
   // shepherd (from sobek)
   hero.stunT = Math.max(0, hero.stunT - dt); hero.flyT = Math.max(0, hero.flyT - dt);
   const [ix, iy, run] = hero.stunT > 0 ? [0, 0, false] : moveInput();
-  hero.vx += ix * TUNE.accel * dt; hero.vy += iy * TUNE.accel * dt;
-  const fr = Math.max(0, 1 - TUNE.friction * dt * (ix || iy ? 0.35 : 1)); hero.vx *= fr; hero.vy *= fr;
+  // slippery ground (Dec 25, the terrain pack's slide: Dionysus's spilled wine): less grip to start, turn and stop
+  const slip = TERRAIN.slip ? TERRAIN.slip(kindOf(tileAt(hero.x, hero.y))) : 0;
+  hero.vx += ix * TUNE.accel * (1 - .5 * slip) * dt; hero.vy += iy * TUNE.accel * (1 - .5 * slip) * dt;
+  const fr = Math.max(0, 1 - TUNE.friction * (1 - .85 * slip) * dt * (ix || iy ? 0.35 : 1)); hero.vx *= fr; hero.vy *= fr;
   const sp = Math.hypot(hero.vx, hero.vy), top = (run && !hero.noRun ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero) * (hero.speedK || 1);   // noRun, speedK: Inanna's gates (Dec 25)
   if (sp > top && hero.stunT <= 0) { hero.vx *= top / sp; hero.vy *= top / sp; }
   if (Math.abs(hero.vx) > .3) hero.face = Math.sign(hero.vx);
   hero.walk = sp > .5 ? hero.walk + dt : 0;
   const cx = Math.floor(hero.x) + .5, cy = Math.floor(hero.y) + .5, ea = Math.min(1, TUNE.assist * dt);
+  if (slip) hero.slipT = (hero.slipT || 0) + dt; else hero.slipT = 0;
   if (Math.abs(ix) > Math.abs(iy) && !heroBlocks(tileAt(hero.x + Math.sign(ix) * .6, cy))) hero.y += (cy - hero.y) * ea;
   if (Math.abs(iy) > Math.abs(ix) && !heroBlocks(tileAt(cx, hero.y + Math.sign(iy) * .6))) hero.x += (cx - hero.x) * ea;
   const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
@@ -793,7 +799,7 @@ function step(dt) {
       const home = tileAt(hero.x, hero.y) === "pen" && dist(g, hero) < 2.2 && canSee(g, hero);   // close by: walk straight in; otherwise keep to the trail
       const tgt = home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap + (ally && ally.won ? .5 : 0));
       const dx = tgt.x - g.x, dy = tgt.y - g.y, d = Math.hypot(dx, dy);
-      if (d > .01 && g.fear < 65) { const mv = Math.min(d, TUNE.goatSpeed * dt * groundPace(g) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
+      if (d > .01 && g.fear < 65) { const mv = Math.min(d, TUNE.goatSpeed * dt * groundPace(g) * (g.paceK || 1) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
       if (tileAt(g.x, g.y) === "pen") { flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "saved!"); g.spot = penSpot(); g.st = "saved"; see("saved"); continue; }
       if (tileAt(g.x, g.y) === "shrine" && toShrine(g)) continue;
       if (dist(g, hero) > (hero.loseTrail || TUNE.loseTrail)) {   // hero.loseTrail: Inanna's gates (Dec 25)
@@ -888,7 +894,7 @@ const LOOK = GOD.look || {};
 function drawMiniMap() {
   if ((VW >= W * T && VH >= H * T) || state === "intro" || (dark.on && dark.hideMap)) return;
   const c = Math.max(3, Math.floor(Math.min(VW * .26 / W, VH * .34 / H))), mw = W * c, mh = H * c, mx = VW - mw - 8, my = 8;
-  const col = { wall: LOOK.wall || "#6a5a3a", floor: LOOK.mini || "#e2cc94", alt: LOOK.altMini || "#c8c0a8", zone: "#e8d49a", mud: "#7a5a3a", quick: "#c9b27a", stag: "#5d8a52", river: "#2f9fb0", bridge: "#b9a98a", fence: "#a5642c", shrine: "#b07ad8", flood: fl.state === "full" ? "#2f9fb0" : "#7cc6c0", pen: "#e9b23a" };
+  const col = { wine: "#b0306a", wall: LOOK.wall || "#6a5a3a", floor: LOOK.mini || "#e2cc94", alt: LOOK.altMini || "#c8c0a8", zone: "#e8d49a", mud: "#7a5a3a", quick: "#c9b27a", stag: "#5d8a52", river: "#2f9fb0", bridge: "#b9a98a", fence: "#a5642c", shrine: "#b07ad8", flood: fl.state === "full" ? "#2f9fb0" : "#7cc6c0", pen: "#e9b23a" };
   ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = "#0b0805"; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let k = grid[i]; if (grp[i] && (GOD.groups[grp[i]] || {}).look === "maya" && !flags.revealT && k === "river") k = "floor"; ctx.fillStyle = PUSHW.has(i) ? PUSHW.miniColor : (col[k] || col.floor); ctx.fillRect(mx + x * c, my + y * c, c, c); }
   const dot = (o, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(mx + o.x * c, my + o.y * c, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.stroke(); };
@@ -938,7 +944,7 @@ function ring(x, y, r, color, fillA = .08, dash = true, spin = 0) {
 }
 function drawWall(px, py, x, y, gd) {   // hedges: Kelly's hedge art (maze kit); PLACEHOLDER group walls and obstacles: plain shapes
   const base = (gd && gd.color) || LOOK.wall || "#6a5a3a", h = tileHash(x, y), i = y * W + x;
-  if (!gd && prop[i]) { drawRock(px, py, h); return; }
+  if (!gd && prop[i]) { const ob = TILE.obst.length && art(TILE.obst[h % TILE.obst.length]); if (ob) { ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px + T * .06, py + T * .12, T * .92, T * .9); drawFit(ob, px - T * .02, py - T * .02, T * 1.04, T * 1.04); return; } drawRock(px, py, h); return; }
   if (!gd) { const im = art(TILE.hedge[h % TILE.hedge.length]); if (im) { ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px, py + T * .15, T + .5, T * .75); drawFit(im, px - T * .04, py - T * .02, T * 1.08, T * 1.04); return; } }
   ctx.fillStyle = base; ctx.fillRect(px, py, T + .5, T + .5);
   ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(px + T * .08, py + T * .08, T * .84, T * .18);
@@ -978,7 +984,7 @@ function laneArt(k, x, y, i) {
   const h = tileHash(x, y);
   if (k === "alt" && TILE.alt) return TILE.alt[h % TILE.alt.length];
   if (k === "mud") return TILE.mud; if (k === "quick") return TILE.quick; if (k === "stag") return TILE.stag;
-  if (k === "river") return TILE.full; if (k === "flood") return TILE[fl.state] || TILE.partial;
+  if (k === "river") return TILE.full; if (k === "wine") return TILE.wine; if (k === "flood") return TILE[fl.state] || TILE.partial;
   return TILE.path[h % TILE.path.length];
 }
 function drawTiles() {
@@ -992,7 +998,7 @@ function drawTiles() {
     if (!img(laneArt(k === "zone" || k === "bridge" || k === "pen" ? "floor" : k, x, y, i), px, py)) { ctx.fillStyle = k === "river" || k === "flood" ? "#3fb8b4" : (LOOK.floor || "#d8c08a"); ctx.fillRect(px, py, pad, pad); }
     if (k === "flood" && fl.state === "partial") { ctx.fillStyle = "rgba(60,180,190,0.25)"; ctx.fillRect(px, py, pad, pad); }
     if (k === "fence") { const im = art(TILE.fence); if (TERRAIN.drawFence(ctx, im, art(TILE.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y))) { /* fence v2 (Dec 23) */ } else { ctx.fillStyle = "#a5642c"; ctx.fillRect(px + 2, py + T * .4, T - 4, T * .2); } }
-    if (k === "shrine") drawShrine(px, py);
+    if (k === "shrine") { const sh = TILE.shrine && art(TILE.shrine); if (sh) { ctx.fillStyle = "rgba(255,230,150,.3)"; ctx.beginPath(); ctx.arc(px + T / 2, py + T / 2, T * .5, 0, 7); ctx.fill(); drawFit(sh, px - T * .05, py - T * .25, T * 1.1, T * 1.2); } else drawShrine(px, py); }
     if (k === "zone" && zone[i] && GOD.zones[zone[i]].tint) { ctx.fillStyle = GOD.zones[zone[i]].tint; ctx.fillRect(px, py, pad, pad); }
     if (k === "bridge") { ctx.fillStyle = "#9d907a"; ctx.beginPath(); ctx.roundRect(px + T * .06, py + T * .12, T * .88, T * .76, T * .2); ctx.fill(); ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 2; ctx.stroke(); label(GOD.bridgeLabel || "stone", px + T / 2, py + T / 2, Math.max(7, T * .22), "#5a2a00", "rgba(255,240,200,.9)"); }
     if (gd && gd.look === "lotus" && k !== "wall") { ctx.fillStyle = k === "river" ? "rgba(240,150,190,.55)" : "rgba(120,190,110,.55)"; ctx.beginPath(); ctx.ellipse(px + T / 2, py + T / 2, T * .38, T * .3, 0, 0, 7); ctx.fill(); if (k !== "river") { ctx.fillStyle = "#f6a6c8"; ctx.beginPath(); ctx.arc(px + T / 2, py + T / 2, T * .12, 0, 7); ctx.fill(); } }
@@ -1011,6 +1017,7 @@ function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); 
 function drawGoat(g) {
   const x = g.x * T, foot = (g.y + .3) * T, h = T * 1.0;
   if (g.st === "dead") return;
+  if (HOOK.drawGoat && HOOK.drawGoat(ctx, T, g, PH)) return;   // a level with its own goat art (Dionysus)
   shadow(x, foot, T * .3);
   const moving = (g.st === "follow" || g.st === "scatter" || g.st === "drawn") && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002; g.lx = g.x; g.ly = g.y;
   if (g.st === "fainted") { drawFeet(sprite("goatFaint"), x, foot, h * .7, g.face < 0); ctx.strokeStyle = "#2f7d3a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, foot - h * .45, T * .42, -Math.PI / 2, -Math.PI / 2 + (1 - g.t / (g.tMax || TUNE.faintTime)) * 6.283); ctx.stroke(); return; }
@@ -1035,6 +1042,7 @@ function drawHero() {
   if (hero.stones) label(`${hero.stones} stone${hero.stones > 1 ? "s" : ""}`, x + T * .5, foot - h * .5, Math.max(8, T * .19), "#5a2a00", "rgba(255,240,200,.9)");
 }
 function drawGod() {   // PLACEHOLDER: a dignified halo with the god's name, no face
+  if (HOOK.drawGod && HOOK.drawGod(ctx, T, god, PH)) return;   // a god Kelly has drawn (Dionysus)
   const x = god.x * T, y = god.y * T, K = god.K, c = LOOK.god || "#f2c230";
   if (K.aura) ring(x, y, K.aura.radius * T, K.aura.fear > 0 ? "#7a2a8a" : K.aura.lull ? "#b0307a" : "#3a9a4a", .07, true, time * T * .4);
   ctx.save(); const gl = ctx.createRadialGradient(x, y - T * .4, T * .1, x, y - T * .4, T * .95); gl.addColorStop(0, "rgba(255,240,170,.9)"); gl.addColorStop(1, "rgba(255,240,170,0)");
@@ -1048,6 +1056,7 @@ function drawGod() {   // PLACEHOLDER: a dignified halo with the god's name, no 
   if (K.mark) label(K.mark, x, y + T * .55, Math.max(8, T * .2));
 }
 function drawMob(m) {
+  if (m.K.role === "hook") { if (HOOK.mobDraw) HOOK.mobDraw(ctx, T, m, PH); return; }
   const K = m.K, x = m.x * T, y = m.y * T, a = m.mode === "yield" ? Math.max(0, m.fade / 1.6) : 1;
   if (K.strike > 0 && m.mode !== "eat" && m.mode !== "yield" && !(m.pinT > 0)) {
     const near = goats.some(g => prey(g) && dist(g, m) < K.strike + .8);
@@ -1121,6 +1130,7 @@ function draw() {
   if (ally) things.push({ y: ally.y - .01, d: drawAlly });
   if (mount && !mount.riding) things.push({ y: mount.y, d: drawMountWaiting });
   for (const m of mobs) things.push({ y: m.K.role === "carrier" && m.mode !== "perch" ? 1e6 : m.y - .01, d: () => drawMob(m) });
+  if (HOOK.things) HOOK.things(things, PH);   // tall pieces a god.js draws in depth order with everyone (Dionysus's vines)
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
   if (HOOK.draw) HOOK.draw(ctx, T, PH);
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
@@ -1135,7 +1145,7 @@ function draw() {
   drawWeather();
   ctx.restore(); ctx.save();
   drawDark(); drawPushArrow(); drawMiniMap(); drawIntro();
-  if (state === "play") label("PLACEHOLDER ART", 70, 14, 10, "#fff", "rgba(138,90,0,.85)");
+  if (state === "play" && !GOD.realArt) label("PLACEHOLDER ART", 70, 14, 10, "#fff", "rgba(138,90,0,.85)");
   if (stick) { ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 40, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(stick.cx, stick.cy, 14, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
@@ -1149,7 +1159,7 @@ const PH = {
   get ev() { return ev; }, get fl() { return fl; }, get dark() { return dark; }, get push() { return push; }, get groupTiles() { return groupTiles; }, get temp() { return temp; }, get pushWalls() { return PUSHW; },
   auto: null,
   tileAt, idx, ctr, dist, canSee, route, reach, live, see, say, pop, popBig, tempOpen, openGroup, closeGroup, closeTile, setOpen, callGoat, placeGod, stunHero,
-  heroBlocks, goatBlocks, goatPass, mobCfg, label, ring, token, safeAt, lane, occupied, penWhy, kindOf,
+  heroBlocks, goatBlocks, goatPass, mobCfg, label, ring, token, safeAt, lane, occupied, penWhy, kindOf, goatMove, moveAxis, drawFeet, drawFit, TUNE, art, load, flockRemove(g) { const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1); },
   after(secs, fn) { timers.push({ t: secs, fn }); },
   setDark(on, r, fear, o = {}) { dark = { on, r: r || dark.r, fear: fear || 0, at: o.at || null, heroR: o.heroR || 0, tint: o.tint || null, hideMap: !!o.hideMap }; if (on) see("dark"); },
   kill, scatterSpot, inLight, faint,

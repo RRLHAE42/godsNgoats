@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gods and Goats: Tapio level</title>
+<title>Gods N Goats: Tapio level</title>
 <meta name="claude:search" content="A playable test build of the Tapio level from a browser game about a shepherd herding fainting goats through the realms of old gods. In a Finnish spruce forest maze, Tapio, the forest king, casts a magic mist that moves the hedges, trees and rocks so the maze rearranges itself, and the frightened goats charge off, smashing through hedges and rocks and knocking the shepherd over. Gather them into the pen before the clock runs out. Cartoon art, easy, medium and hard maps. Like a shifting top-down maze or herding arcade game.">
+<link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
+<meta property="og:title" content="Gods N Goats: Tapio">
+<meta property="og:description" content="Lead your fainting goats through the realm of Tapio. Goatliness is next to godliness.">
+<meta property="og:image" content="../terrain/art/brand/og-image.png">
+<meta property="og:image:alt" content="Gods N Goats">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -66,7 +73,7 @@ body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:1
 <body>
 <div class="wrap">
   <header>
-    <h1>Gods and Goats</h1>
+    <h1>Gods N Goats</h1>
     <div class="level" id="levelName">Tapio's forest · Medium</div>
   </header>
   <div class="hud">
@@ -81,6 +88,7 @@ body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:1
       <div class="card">
         <img class="who" id="ovImg" src="art/clean/tapio.png" alt="Tapio">
         <div>
+          <img class="brandmark" src="../terrain/art/brand/logo-small.png" alt="Gods N Goats">
           <h2 id="ovTitle">Tapio</h2>
           <p id="ovText">Your goats have wandered into the forest of Tapio, the old king of the Finnish woods. His magic mist moves the forest around you.</p>
           <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> Lead them in through its gate, or bring them to a shrine and it sends them to the pen for you.</p>

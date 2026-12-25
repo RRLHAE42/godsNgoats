@@ -27,7 +27,10 @@
     "potato-overgrown":{ hero: .3,  herd: B,   src: "K" },   // it blocks; only the llamas can mow it (AI: the shepherd wades slowly)
     "water-partial":   { hero: .5,  herd: .5,  src: "K" },   // "partial flood, which you can walk through" (speed AI)
     "water-dry":       { hero: 1,   herd: 1,   src: "K" },
-    "water-stagnant":  { hero: .45, herd: .45, src: "AI" }
+    "water-stagnant":  { hero: .45, herd: .45, src: "AI" },
+    // Dec 25, Dionysus (Kelly: "when you move the barrel, that section where the barrel was should be kind of slippery. And have
+    // wine through it, but you should still be able to walk through it"). Speeds and how slippery (slide .8) are AI assumption.
+    "wine":            { hero: 1.2, herd: 1.2, src: "K", slide: .8 }
   };
   const obstacles = {
     "wall": "hedges, thorns, rocks, trees, stone walls and the border (K)",
@@ -76,6 +79,8 @@
   function rule(kind) { return lanes[kind] || lanes.path; }
   window.TERRAIN = {
     lanes, obstacles, kit,
+    // how slippery a kind of ground is, 0 (grip) to 1 (no grip); slide: true counts as .8 (AI assumption)
+    slip(kind) { const r = lanes[kind]; return !r || !r.slide ? 0 : r.slide === true ? .8 : r.slide; },
     pace(kind, who) { const r = rule(kind)[who === "hero" ? "hero" : "herd"]; return r === B ? .3 : r; },
     blocks(kind, who) {
       if (kind in obstacles) return !(who === "hero" && kind in fenceHero);
@@ -96,7 +101,9 @@
       // Egyptian pack (Dec 24, AI assumption): desert sand paths with quicksand as the slow ground (Ra, Set, Anubis's necropolis)
       desert:      { path: ["sand-path"], quicksand: "quicksand" },
       // Mesopotamian pack (Dec 25, AI assumption): the grass steppe of Uruk, mud as the slow ground (Dumuzi's sheepfolds)
-      steppe:      { path: ["grassland"], mud: "mud" }
+      steppe:      { path: ["grassland"], mud: "mud" },
+      // Dec 25 (AI assumption): Dionysus's vineyard terraces: warm earth paths with fallen leaves, mud, and the wine a cracked barrel spills
+      vineyard:    { path: ["vineyard-path-1", "vineyard-path-2"], mud: "mud", wine: "wine-puddle" }
     },
     art: (name) => "../terrain/art/" + name + ".png",
     kitArt: (file) => "../terrain/art/" + file,
