@@ -544,6 +544,7 @@ addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCas
 
 // ---------- input: phone tilt (works where the page is allowed motion, on HTTPS) ----------
 let tiltBase = null, tiltSeen = false, tiltOn = false;
+addEventListener("levelresume", () => { tiltBase = null; });   // hold the phone comfortably again after the Menu
 function onTilt(e) {
   if (e.beta == null || e.gamma == null) return;
   tiltSeen = true;
@@ -634,7 +635,7 @@ const INTRO = () => [
   ...(GOD.intro || []).map(c => ({ view: () => focusOf(c.focus), title: c.title, text: c.text, src: c.src })),
   { view: () => overview(), title: "The maze kit", text: "Every maze is built from the same kit: hedges, rocks that block the way, a fence your goats can't cross (you can hop it), ground that slows everyone, and a shrine that sends the goats with you to the pen once the pen is open.", src: "maze kit (AI assumption); placeholder rocks and shrine" },
   { view: () => focusOf("pen"), title: "The pen is the goal", text: (GOD.penText || "Lead goats in through its gate.") + " When the clock runs out, your score is how many are in the pen.", src: GOD.penSrc || "" },
-  { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? "Drag on the maze to steer; drag all the way out to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
+  { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
 ];
 let introCards = [];
 const INTRO_SECS = 5;
@@ -667,7 +668,7 @@ function drawIntro() {
 }
 function go(i) {
   level = i; askTilt(); lockLandscape(); start(true); introCards = INTRO();
-  setTimeout(() => { $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still." : isPhone() ? "Drag anywhere on the maze to steer." : "Arrow keys or WASD to move. R restarts. Placeholder art: shapes stand in until Kelly draws this god."; }, 1200);
+  setTimeout(() => { $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still." : isPhone() ? "Tilt phone to steer. If it doesn't move you, drag on the maze." : "Arrow keys or WASD to move. R restarts. Placeholder art: shapes stand in until Kelly draws this god."; }, 1200);
 }
 document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => go(+b.dataset.level)));
 function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.classList.toggle("on", +b.dataset.level === level)); }
@@ -1130,8 +1131,8 @@ window.GAME = PH;
 // ---------- loop ----------
 let prev = performance.now();
 function frame(now) {
-  const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-  if (state === "play") step(dt); else time += dt;
+  const dt = window.levelPaused ? 0 : Math.min(.05, (now - prev) / 1000); prev = now;   // paused while the Menu is open (nav.js)
+  if (state === "play") { if (dt) step(dt); } else time += dt;
   if (state === "intro" && (intro.t += dt) > INTRO_SECS) nextIntro();
   aimCamera(Math.min(1, dt * 8));
   shake = Math.max(0, shake - dt);

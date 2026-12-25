@@ -88,7 +88,7 @@ body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:1
           <div class="icons" id="ovIcons"><img src="art/sun.svg" alt="Summer"><img src="art/snow.svg" alt="Winter"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: drag on the maze to steer.</p>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: tilt phone to steer.</p>
         </div>
       </div>
     </div>
@@ -112,10 +112,11 @@ body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:1
       <li>AI assumption: she moves slower than you and patrols the paths near where she starts, goats in the pen are safe from her, and the shepherd isn't affected.</li>
       <li>AI assumption, three maps: Easy is smaller, with 6 goats, two shrines, longer seasons (45 and 30 seconds) and a slower Siren with a smaller circle and patrol. Medium has 8 goats, two shrines, 35 and 25 second seasons. Hard is bigger, with 10 goats, one shrine, more fences, shorter seasons (28 and 22 seconds) and a faster Siren with a wider circle.</li>
       <li>AI assumption: no pass mark. Any count finishes the level, and saving none sends you back to try again. The maze layout is a first pass.</li>
-      <li>Phone: drag on the maze to steer. Tilt is switched off inside this page viewer; it needs the game on its own web address.</li>
+      <li>Phone: tilt phone to steer. If your phone blocks tilt, drag on the maze instead.</li>
     </ul>
   </details>
 </div>
+<script src="../nav.js"></script>
 <script src="../terrain/terrain.js"></script>
 <script src="assets.js"></script>
 <script src="levels.js"></script>
