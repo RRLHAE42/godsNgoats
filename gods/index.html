@@ -33,12 +33,6 @@ h1{font:400 clamp(34px,6vw,56px)/1.05 Marcellus,Georgia,serif;margin:0 0 4px}
 .god .tok small{font:700 12px Inter,system-ui,sans-serif;color:#8a5a00;text-transform:uppercase;letter-spacing:.04em}
 .pack{grid-column:1/-1;font:400 24px Marcellus,Georgia,serif;margin:10px 0 -4px;color:var(--cream)}
 .pack small{font:600 14px Inter,system-ui,sans-serif;color:var(--muted);margin-left:8px}
-#play{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
-#play.on{display:flex}
-#bar{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--deep);border-bottom:2px solid var(--line)}
-#back{background:var(--cream);color:#1d1b18;border:2px solid var(--line);border-radius:999px;padding:6px 14px;font:700 15px Inter,sans-serif;cursor:pointer;min-height:40px}
-#playing{font:400 20px Marcellus,Georgia,serif}
-iframe{flex:1;width:100%;border:0}
 @media (prefers-reduced-motion:reduce){.god:hover,.god:focus-visible{transform:none}}
 </style>
 </head>
@@ -48,10 +42,6 @@ iframe{flex:1;width:100%;border:0}
   <p class="tag">Goatliness is next to godliness.</p>
   <p class="sub">Your goats have bolted into the realms of the gods. Pick a realm, then pick a maze: easy, medium or hard.</p>
   <div class="gods" id="gods"></div>
-</div>
-<div id="play">
-  <div id="bar"><button id="back" type="button">← All gods</button><span id="playing"></span></div>
-  <iframe id="game" title="Gods and Goats level" allow="fullscreen; accelerometer; gyroscope"></iframe>
 </div>
 <script>
 {
@@ -79,7 +69,7 @@ iframe{flex:1;width:100%;border:0}
     { id: "durga", name: "Durga", lofi: true, token: true, text: "The Himalayan passes through nine dark nights. Her weapons help; Mahishasura changes form." },
     { id: "krishna", name: "Krishna", lofi: true, token: true, text: "Vrindavan. His flute calls the goats; shelter them under Govardhan hill from Indra's storm." }
   ];
-  const el = document.getElementById("gods"), menu = document.getElementById("menu"), play = document.getElementById("play"), frame = document.getElementById("game");
+  const el = document.getElementById("gods"), menu = document.getElementById("menu");
   for (const g of GODS) {
     if (g.pack) { const h = document.createElement("h2"); h.className = "pack"; h.textContent = g.pack; if (g.note) { const n = document.createElement("small"); n.textContent = g.note; h.append(n); } el.append(h); }
     const b = document.createElement("button"); b.type = "button"; b.className = "god" + (g.id ? "" : " soon") + (g.lofi ? " lofi" : "");
@@ -94,13 +84,8 @@ iframe{flex:1;width:100%;border:0}
     if (g.id) b.addEventListener("click", () => open(g)); else b.disabled = true;
     el.append(b);
   }
-  function open(g) {
-    frame.src = base + g.id + "/index.html";
-    document.getElementById("playing").textContent = g.name;
-    menu.hidden = true; play.classList.add("on");
-    frame.onload = () => { try { frame.contentWindow.focus(); } catch (_) {} };
-  }
-  document.getElementById("back").addEventListener("click", () => { frame.src = "about:blank"; play.classList.remove("on"); menu.hidden = false; });
+  // Each level opens at its own address and has its own Menu button (nav.js) to come back here.
+  function open(g) { location.href = base + g.id + "/"; }
 }
 </script>
 </body>
