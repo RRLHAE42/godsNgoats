@@ -4,7 +4,7 @@
 // Loads before each level's own scripts. To add a god, add a line here and to the menu in gods/index.html.
 (() => {
   const GODS = [
-    ["persephone", "Persephone", "persephone"], ["pan", "Pan", "pan"], ["hades", "Hades", "hades"], ["dionysus", "Dionysus", "dionysus"], ["cernunnos", "Cernunnos", "cern"],
+    ["persephone", "Persephone", "persephone"], ["pan", "Pan", "pan"], ["hades", "Hades", "hades"], ["dionysus", "Dionysus", "dionysus"], ["athena", "Athena", "athena"], ["cernunnos", "Cernunnos", "cern"],
     ["tapio", "Tapio", "tapio"], ["pachamama", "Pachamama", "pachamama"], ["sobek", "Sobek", "sobek"],
     ["baal", "Baal", "baal", 1], ["ahpuch", "Ah Puch", "ahpuch", 1], ["ganesha", "Ganesha", "", 1], ["brahma", "Brahma", "", 1],
     ["vishnu", "Vishnu", "", 1], ["shiva", "Shiva", "", 1], ["rama", "Rama", "", 1], ["hanuman", "Hanuman", "", 1],

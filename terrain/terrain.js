@@ -30,7 +30,9 @@
     "water-stagnant":  { hero: .45, herd: .45, src: "AI" },
     // Dec 25, Dionysus (Kelly: "when you move the barrel, that section where the barrel was should be kind of slippery. And have
     // wine through it, but you should still be able to walk through it"). Speeds and how slippery (slide .8) are AI assumption.
-    "wine":            { hero: 1.2, herd: 1.2, src: "K", slide: .8 }
+    "wine":            { hero: 1.2, herd: 1.2, src: "K", slide: .8 },
+    // Dec 25, Athena (AI assumption, from her Figma spec: "Arachne's webs slow lanes (0.4)"): a web strung across a lane
+    "web":             { hero: .4,  herd: .4,  src: "AI" }
   };
   const obstacles = {
     "wall": "hedges, thorns, rocks, trees, stone walls and the border (K)",

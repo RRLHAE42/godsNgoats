@@ -103,7 +103,7 @@ const kindOf = t => t === "floor" || t === "zone" ? (GOD.floorKind || "path") : 
 const heroBlocks = t => (hero && hero.flyT > 0 && (t === "river" || t === "flood")) ? false : TERRAIN.blocks(kindOf(t), "hero");
 const goatBlocks = t => (t === "pen" && lockWhy) ? true : TERRAIN.blocks(kindOf(t), "herd");
 const groundPace = o => TERRAIN.pace(kindOf(tileAt(o.x, o.y)), o === hero ? "hero" : "herd") * (o === hero && mount && mount.riding ? (mount.K.speed || 1) : 1);
-const lane = t => t === "floor" || t === "alt" || t === "mud" || t === "zone" || t === "bridge" || t === "wine";
+const lane = t => t === "floor" || t === "alt" || t === "mud" || t === "zone" || t === "bridge" || t === "wine" || t === "web";   // web: Athena's Arachne webs (Dec 25)
 const occupied = i => idx(hero.x, hero.y) === i || goats.some(g => live(g) && idx(g.x, g.y) === i) || (ally && ally.won && idx(ally.x, ally.y) === i);
 function canSee(a, b) {   // nothing but walls blocks a line of sight
   const n = Math.ceil(dist(a, b) / .2);
@@ -944,6 +944,7 @@ function ring(x, y, r, color, fillA = .08, dash = true, spin = 0) {
   ctx.globalAlpha = fillA; ctx.fillStyle = color; ctx.fill(); ctx.restore();
 }
 function drawWall(px, py, x, y, gd) {   // hedges: Kelly's hedge art (maze kit); PLACEHOLDER group walls and obstacles: plain shapes
+  if (HOOK.drawWall && HOOK.drawWall(ctx, T, px, py, x, y, gd, PH)) return;   // a level that draws its own walls (Athena's hedges, looms and statue, Dec 25)
   const base = (gd && gd.color) || LOOK.wall || "#6a5a3a", h = tileHash(x, y), i = y * W + x;
   if (!gd && prop[i]) { const ob = TILE.obst.length && art(TILE.obst[h % TILE.obst.length]); if (ob) { ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px + T * .06, py + T * .12, T * .92, T * .9); drawFit(ob, px - T * .02, py - T * .02, T * 1.04, T * 1.04); return; } drawRock(px, py, h); return; }
   if (!gd) { const im = art(TILE.hedge[h % TILE.hedge.length]); if (im) { ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(px, py + T * .15, T + .5, T * .75); drawFit(im, px - T * .04, py - T * .02, T * 1.08, T * 1.04); return; } }

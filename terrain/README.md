@@ -24,6 +24,7 @@ says which tiles it draws. Source: **K** = Kelly said it, **AI** = AI assumption
 | Water, dry bed | 1 | 1 | K | Pachamama, Sobek |
 | Water, stagnant (Sobek's marsh) | 0.45 | 0.45 | AI | ready for Sobek |
 | Wine (spilled from a cracked barrel) | 1.2, slippery (slide .8: less grip to start, turn and stop) | 1.2; goats on it get a little nervous (+8 fear a second) | K (walkable, slippery) / AI (speeds, grip, fear, spreads to up to 2 path tiles beside the barrel's old tile, soaks away after 40 s) | Dionysus |
+| Web (Arachne's, across a lane) | 0.4 | 0.4 | AI (from Athena's spec page: "Arachne's webs slow lanes (0.4)") | Athena |
 
 ## Obstacles (they block)
 
