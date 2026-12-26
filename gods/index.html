@@ -92,12 +92,15 @@ h1.logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 18px 
     { id: "dumuzi", name: "Dumuzi", lofi: true, token: true, text: "The steppe of Uruk. His song gathers the flock; pen half in spring, then the level flips below with Geshtinanna." },
     { id: "enki", name: "Enki", lofi: true, token: true, text: "Eridu's canals. Work the sluice gates, load the me tablets and bring the boat to Uruk past his enkum." }
   ];
+  // Player mode (Dec 26, as in nav.js): visitors don't see our working notes. ?notes=1 shows them, ?notes=0 hides them again.
+  let notes = false;
+  try { const q = new URLSearchParams(location.search).get("notes"); if (q !== null) sessionStorage.setItem("gngNotes", q === "0" ? "" : "1"); notes = !!sessionStorage.getItem("gngNotes"); } catch (_) { notes = /[?&]notes=(?!0)/.test(location.search); }
   const el = document.getElementById("gods"), menu = document.getElementById("menu");
   for (const g of GODS) {
     if (g.pack) { const h = document.createElement("h2"); h.className = "pack"; h.textContent = g.pack; if (g.note) { const n = document.createElement("small"); n.textContent = g.note; h.append(n); } el.append(h); }
     const b = document.createElement("button"); b.type = "button"; b.className = "god" + (g.id ? "" : " soon") + (g.lofi ? " lofi" : "");
     if (g.art) { const im = document.createElement("img"); im.src = base + g.art; im.alt = ""; b.append(im); }
-    else if (g.token) { const t = document.createElement("div"); t.className = "tok"; t.textContent = g.name; const s = document.createElement("small"); s.textContent = "placeholder"; t.append(s); b.append(t); }
+    else if (g.token) { const t = document.createElement("div"); t.className = "tok"; t.textContent = g.name; if (notes) { const s = document.createElement("small"); s.textContent = "placeholder"; t.append(s); } b.append(t); }
     if (g.lofi) { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = "Coming soon"; b.append(bd); }
     const h = document.createElement("h2"); h.textContent = g.name;
     const p = document.createElement("p"); p.textContent = g.text;

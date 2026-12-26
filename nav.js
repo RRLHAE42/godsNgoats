@@ -1,3 +1,87 @@
+// Player mode (Dec 26). Kelly said yes to: "hide our working notes on the level pages in the next upload".
+// Visitors see how to play; the team's working notes (Kelly's rule / AI assumption labels, "to draw" lists,
+// test-build captions, placeholder notes) stay in the source and are only hidden on the page.
+// Add ?notes=1 to any level address to see the notes again (kept for this browser tab); ?notes=0 hides them.
+// AI assumption: player mode is the default, so every upload and test page made from this branch is a player build.
+(() => {
+  let notes = false;
+  try {
+    const q = new URLSearchParams(location.search).get("notes");
+    if (q !== null) sessionStorage.setItem("gngNotes", q === "0" ? "" : "1");
+    notes = !!sessionStorage.getItem("gngNotes");
+  } catch (_) { notes = /[?&]notes=(?!0)/.test(location.search); }
+  const PLAYER = !notes;
+  window.GNG_PLAYER = PLAYER;
+
+  // Sentences that are about how we built the level, not how to play it.
+  const DEV = /Kelly|\bAI\b|assumption|placeholder|stand-in|stand in for|stands in\b|'s stand in\b|they\/them|she\/her|he\/him|borrowed|Figma|\bdrew\b|\bdrawings?\b|to draw|is drawing|this build|test build|first pass|\bspec\b|terrain pack|shared engine|the symbol is|\bpage\b|in progress|named the art/i;
+  const FIX = [
+    [/,? and she drew how they eat in the water and on land/g, ""],
+    [/,? from (?:her|his|the) spec(?: page)?/g, ""],
+    [/ \(your count\)/g, ""],
+    [/Dionysus is a they\/them god\. They have a standing pose, a walking pose and a power pose\. When they strike/g, "When Dionysus strikes"],
+    [/"Kick Ravana's butt to clear the level":/g, "Kick Ravana's butt to clear the level:"],
+    [/\bGround,? from the shared terrain pack:\s*/gi, "Ground: "],
+    [/^Ground from the shared terrain pack:\s*/i, "Ground: "]
+  ];
+  function clean(t) {
+    if (t == null) return t;
+    let s = String(t);
+    for (const [re, to] of FIX) s = s.replace(re, to);
+    // source labels: "Kelly's rule:", "AI assumption:", "AI assumption (spec):", "AI assumption, the mazes:" ...
+    s = s.replace(/\b(?:AI assumptions?|Kelly's rules?)(?:\s*\([^()]*\))?(?:,[^:.()]{0,50})?:\s*/g, "");
+    // notes in brackets: "(AI assumption)", "(Kelly's rule)", "(AI assumption, from the spec)"
+    s = s.replace(/\s*\([^()]*(?:Kelly|\bAI\b|assumption|\bspec\b|placeholder)[^()]*\)/gi, "");
+    const parts = s.replace(/([.!?])\s+/g, "$1\u0000").split("\u0000").filter(p => p && !DEV.test(p));
+    s = parts.join(" ").replace(/\s{2,}/g, " ").trim();
+    return s.replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bThree new ((?:[a-z]+ )?)mazes, made for this level\./gi, "Three $1mazes.");
+  }
+  window.GNG_clean = t => PLAYER ? clean(t) : t;
+  if (!PLAYER) return;
+
+  document.documentElement.classList.add("player");
+  const css = document.createElement("style");
+  css.textContent = "html.player .dev,html.player .chip.ph{display:none!important}html.player #controlsNote:empty{display:none}";
+  document.head.append(css);
+  document.title = document.title.replace(/\s*\(placeholder\)/i, "");
+
+  // Build captions: the note under the playfield. The engines write the controls into it after Play.
+  const note = document.getElementById("controlsNote");
+  if (note) { note.dataset.notes = note.textContent; note.textContent = ""; }
+
+  // The rule list: each item is copied without its source label; items only about art or the build are left out.
+  // The original items stay in the page, hidden.
+  document.querySelectorAll("details").forEach(d => {
+    const sum = d.querySelector("summary");
+    if (sum && /plays/i.test(sum.textContent)) { sum.dataset.notes = sum.textContent; sum.textContent = "How this level plays"; }
+    let kept = 0;
+    d.querySelectorAll("li").forEach(li => {
+      li.classList.add("dev");
+      const raw = li.textContent.trim();
+      if (/^(Still to draw|Placeholder|PLACEHOLDERS?)\b/i.test(raw)) return;
+      const c = clean(raw);
+      if (!c) return;
+      const p = document.createElement("li"); p.className = "play"; p.textContent = c; li.after(p); kept++;
+    });
+    if (!kept) d.classList.add("dev");
+  });
+
+  // Text the engines write while you play (the goal chip, messages, the intro and end cards).
+  const IDS = ["ovRule", "ovGoal", "ovText", "controlsNote", "msg", "goal"];
+  const tidy = el => {
+    if (!el) return;
+    if (el.children.length) {   // keep markup such as <b>: clean each text piece
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) { if (!DEV.test(n.nodeValue) && !/\(/.test(n.nodeValue)) continue; const lead = /^\s/.test(n.nodeValue) ? " " : "", c = clean(n.nodeValue); if (n.nodeValue !== lead + c) n.nodeValue = c ? lead + c : ""; }
+    } else { const c = clean(el.textContent); if (c !== el.textContent.trim()) el.textContent = c; }
+  };
+  const pick = () => [...IDS.map(id => document.getElementById(id)), ...document.querySelectorAll("#overlay .small")];
+  pick().forEach(tidy);
+  const mo = new MutationObserver(() => { mo.disconnect(); pick().forEach(tidy); watch(); });
+  const watch = () => pick().forEach(el => el && mo.observe(el, { childList: true, characterData: true, subtree: true }));
+  watch();
+})();
+
 // The Menu button on every level: pick a different god, or go back to the main menu.
 // Kelly (Dec 25): "You should be able to pick a different god and go back to the main menu from any level".
 // AI assumptions: "main menu" is the game's own menu at /play/; the level pauses while this is open.

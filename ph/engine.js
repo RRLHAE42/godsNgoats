@@ -37,6 +37,8 @@ const TUNE = {
 
 const cv = document.getElementById("game"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
+// Player mode (Dec 26, nav.js): visitors don't see our working notes; the notes stay in levels.js and here.
+const PLAYER = typeof window !== "undefined" && !!window.GNG_PLAYER, PCLEAN = t => PLAYER && window.GNG_clean ? window.GNG_clean(t) : t;
 const hud = { saved: $("saved"), total: $("total"), alive: $("alive"), msg: $("msg"), goal: $("goal") };
 const overlay = $("overlay"), ovTitle = $("ovTitle"), ovText = $("ovText"), ovRule = $("ovRule"), ovImg = $("ovImg");
 
@@ -679,6 +681,7 @@ const INTRO = () => [
   { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
 ];
 let introCards = [];
+const playerCards = cards => PLAYER ? cards.map(c => Object.assign({}, c, { text: PCLEAN(c.text), src: "" })) : cards;   // player mode: no source line, no notes in the text
 const INTRO_SECS = 5;
 function nextIntro() {
   if (state !== "intro") return;
@@ -708,8 +711,8 @@ function drawIntro() {
   ctx.restore();
 }
 function go(i) {
-  level = i; askTilt(); lockLandscape(); start(true); introCards = INTRO();
-  setTimeout(() => { $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still." : isPhone() ? "Tilt phone to steer. If it doesn't move you, drag on the maze." : "Arrow keys or WASD to move. R restarts. Placeholder art: shapes stand in until Kelly draws this god."; }, 1200);
+  level = i; askTilt(); lockLandscape(); start(true); introCards = playerCards(INTRO());
+  setTimeout(() => { $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still." : isPhone() ? "Tilt phone to steer. If it doesn't move you, drag on the maze." : (PLAYER ? "Arrow keys or WASD to move. R restarts." : "Arrow keys or WASD to move. R restarts. Placeholder art: shapes stand in until Kelly draws this god."); }, 1200);
 }
 document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => go(+b.dataset.level)));
 function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.classList.toggle("on", +b.dataset.level === level)); }
@@ -723,7 +726,7 @@ function finish(won, timeUp) {
   $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false; unturn();
 }
 let msgTimer = 0;
-function say(t) { hud.msg.textContent = t; msgTimer = 3.5; }
+function say(t) { hud.msg.textContent = PCLEAN(t); msgTimer = 3.5; }
 function pop(x, y, t) { popups.push({ x, y, t, life: 1.2 }); }
 function popBig(x, y, t) { popups.push({ x, y, t, life: 1.8, big: true }); }
 
@@ -1157,7 +1160,7 @@ function draw() {
   drawWeather();
   ctx.restore(); ctx.save();
   drawDark(); drawPushArrow(); drawMiniMap(); drawIntro();
-  if (state === "play" && !GOD.realArt) label("PLACEHOLDER ART", 70, 14, 10, "#fff", "rgba(138,90,0,.85)");
+  if (state === "play" && !GOD.realArt && !PLAYER) label("PLACEHOLDER ART", 70, 14, 10, "#fff", "rgba(138,90,0,.85)");
   if (stick) { ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 40, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(stick.cx, stick.cy, 14, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
