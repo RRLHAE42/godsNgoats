@@ -5,8 +5,10 @@
 //   - "It has a baby in this level, so there's a baby that walks around. Like you can make baby goats walk around."
 //   - "there's a bunch of loom walls, there's a bunch of olive hedges, there's a movable wall, there's Athena's power up,
 //     which coincides with the taunt with the owls." "Oh, I'll let you hide the map... obscure it however you need."
+//   - "Her goats don't faint, but they have babies, and then the babies wander around away from their mother, so you have
+//     to collect them separately."
 //  AI assumptions: how the map is hidden (night fog with a small light round the shepherd and a dim memory of where you
-//  have been), how the owl reveals it, the sapling and agora, the feathers, the kids' rules, Arachne, the Gorgon statue,
+//  have been), how the owl reveals it, the sapling and agora, the feathers, how the kids come and stray, that adults still get scared and that kids can faint, Arachne, the Gorgon statue,
 //  the loom beat, and every timing and size.
 // ============================================================
 (() => {
@@ -150,28 +152,39 @@ window.GOD_HOOK = {
       m.bleat += dt;
       if (m.bleat >= 1.5 && !m.kid) {   // the "pop": a kid appears beside her (drawn in her strip until it ends)
         let x = g.x - (g.face || 1) * .45, y = g.y; if (PH.goatBlocks(PH.tileAt(x, y))) { x = g.x; y = g.y; }
-        m.kid = { x, y, fear: 0, st: "idle", t: 0, face: g.face || 1, grace: 1.5, lullT: 0, kid: true, mother: g, hidden: true, pf: 0 };
+        m.kid = { x, y, fear: 0, st: "idle", t: 0, face: g.face || 1, grace: 1.5, lullT: 0, kid: true, mother: g, hidden: true, pf: 0, strayT: 0 };
         m.kid.stunT = K.bleat - 1.5 + .05;   // it stays put, out of reach, until the strip ends
         PH.goats.push(m.kid); PH.see("kid-pop");
       }
-      if (m.bleat >= K.bleat) { m.bleat = 3; if (m.kid) m.kid.hidden = false; PH.see("kid"); PH.say("An angora kid! It counts like any goat. It follows its mother, wanders off, and scares easily."); }
+      if (m.bleat >= K.bleat) { m.bleat = 3; if (m.kid) { m.kid.hidden = false; m.kid.strayT = K.stray; m.kid.lullT = K.stray; } PH.see("kid"); PH.say("An angora kid! It wanders off away from its mother: go back and collect it on its own. It counts like any goat."); }
     }
     for (const k of PH.goats) {
       if (!k.kid || k.hidden || !PH.live(k)) continue;
       // easily scared: fear builds faster
       if (k.st !== "fainted") { const d = k.fear - (k.pf ?? k.fear); if (d > 0) k.fear = Math.min(100, k.fear + d * (K.fear - 1)); }
       k.pf = k.fear;
-      if (k.st !== "idle" || k.stunT > 0 || k.lullT > 0) { k.wTo = null; continue; }
-      const mom = k.mother, momHere = mom && PH.live(mom);
-      if (momHere && mom.st === "follow" && PH.dist(k, mom) < K.join) { k.st = "follow"; PH.flock.push(k); PH.pop(k.x, k.y, "baa!"); PH.see("kid-follow"); continue; }
-      // wander about, near its mother while she's loose
+      if (k.strayT > 0) k.strayT -= dt;
+      // Kelly's rule: kids wander around away from their mother, so you collect them separately (they never join her).
+      // AI assumption: for its first few seconds (K.stray) a kid trots off and can't be picked up yet; after that it is
+      // collected like any goat when you walk up to it, and while loose it keeps wandering, never back towards her.
+      if (k.st !== "idle" || k.stunT > 0 || (k.lullT > 0 && !(k.strayT > 0))) { k.wTo = null; continue; }
+      const mom = k.mother, away = mom && mom.st !== "saved" && mom.st !== "dead";
       if (!k.wTo || (k.wT -= dt) <= 0 || PH.dist(k, k.wTo) < .06) {
-        const c = PH.idx(k.x, k.y), opts = N4.map(([dx, dy]) => c + dy * W + dx).filter(n => PH.goatPass(n) && PH.lane(PH.grid[n]) && (!momHere || mom.st === "saved" || PH.dist(PH.ctr(n), mom) <= K.tether));
-        k.wTo = opts.length ? PH.ctr(opts[(Math.random() * opts.length) | 0]) : PH.ctr(c); k.wT = 1.2 + Math.random() * 1.8;
+        const c = PH.idx(k.x, k.y), here = away ? PH.dist(PH.ctr(c), mom) : 0;
+        const opts = N4.map(([dx, dy]) => c + dy * W + dx).filter(n => PH.goatPass(n) && PH.lane(PH.grid[n]) && PH.grid[n] !== "pen");
+        // close to her (or still straying): only steps that take it farther from her, when there are any
+        const far = away && (k.strayT > 0 || here < K.stray2) ? opts.filter(n => PH.dist(PH.ctr(n), mom) > here + .01) : [];
+        const pick = far.length ? far : opts.filter(n => !away || PH.dist(PH.ctr(n), mom) >= Math.min(here, K.stray2) - .01);
+        const use = pick.length ? pick : opts;
+        k.wTo = use.length ? PH.ctr(use[(Math.random() * use.length) | 0]) : PH.ctr(c); k.wT = k.strayT > 0 ? .8 : 1.2 + Math.random() * 1.8;
       }
-      const dx = k.wTo.x - k.x, dy = k.wTo.y - k.y, d = Math.hypot(dx, dy);
-      if (d > .02) { const mv = Math.min(d, K.wander * dt * TERRAIN.pace(PH.kindOf(PH.tileAt(k.x, k.y)), "herd")); PH.goatMove(k, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .02) k.face = Math.sign(dx); PH.see("kid-wander"); }
+      const dx = k.wTo.x - k.x, dy = k.wTo.y - k.y, d = Math.hypot(dx, dy), sp = K.wander * (k.strayT > 0 ? 1.6 : 1);
+      if (d > .02) { const mv = Math.min(d, sp * dt * TERRAIN.pace(PH.kindOf(PH.tileAt(k.x, k.y)), "herd")); PH.goatMove(k, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .02) k.face = Math.sign(dx); PH.see("kid-wander"); if (away && PH.dist(k, mom) > K.stray2 - .5) PH.see("kid-away"); }
     }
+    // ---- Kelly's rule: her (adult angora) goats don't faint. AI assumption: they still get scared (they freeze and can
+    //      lose your trail) but fear stops just short of a faint; the engine faints a goat only at 100 ----
+    for (const g of PH.goats) if (!g.kid && PH.live(g) && g.st !== "fainted" && g.fear >= GOD.noFaint) { g.fear = GOD.noFaint - .01; PH.see("no-faint"); }
+    for (const g of PH.goats) if (!g.kid && g.st === "fainted") { g.st = "idle"; g.fear = GOD.noFaint - .01; g.t = 0; }   // safety: never left fainted
     // ---- the feather's golden route (AI assumption) ----
     if (f.route) { f.route.t -= dt; if (f.route.t <= 0) f.route = null; else if ((f.route.re -= dt) <= 0) { f.route.re = .4; f.route.path = this.routeTo(PH); } }
   },
@@ -265,7 +278,7 @@ window.GOD_HOOK = {
     const kid = !!g.kid, x = g.x * T, foot = (g.y + .3) * T, flip = g.face < 0, stone = g.stoneT > 0;
     const moving = Math.hypot(g.x - (g.dlx ?? g.x), g.y - (g.dly ?? g.y)) > .002; g.dlx = g.x; g.dly = g.y;
     if (!stone && (g.st === "fainted" || g.fear > 50)) {
-      if (!kid) return false;   // the shared scared and fainted goat (still to draw for the angora goats)
+      if (!kid) return false;   // the shared scared goat (still to draw for the angora goats; Kelly's rule: they never faint)
       const im = PH.art("../ph/art/clean/" + (g.st === "fainted" ? "goat-faint.png" : "goat-scared.png")); if (!im) return false;
       PH.drawFeet(im, x, foot, T * (g.st === "fainted" ? .5 : .7), flip); return true;
     }
