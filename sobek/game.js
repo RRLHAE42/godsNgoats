@@ -617,10 +617,13 @@ let rot = false;
 const isPhone = () => matchMedia("(pointer: coarse)").matches;
 function layout() {
   const was = rot;
-  rot = isPhone() && innerHeight > innerWidth;
+  const pg = isPhone() && !overlay.hidden;   // Dec 26: the level card is an upright page; the game turns sideways only once Play has closed it
+  rot = isPhone() && innerHeight > innerWidth && !pg && !document.body.classList.contains("navopen");   // the Menu (nav.js) is a page too
+  document.body.classList.toggle("paged", pg);
   document.body.classList.toggle("rot", rot);
   document.body.classList.toggle("phone", isPhone());
   if (was !== rot) tiltBase = null;
+  if (rot && !was && window.scrollTo) scrollTo(0, 0);   // the sideways game starts at the top of the page
   if (L) resize();
 }
 function lockLandscape() {
@@ -631,12 +634,18 @@ function lockLandscape() {
     if (go && go.then) go.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape")).catch(() => {});
   } catch (_) { /* not allowed here; the sideways layout covers it */ }
 }
+// Dec 26: back to an upright page (end of level): stop holding the screen sideways, show the card from its top
+function unturn() {
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) { /* not locked */ }
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (_) { /* a full-screen page does not scroll in Chromium; Play goes full screen again */ }
+  overlay.scrollTop = 0; layout(); if (window.scrollTo) scrollTo(0, 0);
+}
 addEventListener("orientationchange", () => setTimeout(layout, 150));
 if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", layout);
 
 // ---------- start / end ----------
 function start(withIntro) {
-  loadLevel(level); overlay.hidden = true; tiltBase = null; $("ovGoal").hidden = false;
+  loadLevel(level); overlay.hidden = true; layout(); tiltBase = null; $("ovGoal").hidden = false;
   if (withIntro) { state = "intro"; intro = { i: 0, t: 0 }; const o = overview(); cam.x = o.x; cam.y = o.y; cam.z = o.z; return; }
   state = "play"; say("Find the goats and get every one into the pen.");
 }
@@ -697,7 +706,7 @@ function finish(won, timeUp) {
   ovTitle.textContent = timeUp ? "Time's up!" : all ? "Every goat saved!" : won ? "Level complete" : lastCause === "croc" ? "The crocodiles took the herd" : "The marsh took the herd";
   ovText.textContent = `You saved ${s} of ${goats.length} goats.`;
   ovRule.textContent = all ? "" : "Try again to save them all."; ovIcons.hidden = true; $("ovGoal").hidden = true;
-  $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false;
+  $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false; unturn();
 }
 let msgTimer = 0;
 function say(t) { hud.msg.textContent = t; msgTimer = 3.5; }
