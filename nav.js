@@ -68,10 +68,19 @@ body.phone .card .brandmark{width:70px;margin:0 0 2px}
     a.append(t); grid.append(a);
   }
   inn.append(top, grid); nav.append(inn);
-  document.querySelector(".wrap").append(nav);   // inside .wrap, so it turns with the sideways phone layout
+  // Dec 26: the Menu is an upright page that scrolls like any page; on a phone the game stops turning sideways while it is open
+  document.body.append(nav);
 
+  // Android: a full-screen page does not scroll (seen in Chromium), so the Menu leaves full screen and Keep playing goes back to it
+  let wasFull = false;
+  const full = on => { try {
+    if (on) { const g = document.documentElement.requestFullscreen({ navigationUI: "hide" }); if (g && g.then) g.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape")).catch(() => {}); }
+    else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch (_) { /* not allowed here */ } };
   const show = on => {
+    if (on) { wasFull = !!document.fullscreenElement; if (wasFull) full(false); } else if (wasFull) { wasFull = false; full(true); }
     nav.hidden = !on; window.levelPaused = on;
+    document.body.classList.toggle("navopen", on); nav.scrollTop = 0; window.dispatchEvent(new Event("resize"));   // the level's layout() reads navopen
     if (on) keep.focus(); else { btn.blur(); window.dispatchEvent(new Event("levelresume")); }
   };
   btn.addEventListener("click", () => show(true));

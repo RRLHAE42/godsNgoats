@@ -48,6 +48,17 @@ body.phone .card h2{font-size:20px}
 body.phone .card p{font-size:13px;margin-bottom:6px}
 body.rot{overflow:hidden;height:100vh;height:100dvh}
 body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+/* Dec 26 (Kelly: the intro "can be scrolled so that you can actually initiate play"; "don't make it switch aspects until you finish that"):
+   on a phone the level card is its own upright page in the normal page flow, so it scrolls like any page.
+   The game turns sideways (body.rot) only after Play. AI assumption: the end-of-level card is a page the same way. */
+#overlay{overflow:auto;overscroll-behavior:contain}
+#overlay>.card{margin:auto}
+body.phone.paged .hud,body.phone.paged canvas,body.phone.paged #msg{display:none}
+body.phone.paged .wrap{padding-bottom:20px}
+body.phone.paged #stage{display:block;padding:0;background:none;border:0;box-shadow:none}
+body.phone.paged #overlay{position:static;display:block;overflow:visible;background:none;border-radius:0;padding:4px 0 16px}
+body.phone.paged #overlay[hidden]{display:none}
+@media(orientation:portrait){body.phone.paged .card{flex-direction:column;text-align:center}body.phone.paged .card img.who{width:96px}body.phone.paged .icons,body.phone.paged .levels{justify-content:center}body.phone.paged .card .brandmark{margin:0 auto 4px}}
 .chip.goal{background:#fbf6e6;color:#1d1b18}
 .chip.ph{background:#8a5a00;color:#fff;font-size:12px}
 .src{font-size:12px;font-weight:700;color:#8a5a00}.src.k{color:#2c5424}
