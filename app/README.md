@@ -43,3 +43,6 @@ In every `game.js` and in `ph/engine.js`:
   orientation lock (MDN data). The level turns itself if rotation is locked,
   but a mirrored TV then shows an upright picture, so rotation lock has to be off for TV.
 - No full 16:9: a mirrored iPhone keeps its own shape (about 19.5:9), so there are strips above and below on the TV.
+
+## Zipping an upload folder
+Always zip with `tools/make-zip.sh <site-folder> <out.zip>`: it puts index.html and play/ at the top of the zip and fails otherwise (an outer folder in the zip gives a blank page from the home screen).
