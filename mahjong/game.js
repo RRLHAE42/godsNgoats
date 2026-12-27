@@ -17,7 +17,7 @@ function start(b, sz) {
   const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0; board = b; size = sz;
   const n = MJ.newGame(T.tiles, b.id, b.pack, readerOK(b), sz, seed);
   G = { board: b.id, size: sz, seed, pos: n.pos, face: n.face, on: n.pos.map(() => 1), past: [], total: n.pos.length / 2 };
-  open(); say(`${b.name}'s board. Match two of the same picture. A tile is free when its left or right side is open.`); save();
+  open(); say(`${b.name}'s board. Find two tiles that match.`); save();
 }
 function resume(s) { const b = BOARDS.find(b => b.id === s.board); if (!b) return false; board = b; size = s.size; G = s; open(); say(`Back on ${b.name}'s board.`); return true; }
 function open() {
@@ -116,7 +116,7 @@ function tap(i) {
   hint = null; focus = i;
   if (sel === i) { sel = -1; draw(); return; }
   if (sel >= 0 && G.face[sel] === G.face[i]) return take(sel, i);
-  const was = sel; sel = i; say(label(i) + (was >= 0 ? ". Not a match, so now find this one." : ".")); draw();
+  const was = sel; sel = i; say((was >= 0 ? "Not a match. Now find: " : "") + label(i) + "."); draw();
 }
 function take(a, b) {
   const p = [place(a), place(b)]; G.on[a] = G.on[b] = 0; G.past.push([a, b]); sel = -1; hint = null;

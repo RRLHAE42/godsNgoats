@@ -40,8 +40,8 @@ body.playing{overflow:hidden;position:fixed;inset:0}
 .side{flex:0 0 210px;display:flex;flex-direction:column;gap:6px;padding:12px 10px;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),var(--deep);text-align:center}
 #godName{font:400 27px/1.05 Marcellus,Georgia,serif;margin:0}
 .home{margin:0;font-weight:700;font-size:15px;line-height:1.25}.home b{white-space:nowrap;color:var(--gold);font-variant-numeric:tabular-nums}
-.pic{flex:1 1 0;min-height:0;display:grid;place-items:center}
-#who{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 1px #fff6da) drop-shadow(0 0 3px #fff6da)}
+.pic{flex:1 1 0;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center}
+#who{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;filter:drop-shadow(0 0 1px #fff6da) drop-shadow(0 0 3px #fff6da)}
 #token{width:96px;height:96px;border-radius:50%;background:var(--back);border:4px solid var(--cream);display:grid;place-items:center;font:400 19px/1.1 Marcellus,Georgia,serif}
 #msg{margin:0;font-size:14px;line-height:1.3;min-height:3.9em;display:grid;place-items:center}
 .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.btns button{width:100%;padding:4px 2px;font-size:15px}
@@ -49,7 +49,7 @@ body.playing{overflow:hidden;position:fixed;inset:0}
 #done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(12,8,6,.55);padding:10px}
 .card{background:var(--cream);color:#1d1b18;border:4px solid var(--line);border-radius:18px;padding:18px 22px;max-width:420px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .card h3{font:400 28px/1.1 Marcellus,Georgia,serif;margin:0 0 6px}.card p{margin:0 0 14px}.card div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.card button:first-of-type,.card #dAgain{background:var(--gold)}
-body.small .side{flex-basis:clamp(120px,16vw,136px);gap:3px;padding:6px 6px}body.small #godName{font-size:19px}body.small .home{font-size:13px}body.small #msg{font-size:13px;line-height:1.2;min-height:3.6em}body.small .btns{gap:5px}body.small .btns button{font-size:13px;border-width:2px;border-radius:10px}
+body.small .side{flex-basis:clamp(120px,16vw,136px);gap:3px;padding:6px 6px}body.small #godName{font-size:19px}body.small .home{font-size:13px}body.small #msg{font-size:13px;line-height:1.2;min-height:3.6em}body.small .btns{gap:5px}body.small #token{width:72px;height:72px;font-size:15px}body.small .btns button{font-size:13px;border-width:2px;border-radius:10px}
 body.small .card{padding:10px 16px}body.small .card h3{font-size:22px}body.small .card p{margin-bottom:8px;font-size:15px}
 body.tall #play{flex-direction:column}body.tall .side{flex:0 0 auto;display:grid;grid-template-columns:84px 1fr;grid-auto-rows:auto;gap:2px 12px;text-align:left;padding:10px 12px}body.tall .pic{grid-row:1/4;grid-column:1;height:112px}body.tall #godName,body.tall .home,body.tall #msg{grid-column:2}body.tall #msg{min-height:2.6em;place-items:center start}body.tall .btns{grid-column:1/3;grid-row:4;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}body.tall #token{width:78px;height:78px;font-size:15px}
 /* a phone held upright: the game lies on its side, as in the mazes */
