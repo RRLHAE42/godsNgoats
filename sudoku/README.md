@@ -17,10 +17,15 @@ Everything below is an AI assumption unless it's in her words above.
 - Feel: the goat hangs from the finger, swings, is pulled toward the spot under it, squashes when it lands; a bleat per goat, a tick per spot,
   a thud. Android phones also buzz. iPhones let no web page do that on a drag: no Vibration API up to Safari 27.3 (caniuse, Dec 27), and the
   switch trick answers only a direct tap since iOS 26.5. A store app version could have real haptics.
-- The board's look is one entry in look.js (LOOKS). Another look = another entry, then window.LOOK. No god or pack is set.
+- God boards (Kelly, Dec 27: "Yes, add god boards"): 32 gods in 16 packs, the same set as mahjong, picked with the Board button. Meadow is the first
+  board and belongs to no god. god-boards.js, art/board and art/gods are copies from the mahjong branch, which owns them (portraits made smaller).
+  look.js turns each into a Sudoku board: the god's hedge round the pens, the god's ground behind, pale spots so goats and numbers read.
+- Living religions, as in mahjong: Hindu has no board; the nine other packs waiting on a sensitivity reader open in the test build with a mark.
+  They must not go live before that. The marks follow MJ_SHOW_STATUS in god-boards.js; the packs' reader flags are in look.js (PACKS).
+- Stand-in boards (no god art yet): Ra, Isis, Set, Dumuzi, Enki.
 
 ## Files
-index.html, sudoku.css, sudoku.js (rules, dragging, feel), look.js (colors, goats, blankets, their lines), levels.js (the puzzles, made by
+index.html, sudoku.css, sudoku.js (rules, dragging, feel), look.js (colors, goats, blankets, their lines), god-boards.js (the god boards), levels.js (the puzzles, made by
 `node tools/sudoku-boards.mjs`, checked by `node tools/sudoku-check.mjs`), art/clean (made by `python3 tools/sudoku-art.py`).
 Progress is kept in the browser under `gngSudoku1`.
 
