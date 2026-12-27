@@ -43,7 +43,7 @@ function layout() {
   const box = $("stage"), w = Math.max(200, box.clientWidth), h = Math.max(160, box.clientHeight), dpr = Math.min(3, window.devicePixelRatio || 1);
   const mx = Math.max(...G.pos.map(p => p.x)) + 2, my = Math.max(...G.pos.map(p => p.y)) + 2, mz = Math.max(...G.pos.map(p => p.z)), edge = H < 480 ? 7 : 16;
   // one tile: tw wide, th tall, th = 1.08 tw; each layer sits d up and to the left, and the tile's back shows d to the right and below
-  const k = .1, need = (n, m) => n / 2 + k * (m + 1.4), tw = Math.floor(Math.min((w - edge * 2 - 4) / need(mx, mz), (h - edge * 2 - 4) / (my / 2 * 1.08 + k * (mz + 1.4)), 104)), th = Math.floor(tw * 1.08), d = Math.max(3, Math.round(tw * k));
+  const k = .1, need = (n, m) => n / 2 + k * (m + 1.4), tw = Math.floor(Math.min((w - edge * 2 - 4) / need(mx, mz), (h - edge * 2 - 4) / (my / 2 * 1.08 + k * (mz + 1.4)), 120)), th = Math.floor(tw * 1.08), d = Math.max(3, Math.round(tw * k));
   const bw = mx / 2 * tw + d * (mz + 1), bh = my / 2 * th + d * (mz + 1);
   geo = { w, h, dpr, tw, th, d, edge, ox: Math.round((w - bw) / 2 + d * mz), oy: Math.round((h - bh) / 2 + d * mz) };
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; sprites.clear(); pats = {}; draw();
@@ -106,7 +106,7 @@ function hit(x, y) {
   let best = -1, bd = 1e9; for (const i of all) if (MJ.isFree(G.L, G.on, i) && within(i, 9)) { const p = place(i), q = Math.hypot(x - p.x - tw / 2, y - p.y - th / 2); if (q < bd) { bd = q; best = i; } }
   if (best >= 0) return best; return top === undefined ? -1 : top;
 }
-const label = i => { const t = T.tiles[G.face[i]]; return t.god === "goats" ? t.name : t.id === t.god ? `${t.name}, ${PACK[t.pack].name}` : `${t.name}, from ${GODNAME[t.god]}`; };
+const label = i => { const t = T.tiles[G.face[i]]; return t.god === "goats" || (t.id !== t.god && t.name.includes(GODNAME[t.god])) ? t.name : t.id === t.god ? `${t.name}, ${PACK[t.pack].name}` : `${t.name}, from ${GODNAME[t.god]}`; };
 function tap(i) {
   if (i < 0) { sel = -1; draw(); return; }
   if (!MJ.isFree(G.L, G.on, i)) {

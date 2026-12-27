@@ -116,7 +116,7 @@ P = [
  ("fainter","goats","A fainting goat","persephone/art/clean/goat-idle.png",None,"goat"),
  ("fainted","goats","Fainted","persephone/art/clean/goat-faint.png",None,"goat"),
  ("shepherd","goats","The shepherd","persephone/art/clean/shep-front.png",None,"figure"),
- ("home-pen","goats","Home","persephone/art/pen.png",None,"wood"),
+ ("home-pen","goats","The goat pen","persephone/art/pen.png",None,"wood"),
 ]
 
 # culture packs: order from the plan; colour = the frame round that pack's portraits; reader = the plan says "yes" to a sensitivity read

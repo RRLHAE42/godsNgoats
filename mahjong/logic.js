@@ -14,16 +14,15 @@
       { x: 7, y: 4, rows: ["xxx", "xxx"] },
       { x: 9, y: 5, rows: ["xx"] }] },
     hard: { name: "Hard", note: "108 tiles", layers: [
-      { x: 2, y: 0, rows: [".xxxxxxxxxx.", "xxxxxxxxxxxx", "xxxxxxxxxxxx", "xxxxxxxxxxxx", "xxxxxxxxxxxx", ".xxxxxxxxxx."] },
-      { x: 0, y: 5, rows: ["x"] }, { x: 26, y: 5, rows: ["x"] },
-      { x: 7, y: 2, rows: ["xxxxxxx", "xxxxxxx", "xxxxxxx", "xxxxxxx"], z: 1 },
-      { x: 10, y: 4, rows: ["xxxx", "xxxx"], z: 2 },
-      { x: 12, y: 5, rows: ["xx"], z: 3 }] }
+      { x: 0, y: 0, rows: [".xxxxxxxxxx.", "xxxxxxxxxxxx", "xxxxxxxxxxxx", "xxxxxxxxxxxx", "xxxxxxxxxxxx", ".xxxxxxxxxx."] },
+      { x: 4, y: 2, rows: ["xxxxxxxx", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"] },
+      { x: 9, y: 4, rows: ["xxx", "xxx"] },
+      { x: 10, y: 5, rows: ["xx"] }] }
   };
   function layout(size) {
     const out = []; let z = -1;
     for (const l of SHAPES[size].layers) {
-      z = l.z !== undefined ? l.z : (size === "hard" ? 0 : z + 1);
+      z++;
       l.rows.forEach((r, j) => [...r].forEach((c, i) => { if (c === "x") out.push({ x: l.x + i * 2, y: l.y + j * 2, z }); }));
     }
     return out;
@@ -106,8 +105,9 @@
     const rest = all.filter(i => !mine.includes(i) && !pk.includes(i)), groups = {}; rest.forEach(i => (groups[tiles[i].pack] = groups[tiles[i].pack] || []).push(i));
     const order = shuffle(Object.keys(groups), rnd), mix = []; while (mix.length < rest.length) for (const g of order) if (groups[g].length) mix.push(groups[g].shift());
     const out = [], kinds = {}, CAP = { face: 99, goat: 2, stone: 2, plant: 2, round: 2, gold: 2, wood: 2, swirl: 2, water: 1, bird: 2, snake: 1, fire: 1, eye: 1, bug: 1, beast: 3, figure: 2 };
+    const TWINS = [["boer", "gold-goat"], ["eyes", "bats"], ["apple-core", "gold-apple"]], twin = i => TWINS.some(p => p.includes(tiles[i].id) && out.some(o => o !== i && p.includes(tiles[o].id)));   // too alike to share a deal
     const family = k => k.startsWith("goat") ? "goat" : k;
-    for (const i of [...mine, ...pk, ...mix]) { if (out.length === n) break; const k = family(tiles[i].kind); if ((kinds[k] || 0) >= (CAP[k] || 2)) continue; kinds[k] = (kinds[k] || 0) + 1; out.push(i); }
+    for (const i of [...mine, ...pk, ...mix]) { if (out.length === n) break; if (twin(i)) continue; const k = family(tiles[i].kind); if ((kinds[k] || 0) >= (CAP[k] || 2)) continue; kinds[k] = (kinds[k] || 0) + 1; out.push(i); }
     return out;
   }
   function newGame(tiles, god, pack, readerOK, size, seed) {

@@ -20,40 +20,41 @@ button:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:
 h1{font:400 clamp(34px,6vw,52px)/1.05 Marcellus,Georgia,serif;margin:0}
 .top p{margin:4px 0 0;color:var(--muted);max-width:56ch}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px}
-#sizes{display:flex;gap:6px}#sizes button{padding:6px 16px}#sizes small{display:block;font-weight:600;font-size:13px;color:#5a5044}#sizes [aria-pressed=true]{background:var(--gold)}
+#sizes{display:flex;gap:6px}#sizes button{padding:6px 16px}#sizes small{display:block;white-space:nowrap;font-weight:600;font-size:13px;color:#5a5044}#sizes [aria-pressed=true]{background:var(--gold)}
 #resume{background:var(--gold)}
 section{margin-top:20px}
 h2{font:400 25px/1.2 Marcellus,Georgia,serif;margin:0 0 10px;color:#fad48a;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .wait{font:700 13px/1.3 Inter,system-ui,sans-serif;background:#7a3416;color:#fff;border-radius:8px;padding:4px 10px}
-.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
-.god{padding:10px 8px 8px;border-width:5px;border-radius:16px;background-size:auto,84px;color:var(--cream);display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 18px rgba(0,0,0,.3)}
-.god img{height:128px;width:100%;object-fit:contain;filter:drop-shadow(0 0 1px #fff6da) drop-shadow(0 0 2px #fff6da)}
-.god .tok{height:92px;width:92px;margin:18px 0;border-radius:50%;background:var(--back);border:4px solid var(--cream);display:grid;place-items:center;font:400 48px/1 Marcellus,Georgia,serif}
-.god .nm{font:400 21px/1.1 Marcellus,Georgia,serif;text-align:center}.god small{display:block;font:600 13px/1.3 Inter,system-ui,sans-serif;margin-top:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.god{width:166px;padding:10px 8px 8px;border-width:5px;border-radius:16px;background-size:auto,84px;color:var(--cream);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.god img{display:block;height:128px;width:100%;margin-bottom:6px;object-fit:contain;filter:drop-shadow(0 0 1px #fff6da) drop-shadow(0 0 2px #fff6da)}
+.god .tok{display:block;height:92px;width:92px;margin:18px auto 24px;border-radius:50%;background:var(--back);border:4px solid var(--cream);font:400 48px/84px Marcellus,Georgia,serif}
+.god .nm{display:block;font:400 21px/1.1 Marcellus,Georgia,serif;text-align:center}.god small{display:block;font:600 13px/1.3 Inter,system-ui,sans-serif;margin-top:3px}
 .god:hover{transform:translateY(-3px)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;margin-bottom:22px}
-figure{margin:0;text-align:center}.tile{width:84px;aspect-ratio:1/1.08;margin:0 auto 6px;background:url("art/tiles.webp") #fff8e6 no-repeat;border:2px solid var(--line);border-radius:11px;box-shadow:4px 4px 0 #d9c79c,6px 6px 0 var(--line)}
+.tiles{display:flex;flex-wrap:wrap;gap:14px 10px;margin-bottom:22px}
+figure{margin:0;width:100px;text-align:center}.tile{width:84px;height:84px;margin:0 auto 6px;background:url("art/tiles.webp") #fff8e6 no-repeat;border:2px solid var(--line);border-radius:11px;box-shadow:4px 4px 0 #d9c79c,6px 6px 0 var(--line)}
 figcaption{font-size:13px;line-height:1.3}
 /* the game fills the screen: a side panel with the god, and the table */
 body.playing{overflow:hidden;position:fixed;inset:0}
 #play{position:fixed;inset:0;display:flex;background:#1a110c;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .side{flex:0 0 210px;display:flex;flex-direction:column;gap:6px;padding:12px 10px;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),var(--deep);text-align:center}
 #godName{font:400 27px/1.05 Marcellus,Georgia,serif;margin:0}
-.home{margin:0;font-weight:700;font-size:15px;line-height:1.25}.home b{color:var(--gold);font-variant-numeric:tabular-nums}
+.home{margin:0;font-weight:700;font-size:15px;line-height:1.25}.home b{white-space:nowrap;color:var(--gold);font-variant-numeric:tabular-nums}
 .pic{flex:1 1 0;min-height:0;display:grid;place-items:center}
 #who{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 1px #fff6da) drop-shadow(0 0 3px #fff6da)}
 #token{width:96px;height:96px;border-radius:50%;background:var(--back);border:4px solid var(--cream);display:grid;place-items:center;font:400 19px/1.1 Marcellus,Georgia,serif}
 #msg{margin:0;font-size:14px;line-height:1.3;min-height:3.9em;display:grid;place-items:center}
 .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.btns button{width:100%;padding:4px 2px;font-size:15px}
 #stage{flex:1 1 0;position:relative;overflow:hidden}canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#done{position:absolute;inset:0;display:grid;place-items:center;background:rgba(12,8,6,.55);padding:10px}
+#done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(12,8,6,.55);padding:10px}
 .card{background:var(--cream);color:#1d1b18;border:4px solid var(--line);border-radius:18px;padding:18px 22px;max-width:420px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .card h3{font:400 28px/1.1 Marcellus,Georgia,serif;margin:0 0 6px}.card p{margin:0 0 14px}.card div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.card button:first-of-type,.card #dAgain{background:var(--gold)}
-body.small .side{flex-basis:136px;gap:3px;padding:6px 6px}body.small #godName{font-size:19px}body.small .home{font-size:13px}body.small #msg{font-size:13px;line-height:1.2;min-height:3.6em}body.small .btns{gap:5px}body.small .btns button{font-size:13px;border-width:2px;border-radius:10px}
+body.small .side{flex-basis:clamp(120px,16vw,136px);gap:3px;padding:6px 6px}body.small #godName{font-size:19px}body.small .home{font-size:13px}body.small #msg{font-size:13px;line-height:1.2;min-height:3.6em}body.small .btns{gap:5px}body.small .btns button{font-size:13px;border-width:2px;border-radius:10px}
 body.small .card{padding:10px 16px}body.small .card h3{font-size:22px}body.small .card p{margin-bottom:8px;font-size:15px}
-body.tall #play{flex-direction:column}body.tall .side{flex:0 0 auto;display:grid;grid-template-columns:84px 1fr;grid-auto-rows:auto;gap:2px 12px;text-align:left;padding:10px 12px}body.tall .pic{grid-row:1/4;height:112px}body.tall #msg{min-height:2.6em;place-items:center start}body.tall .btns{grid-column:1/3;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}body.tall #token{width:78px;height:78px;font-size:15px}
+body.tall #play{flex-direction:column}body.tall .side{flex:0 0 auto;display:grid;grid-template-columns:84px 1fr;grid-auto-rows:auto;gap:2px 12px;text-align:left;padding:10px 12px}body.tall .pic{grid-row:1/4;grid-column:1;height:112px}body.tall #godName,body.tall .home,body.tall #msg{grid-column:2}body.tall #msg{min-height:2.6em;place-items:center start}body.tall .btns{grid-column:1/3;grid-row:4;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}body.tall #token{width:78px;height:78px;font-size:15px}
 /* a phone held upright: the game lies on its side, as in the mazes */
 body.rot #play{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0}
+@media(max-width:480px){.god{width:calc(50% - 6px)}figure{width:calc(33.3% - 7px)}.top img{width:104px}}
 @media(prefers-reduced-motion:reduce){.god:hover{transform:none}}
 </style>
 </head>

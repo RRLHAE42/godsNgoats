@@ -707,7 +707,7 @@
 "id": "home-pen",
 "god": "goats",
 "pack": "home",
-"name": "Home",
+"name": "The goat pen",
 "kind": "wood"
 }
 ],
