@@ -14,6 +14,9 @@
 /* phone held upright with rotation locked: the page is turned a quarter turn, so the maze's left is the phone's top */
 body.rot{--gt:var(--sar);--gr:var(--sab);--gb:var(--sal);--gl:var(--sat)}
 
+/* levels without seasons hide the season chip, but .chip's display kept it showing as "Summer 0:NaN" (Dec 27, 7 levels) */
+.chip[hidden]{display:none!important}
+
 /* pages that scroll keep clear of the camera cut-out and the home bar */
 #menu{padding-top:calc(22px + var(--sat));padding-bottom:calc(32px + var(--sab));padding-left:calc(max(3vw,12px) + var(--sal));padding-right:calc(max(3vw,12px) + var(--sar))}
 #nav{padding-top:calc(16px + var(--sat))!important;padding-bottom:calc(28px + var(--sab))!important;padding-left:calc(max(3vw,12px) + var(--sal))!important;padding-right:calc(max(3vw,12px) + var(--sar))!important}
