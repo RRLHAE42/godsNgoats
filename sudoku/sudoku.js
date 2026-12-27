@@ -69,13 +69,14 @@ function change(spots, landed) {
       const d = G.now[landed], twins = G.peers[landed].filter(p => G.now[p] === d);
       setTimeout(() => { [landed, ...twins].forEach(c => pulse(c, "butt")); feel("bonk"); }, calm.matches ? 0 : 210);
       const same = f => twins.some(t => f(t) === f(landed)), where = same(c => Math.floor(c / G.n)) ? "row" : same(c => c % G.n) ? "column" : "pen";
-      say(`Two ${GOATS[d].name.toLowerCase()}s in one ${where}! They butt heads.`);
+      say(`Two ${called(d)}s in one ${where}! They butt heads.`);
     } else { near(landed).forEach(c => pulse(c, "nudge")); meet(G.now[landed]); }
   } else if (!bad.size) say("");
   if (solved()) finish();
   return true;
 }
 const remember = () => { G.back.push([G.now.slice(), G.marks.slice(), G.helps]); };
+const called = d => GOATS[d].proper ? GOATS[d].name : GOATS[d].name.toLowerCase();
 const near = c => [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => [c % G.n + x, Math.floor(c / G.n) + y]).filter(([x, y]) => x >= 0 && y >= 0 && x < G.n && y < G.n).map(([x, y]) => y * G.n + x).filter(k => G.now[k]);
 function meet(d) {   // a goat's line, the first time you place that goat
   if (kept.met.includes(d)) return say("");
@@ -99,7 +100,7 @@ function help() {   // first a goat in the wrong spot, otherwise one goat put ri
   let c = picked >= 0 && !G.now[picked] ? picked : -1;
   if (c < 0) { let few = 99; G.now.forEach((d, k) => { if (!d) { const f = free(G.now, k, G.peers, G.n).length; if (f < few) { few = f; c = k; } } }); }
   if (c < 0) return;
-  const d = G.answer[c]; helping = 1; const done = change({ [c]: d }, c); helping = 0; if (done) { feel("drop", d); if (!solved()) say(`The shepherd leads in a ${GOATS[d].name.toLowerCase()}.`); }
+  const d = G.answer[c]; helping = 1; const done = change({ [c]: d }, c); helping = 0; if (done) { feel("drop", d); if (!solved()) say(`The shepherd leads in a ${called(d)}.`); }
 }
 function finish() {
   const done = kept.done[G.kind]; if (!done.includes(G.i)) done.push(G.i); delete kept.going[G.kind]; keep();
@@ -151,7 +152,7 @@ function fit() {
     const w = Math.min(W - (snug ? 4 : 10), 640), fixed = 40 + 38 + 40 + 6 * (H < 700 ? 5 : 10)   // buttons, words, buttons, and the gaps between
      ;
     const two = { cols: Math.ceil(n / 2), rows: 2 }, one = { cols: n, rows: 1 };
-    const tryIt = o => { const w1 = Math.min(o.rows > 1 ? 92 : 104, Math.floor((w - 5 * (o.cols - 1)) / o.cols)), h1 = Math.min(w1, o.rows > 1 ? 66 : 92); return { ...o, kw: w1, kh: h1, room: Math.min(w, H - fixed - o.rows * h1 - 5 * (o.rows - 1)) }; };
+    const tryIt = o => { const w1 = Math.min(o.rows > 1 ? 92 : 104, Math.floor((w - 5 * (o.cols - 1)) / o.cols)), h1 = Math.min(w1, o.rows > 1 ? 66 : 92); return { ...o, kw: w1, kh: h1, room: Math.min(w, H - fixed - 4 - o.rows * h1 - 5 * (o.rows - 1)) }; };
     const a = tryIt(one), b = tryIt(two), k = n > 6 && b.room > a.room * .94 ? b : a; ({ cols, kw, kh, room } = k);
     for (const id of ["top", "say", "tools"]) $(id).style.width = w + "px";
   }
@@ -292,7 +293,7 @@ document.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, {
 function tap(D) {
   if (D.from < 0) {   // a goat in the herd
     if (picked >= 0 && !G.first[picked]) put(picked, D.d);
-    else { armed = armed === D.d ? 0 : D.d; picked = -1; paint(); if (armed) { feel("lift", D.d); say(`${armed}, the ${GOATS[armed].name.toLowerCase()}. Now tap a spot.`); } else say(""); }
+    else { armed = armed === D.d ? 0 : D.d; picked = -1; paint(); if (armed) { feel("lift", D.d); say(`${armed}, the ${called(armed)}. Now tap a spot.`); } else say(""); }
   } else if (armed && !G.first[D.from]) put(D.from, armed);
   else { armed = 0; picked = picked === D.from ? -1 : D.from; paint(); if (picked >= 0) { feel("tick"); say(G.now[picked] ? "" : "Now tap a goat."); } }
 }

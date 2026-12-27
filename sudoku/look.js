@@ -15,12 +15,12 @@ window.LOOKS = {
 // at = where the blanket sits on the goat's picture, in hundredths: middle x, middle y, width, tilt. Same for "down", the fainted picture.
 window.GOATS = [null,
   { name: "Fainting goat", say: "Falls over if you sneeze.", cloth: "#d62f26", num: "#fff", at: [37, 66, 60, 0], down: [30, 78, 52, 0] },
-  { name: "Angora goat", say: "Ninety percent fluff.", cloth: "#e0468f", num: "#fff", at: [37, 63, 60, 0] },
+  { name: "Angora goat", proper: 1, say: "Ninety percent fluff.", cloth: "#e0468f", num: "#fff", at: [37, 63, 60, 0] },
   { name: "Night goat", say: "Smells like old smoke.", cloth: "#f7c824", num: "#2b1507", at: [36, 60, 60, 0] },
-  { name: "Nubian goat", say: "All ears. Still doesn't listen.", cloth: "#0b7f86", num: "#fff", at: [35, 55, 58, 0] },
+  { name: "Nubian goat", proper: 1, say: "All ears. Still doesn't listen.", cloth: "#0b7f86", num: "#fff", at: [35, 55, 58, 0] },
   { name: "Mountain goat", say: "Would rather be on a cliff.", cloth: "#2f7d2c", num: "#fff", at: [36, 63, 60, 0] },
   { name: "Bone goat", say: "Left the rest somewhere.", cloth: "#33254f", num: "#fff", at: [37, 60, 60, 0], down: [30, 78, 52, 0] },
   { name: "Oak goat", say: "Ate the acorns. All of them.", cloth: "#2467c9", num: "#fff", at: [37, 65, 60, 0], down: [30, 78, 52, 0] },
   { name: "Ember goat", say: "Warm to stand next to.", cloth: "#fff6e0", num: "#a3180c", at: [37, 65, 60, 0], down: [30, 78, 52, 0] },
-  { name: "Boer goat", say: "Never faints. Just stares.", cloth: "#f08a1c", num: "#2b1507", at: [37, 66, 60, 0] }
+  { name: "Boer goat", proper: 1, say: "Never faints. Just stares.", cloth: "#f08a1c", num: "#2b1507", at: [37, 66, 60, 0] }
 ];
