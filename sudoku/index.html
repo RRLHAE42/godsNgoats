@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods N Goats: Goat Sudoku</title>
+<meta name="claude:search" content="A Sudoku puzzle game with cartoon goats in place of numbers. Each goat wears a numbered blanket; drag goats from the herd into fenced pens so every row, column and pen has one of each. Three sizes, from four goats to nine, with a thousand puzzles, hints and pencil marks. Bright grassy board with wooden fences.">
+<link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
+<meta property="og:title" content="Gods N Goats: Goat Sudoku">
+<meta property="og:description" content="Nine kinds of goat, numbered blankets, and no room for twins. Goatliness is next to godliness.">
+<meta property="og:image" content="../terrain/art/brand/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b4f1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sudoku.css">
+</head>
+<body>
+<main id="start">
+  <header></header>
+  <img class="logo" src="../terrain/art/brand/logo.png" alt="Gods N Goats" width="676" height="485">
+  <h1>Goat Sudoku</h1>
+  <div id="lineup" aria-hidden="true"></div>
+  <p class="big">Goats are dumb. The world is dangerous. Get them home.</p>
+  <p>Every row, every column and every pen needs one of each goat. Put two of the same goat in a line and they butt heads.</p>
+  <div id="levels"></div>
+</main>
+<section id="play" hidden aria-label="Goat Sudoku board">
+  <div id="top"><button id="back" type="button">Levels</button><b id="title"></b><button id="sound" type="button"></button></div>
+  <p id="say" aria-live="polite"></p>
+  <div id="board" role="group" aria-label="Pens"></div>
+  <div id="herd" role="group" aria-label="The herd: goats to place"></div>
+  <div id="tools">
+    <button id="undo" type="button">Undo</button>
+    <button id="maybe" type="button" aria-pressed="false">Maybe</button>
+    <button id="help" type="button">Help</button>
+    <button id="again" type="button">Start again</button>
+    <button id="next" type="button">New puzzle</button>
+  </div>
+  <div id="fly" aria-hidden="true" hidden></div>
+</section>
+<div id="won" role="dialog" aria-modal="true" aria-labelledby="wonTitle" hidden>
+  <div class="card">
+    <div id="parade" aria-hidden="true"></div>
+    <h2 id="wonTitle">All home</h2>
+    <p id="wonText"></p>
+    <div class="row"><button id="wonNext" type="button" class="main">Next puzzle</button><button id="wonUp" type="button">More goats</button><button id="wonBack" type="button">Levels</button></div>
+  </div>
+</div>
+<script src="../nav.js"></script>
+<script src="levels.js"></script>
+<script src="look.js"></script>
+<script src="sudoku.js"></script>
+</body>
+</html>
