@@ -141,7 +141,10 @@ function stepOwl(dt) {
   if (owl.mode === "grab") { owl.prey.x = owl.x; owl.prey.y = owl.y + .2; if (owl.t <= 0) { owl.mode = "carry"; owl.to = dropSpot(owl.prey); } return; }
   if (owl.mode === "carry") {
     const g = owl.prey;
-    if (fly(owl.to.x, owl.to.y - .2, O.carry)) { g.x = owl.to.x; g.y = owl.to.y; g.st = "idle"; g.fear = 55; g.grace = 1; pop(g.x, g.y, "thump!"); owl.mode = "return"; owl.prey = null; say("The owl dropped your goat far away. Look for it on the mini-map."); }
+    const there = fly(owl.to.x, owl.to.y - .2, O.carry);
+    // Dec 27: a pushable wall may have slid onto the drop spot while the owl flew: pick another spot (found by the push checks)
+    if (there && (goatBlocks(tileAt(owl.to.x, owl.to.y)) || PUSHW.has(idx(owl.to.x, owl.to.y)))) { owl.to = dropSpot(g); g.x = owl.x; g.y = owl.y + .2; }
+    else if (there) { g.x = owl.to.x; g.y = owl.to.y; g.st = "idle"; g.fear = 55; g.grace = 1; pop(g.x, g.y, "thump!"); owl.mode = "return"; owl.prey = null; say("The owl dropped your goat far away. Look for it on the mini-map."); }
     else { g.x = owl.x; g.y = owl.y + .2; }
     return;
   }
@@ -622,7 +625,8 @@ function moveInput() {
   const ax = input.tx + input.sx, ay = input.ty + input.sy;
   x += ax; y += ay;
   const m = Math.hypot(x, y), run = shiftDown || Math.hypot(ax, ay) > .96;
-  return m > 1 ? [x / m, y / m, run] : [x, y, run];
+  const tilted = tiltSeen && !keys.size && !stick;   // Dec 27: tilt alone steers as a marble or a drone (TERRAIN.steer)
+  return m > 1 ? [x / m, y / m, run, tilted] : [x, y, run, tilted];
 }
 
 // ---------- always landscape on phones ----------
@@ -674,7 +678,7 @@ const INTRO = [
   { view: () => focus(firstOf("q")), art: "../terrain/art/quicksand.png", title: () => "Quicksand", text: () => "Quicksand slows everyone to a crawl." },
   { view: () => focus(penBox && { x: penBox.x + 1, y: penBox.y + 1 }), title: () => "The pen is the goal", text: () => "Lead goats in through its gate. A shrine sends any goats with you straight to the pen. Goats can't cross a fence, but you can hop it. When the clock runs out, your score is how many are in the pen." },
   { view: () => focus(PUSHW.list().map(i => ({ x: i % W + .5, y: ((i / W) | 0) + .5 })).sort((p, q) => dist(p, hero) - dist(q, hero))[0]), art: PUSH_ART, title: () => "Walls that slide", text: () => "Walls with the push symbol slide one tile when you walk into them and lean for a moment. They won't slide if that would shut off a goat or the pen, and your goats can't push them." },
-  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
+  { view: () => focus(hero, 1), art: "art/clean/shep-front.png", title: () => "Off you go", text: () => isPhone() ? (TERRAIN.steer ? TERRAIN.steer.how() : "Tilt phone to steer; tilt all the way to run. Running scares your herd.") : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts." }
 ];
 const INTRO_SECS = 4.5;
 function nextIntro() {
@@ -705,7 +709,7 @@ function drawIntro() {
 function go(i) {
   level = i; askTilt(); lockLandscape(); start(true);
   setTimeout(() => {
-    $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still."
+    $("controlsNote").textContent = tiltSeen ? (TERRAIN.steer ? TERRAIN.steer.on() : "Tilt is on. Hold the phone the way you started to stand still.")
       : isPhone() ? "Tilt phone to steer. If it doesn't move you, drag on the maze." : "Arrow keys or WASD to move. R restarts.";
   }, 1200);
 }
@@ -775,16 +779,22 @@ function step(dt) {
 
   // shepherd
   hero.stunT = Math.max(0, (hero.stunT || 0) - dt);
-  const [ix, iy, run] = hero.stunT > 0 ? [0, 0, false] : moveInput();
+  const [ix, iy, run, tilted] = hero.stunT > 0 ? [0, 0, false] : moveInput();
   const onIce = season === "winter" && tileAt(hero.x, hero.y) === "pond";
-  hero.vx += ix * TUNE.accel * dt * (onIce ? .45 : 1); hero.vy += iy * TUNE.accel * dt * (onIce ? .45 : 1);
-  const fk = onIce ? TUNE.iceFriction : TUNE.friction;
-  const fr = Math.max(0, 1 - fk * dt * (ix || iy ? 0.35 : 1));
-  hero.vx *= fr; hero.vy *= fr;
-  const sp = Math.hypot(hero.vx, hero.vy);
-  // AI assumption: walking is the normal pace; Shift, or pushing the drag or tilt all the way, runs
-  const top = (run ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero);
-  if (sp > top) { hero.vx *= top / sp; hero.vy *= top / sp; }
+  // Dec 27: tilt steers through the shared TERRAIN.steer (terrain.js): a marble on the phone's own screen, a drone in TV mode.
+  // Keys and the drag stick stay direct, as before.
+  let sp;
+  if (tilted && TERRAIN.steer) { const pace = groundPace(hero); sp = TERRAIN.steer.move(hero, ix, iy, dt, { walk: TUNE.maxSpeed * pace, run: TUNE.runSpeed * pace, pace, ice: onIce ? 1 : 0 }); }
+  else {
+    hero.vx += ix * TUNE.accel * dt * (onIce ? .45 : 1); hero.vy += iy * TUNE.accel * dt * (onIce ? .45 : 1);
+    const fk = onIce ? TUNE.iceFriction : TUNE.friction;
+    const fr = Math.max(0, 1 - fk * dt * (ix || iy ? 0.35 : 1));
+    hero.vx *= fr; hero.vy *= fr;
+    sp = Math.hypot(hero.vx, hero.vy);
+    // AI assumption: walking is the normal pace; Shift, or pushing the drag or tilt all the way, runs
+    const top = (run ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero);
+    if (sp > top) { hero.vx *= top / sp; hero.vy *= top / sp; }
+  }
   if (Math.abs(hero.vx) > .3) hero.face = Math.sign(hero.vx);
   hero.walk = sp > .5 ? hero.walk + dt : 0;
   // corner help: when you push along a path, ease toward the middle of it so you don't snag on hedge corners
@@ -1311,5 +1321,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get crocs() { return crocs; }, get sf() { return sf; }, get owl() { return owl; }, step, go };
+window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get thieves() { return thieves; }, get crop() { return crop; }, get crocs() { return crocs; }, get sf() { return sf; }, get owl() { return owl; }, step, go };
 }

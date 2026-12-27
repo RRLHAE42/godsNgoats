@@ -364,6 +364,8 @@ function stepCarrier(m, dt) {
   if (m.mode === "grab") { g.x = m.x; g.y = m.y + .2; if (m.t <= 0) { m.mode = "carry"; m.to = dropSpot(g, m); } return; }
   if (m.mode === "carry") {
     if (moveTo(m, { x: m.to.x, y: m.to.y - .2 }, K.carry || 3, dt)) {
+      // Dec 27: a pushable wall may have slid onto the drop spot while it flew: pick another spot (found by the push checks)
+      if (isGoat && (goatBlocks(tileAt(m.to.x, m.to.y)) || (PUSHW && PUSHW.has(idx(m.to.x, m.to.y))))) { m.to = dropSpot(g, m); return; }
       g.x = m.to.x; g.y = m.to.y;
       if (isGoat) { g.st = "idle"; g.fear = K.helpful ? 0 : (K.dropFear ?? 50); g.grace = 1; g.lullT = K.dropLull || 0; } else g.held = false;
       pop(g.x, g.y, K.dropPop || "thump!"); m.mode = "return"; m.prey = null; say(K.dropSay || "It dropped your goat far away. Look on the mini-map."); see("carry-drop");
@@ -626,12 +628,13 @@ cv.addEventListener("pointerup", endStick); cv.addEventListener("pointercancel",
 let shiftDown = false;
 addEventListener("keydown", e => { shiftDown = e.shiftKey; }); addEventListener("keyup", e => { shiftDown = e.shiftKey; });
 function moveInput() {
-  if (PH.auto) return PH.auto(PH);   // test autopilot (node sims only)
+  if (PH.auto) { const a = PH.auto(PH); return PH.autoTilt ? [a[0], a[1], false, true] : a; }   // test autopilot (node sims only; autoTilt: through the tilt steering)
   let x = 0, y = 0;
   for (const k of keys) { x += KEYMAP[k][0]; y += KEYMAP[k][1]; }
   const ax = input.tx + input.sx, ay = input.ty + input.sy; x += ax; y += ay;
   const m = Math.hypot(x, y), run = shiftDown || Math.hypot(ax, ay) > .96;
-  return m > 1 ? [x / m, y / m, run] : [x, y, run];
+  const tilted = tiltSeen && !keys.size && !stick;   // Dec 27: tilt alone steers as a marble or a drone (TERRAIN.steer)
+  return m > 1 ? [x / m, y / m, run, tilted] : [x, y, run, tilted];
 }
 // ---------- always landscape on phones ----------
 let rot = false;
@@ -687,7 +690,7 @@ const INTRO = () => [
   ...(GOD.intro || []).map(c => ({ view: () => focusOf(c.focus), art: c.art, title: c.title, text: isPhone() && c.phoneText ? c.phoneText : c.text, src: c.src })),
   GOD.kitText ? { view: () => overview(), title: "The maze kit", text: GOD.kitText, src: GOD.kitSrc || "maze kit (AI assumption)" } : { view: () => overview(), title: "The maze kit", text: "Every maze is built from the same kit: hedges, walls with the push symbol that slide when you walk into them, rocks that block the way, a fence your goats can't cross (you can hop it), ground that slows everyone, and a shrine that sends the goats with you to the pen once the pen is open.", src: "maze kit (AI assumption); pushable walls are Kelly's rule, the symbol is a placeholder" },
   { view: () => focusOf("pen"), title: "The pen is the goal", text: (GOD.penText || "Lead goats in through its gate.") + " When the clock runs out, your score is how many are in the pen.", src: GOD.penSrc || "" },
-  { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? "Tilt phone to steer; tilt all the way to run. Running scares your herd." : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
+  { view: () => focus(hero, 1), art: SPR.shepStand.frames[0], title: "Off you go", text: isPhone() ? (TERRAIN.steer ? TERRAIN.steer.how() : "Tilt phone to steer; tilt all the way to run. Running scares your herd.") : "Arrow keys or WASD to move, Shift to run. Running scares your herd. R restarts.", src: "" }
 ];
 let introCards = [];
 const playerCards = cards => PLAYER ? cards.map(c => Object.assign({}, c, { text: PCLEAN(c.text), src: "" })) : cards;   // player mode: no source line, no notes in the text
@@ -721,7 +724,7 @@ function drawIntro() {
 }
 function go(i) {
   level = i; askTilt(); lockLandscape(); start(true); introCards = playerCards(INTRO());
-  setTimeout(() => { $("controlsNote").textContent = tiltSeen ? "Tilt is on. Hold the phone the way you started to stand still." : isPhone() ? "Tilt phone to steer. If it doesn't move you, drag on the maze." : (PLAYER ? "Arrow keys or WASD to move. R restarts." : "Arrow keys or WASD to move. R restarts. Placeholder art: shapes stand in until Kelly draws this god."); }, 1200);
+  setTimeout(() => { $("controlsNote").textContent = tiltSeen ? (TERRAIN.steer ? TERRAIN.steer.on() : "Tilt is on. Hold the phone the way you started to stand still.") : isPhone() ? "Tilt phone to steer. If it doesn't move you, drag on the maze." : (PLAYER ? "Arrow keys or WASD to move. R restarts." : "Arrow keys or WASD to move. R restarts. Placeholder art: shapes stand in until Kelly draws this god."); }, 1200);
 }
 document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => go(+b.dataset.level)));
 function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.classList.toggle("on", +b.dataset.level === level)); }
@@ -971,13 +974,20 @@ function step(dt) {
 
   // shepherd (from sobek)
   hero.stunT = Math.max(0, hero.stunT - dt); hero.flyT = Math.max(0, hero.flyT - dt);
-  const [ix, iy, run] = hero.stunT > 0 ? [0, 0, false] : moveInput();
+  const [ix, iy, run, tilted] = hero.stunT > 0 ? [0, 0, false, false] : moveInput();
   // slippery ground (Dec 25, the terrain pack's slide: Dionysus's spilled wine): less grip to start, turn and stop
   const slip = TERRAIN.slip ? TERRAIN.slip(kindOf(tileAt(hero.x, hero.y))) : 0;
-  hero.vx += ix * TUNE.accel * (1 - .5 * slip) * dt; hero.vy += iy * TUNE.accel * (1 - .5 * slip) * dt;
-  const fr = Math.max(0, 1 - TUNE.friction * (1 - .85 * slip) * dt * (ix || iy ? 0.35 : 1)); hero.vx *= fr; hero.vy *= fr;
-  const sp = Math.hypot(hero.vx, hero.vy), top = (run && !hero.noRun ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero) * (hero.speedK || 1);   // noRun, speedK: Inanna's gates (Dec 25)
-  if (sp > top && hero.stunT <= 0) { hero.vx *= top / sp; hero.vy *= top / sp; }
+  // Dec 27: tilt steers through the shared TERRAIN.steer (terrain.js): a marble on the phone's own screen, a drone in TV mode.
+  // Keys and the drag stick stay direct, as before.
+  let sp;
+  if (tilted && TERRAIN.steer && hero.stunT <= 0) { const pace = groundPace(hero) * (hero.speedK || 1);
+    sp = TERRAIN.steer.move(hero, ix, iy, dt, { walk: TUNE.maxSpeed * pace, run: (hero.noRun ? TUNE.maxSpeed : TUNE.runSpeed) * pace, pace, ice: slip }); }
+  else {
+    hero.vx += ix * TUNE.accel * (1 - .5 * slip) * dt; hero.vy += iy * TUNE.accel * (1 - .5 * slip) * dt;
+    const fr = Math.max(0, 1 - TUNE.friction * (1 - .85 * slip) * dt * (ix || iy ? 0.35 : 1)); hero.vx *= fr; hero.vy *= fr;
+    sp = Math.hypot(hero.vx, hero.vy); const top = (run && !hero.noRun ? TUNE.runSpeed : TUNE.maxSpeed) * groundPace(hero) * (hero.speedK || 1);   // noRun, speedK: Inanna's gates (Dec 25)
+    if (sp > top && hero.stunT <= 0) { hero.vx *= top / sp; hero.vy *= top / sp; }
+  }
   if (Math.abs(hero.vx) > .3) hero.face = Math.sign(hero.vx);
   hero.walk = sp > .5 ? hero.walk + dt : 0;
   const cx = Math.floor(hero.x) + .5, cy = Math.floor(hero.y) + .5, ea = Math.min(1, TUNE.assist * dt);
@@ -1415,7 +1425,7 @@ const PH = {
   setDark(on, r, fear, o = {}) { dark = { on, r: r || dark.r, fear: fear || 0, at: o.at || null, heroR: o.heroR || 0, tint: o.tint || null, hideMap: !!o.hideMap }; if (on) see("dark"); },
   kill, scatterSpot, inLight, faint,
   startEvent(e) { const x = Object.assign({ next: null }, e); x.on = e.dur || (e.type === "flood" ? e.rise + e.hold + e.fall : .01); ev.push(x); evStart(x); see("event:" + (e.name || e.type)); },
-  step, go, skip() { if (state === "open") skipOpen(); if (state === "intro") { intro.i = introCards.length - 1; nextIntro(); } }, start, loadLevel,
+  tiltEvent: e => onTilt(e), step, go, skip() { if (state === "open") skipOpen(); if (state === "intro") { intro.i = introCards.length - 1; nextIntro(); } }, start, loadLevel,
   // the story (Dec 27, STORY levels only): floating lines, the one pause, the cold open; read by the browser checks too
   floatLine, nearTile, get told() { return [...told]; }, get pauseShown() { return pauseShown; }, get pauseCard() { return pauseCard; }, get floats() { return floats.map(f => f.text); },
   get caption() { const c = opn && OPEN.caption.find(c => opn.t >= c[0] && opn.t < c[1]); return c ? c[2] : null; }, get says() { return opn && opn.t >= OPEN.says[0] && opn.t < OPEN.says[1] ? OPEN.says[2] : null; },

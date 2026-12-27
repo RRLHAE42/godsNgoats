@@ -143,7 +143,7 @@
     const K = kit.push, W = env.W, H = env.H, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const at = new Map();          // tile -> { under } for every pushable wall standing (or arriving) there
     const slides = [];             // { from, to, t }: walls on the move
-    let hold = 0, holdI = -1, holdD = null, saidT = -9, clock = 0, pushes = 0, refused = 0;
+    let hold = 0, holdI = -1, holdD = null, saidT = -9, clock = 0, pushes = 0, refused = 0, miss = 0, wait = -1, shakeI = -1, shakeT = 0;
     const P = {
       at, slides, get pushes() { return pushes; }, get refused() { return refused; },
       add(i, under) { at.set(i, { under: under || "floor" }); },
@@ -194,8 +194,9 @@
         }
         return true;
       },
-      free(to) {
+      free(to, noBodies) {   // noBodies: is it free but for someone standing there?
         if (to < 0 || to >= W * H || P.has(to) || !env.floorOK(to) || env.keys().includes(to)) return false;
+        if (noBodies) return true;
         const x = to % W, y = (to / W) | 0;
         for (const o of env.bodies()) { if (!o) continue; const r = (o.r || .25) + .02;
           if (o.x + r > x && o.x - r < x + 1 && o.y + r > y && o.y - r < y + 1) return false; }
@@ -203,9 +204,11 @@
       },
       // try to slide the wall at tile i by (dx, dy): "moved", "blocked" (nothing free beyond) or "refused" (the guard)
       tryPush(i, dx, dy) {
-        if (!at.has(i) || slides.some(s => s.from === i || s.to === i)) return "blocked";
+        if (!at.has(i)) return "blocked";
+        if (slides.some(s => s.from === i || s.to === i)) return "busy";
         const x = i % W, y = (i / W) | 0, tx = x + dx, ty = y + dy, to = ty * W + tx;
-        if (tx <= 0 || ty <= 0 || tx >= W - 1 || ty >= H - 1 || !P.free(to)) return "blocked";
+        if (tx <= 0 || ty <= 0 || tx >= W - 1 || ty >= H - 1) return "blocked";
+        if (!P.free(to)) return P.free(to, true) ? "body" : "blocked";
         if ((env.allow && !env.allow(i, to)) || !P.safe(i, to)) { refused++; return "refused"; }
         const g = env.grid(), b = at.get(i); at.delete(i);
         at.set(to, { under: g[to] }); g[to] = "wall"; slides.push({ from: i, to, t: 0, under: b.under });
@@ -213,43 +216,113 @@
         return "moved";
       },
       // finish every slide at once (tests, and engines that rebuild the map)
-      settle() { while (slides.length) { const s = slides.shift(), g = env.grid(); if (g[s.from] === "wall" && !at.has(s.from)) g[s.from] = s.under; } },
+      settle() { while (slides.length) { const s = slides.shift(), g = env.grid(); if (!s.open && g[s.from] === "wall" && !at.has(s.from)) g[s.from] = s.under; } },
       step(dt) {
-        clock += dt;
+        clock += dt; shakeT = Math.max(0, shakeT - dt);
         for (const s of slides) s.t += dt / K.slide;
-        while (slides.length && slides[0].t >= 1) { const s = slides.shift(), g = env.grid(); if (g[s.from] === "wall" && !at.has(s.from)) g[s.from] = s.under; }
+        // Dec 27: the tile it leaves opens when the wall is drawn nine tenths of the way across (t .7), so the shepherd can follow it
+        // without walking into a wall that is no longer drawn there (AI assumption)
+        for (const s of slides) if (s.t >= .7 && !s.open) { s.open = true; const g = env.grid(); if (g[s.from] === "wall" && !at.has(s.from)) g[s.from] = s.under; }
+        while (slides.length && slides[0].t >= 1) slides.shift();
       },
-      // the shepherd leans on a wall: call after the shepherd moves, with the steering input
+      // the shepherd leans on a wall: call after the shepherd moves, with the steering input (keys, drag or tilt, any size)
+      // Dec 27 rework (Kelly: "the movable walls are really buggy"). What was wrong, found by walking into every wall:
+      //  - a gentle tilt (under about 60% of the way) never pushed: the old test wanted the input past .55 on one axis
+      //  - a real phone's tilt wobbles: one frame off the axis reset the lean, so pushes came late or never
+      //  - leaning slid the shepherd sideways along the wall's face until it was too far off the lane to push
+      //  - a refused or blocked push leaned again every half second, so the wall twitched and the shepherd wobbled
+      // AI assumptions: the push direction is the input's main axis when it is at least .2 and 1.7 times the other axis (within 30 degrees);
+      // touching = within .1 of the wall's face and the shepherd's middle inside the wall's row or column; while leaning
+      // the shepherd is drawn to the middle of its lane when steering straight at the wall (it never leaves its own tile, so it can't go into a wall);
+      // a lean survives .15 s of wobble; a refused push waits until the shepherd lets go or turns before it tries again.
       press(dt, ix, iy) {
-        const h = env.hero(), r = env.heroR || .26; let dx = 0, dy = 0;
-        if (Math.abs(ix) > .55 && Math.abs(iy) < .5) dx = Math.sign(ix); else if (Math.abs(iy) > .55 && Math.abs(ix) < .5) dy = Math.sign(iy);
+        const h = env.hero(), r = env.heroR || .26, ax = Math.abs(ix), ay = Math.abs(iy); let dx = 0, dy = 0;
+        if (ax >= .2 && ax >= ay * 1.7) dx = Math.sign(ix); else if (ay >= .2 && ay >= ax * 1.7) dy = Math.sign(iy);
         const hx = Math.floor(h.x), hy = Math.floor(h.y), i = (hy + dy) * W + hx + dx;
         const gap = dx > 0 ? hx + 1 - (h.x + r) : dx < 0 ? (h.x - r) - hx : dy > 0 ? hy + 1 - (h.y + r) : (h.y - r) - hy;
-        const off = dx ? Math.abs(h.y - (hy + .5)) : Math.abs(h.x - (hx + .5));
-        if ((!dx && !dy) || !at.has(i) || gap > .08 || off > .3) { hold = 0; holdI = -1; return; }
-        if (holdI !== i) { holdI = i; hold = 0; }
-        hold += dt; holdD = [dx, dy];
+        const touch = (dx || dy) && at.has(i) && gap <= .1;
+        if (!touch) { miss += dt; if (miss > .15 || (!dx && !dy && miss > .05)) { hold = 0; holdI = -1; holdD = null; wait = -1; } return; }
+        miss = 0;
+        if (holdI !== i || !holdD || holdD[0] !== dx || holdD[1] !== dy) { holdI = i; hold = 0; holdD = [dx, dy]; wait = -1; }
+        if (wait === i) return;   // refused or blocked for good: let go (or turn) and lean again to retry; nothing holds the shepherd
+        // line up with the wall: ease to the middle of the lane and stop drifting along the wall's face, but only while the
+        // input is (nearly) straight at the wall; steering along the wall still slides along it, as a marble would
+        if ((dx ? Math.abs(iy) : Math.abs(ix)) < .25) { const k = Math.min(1, 12 * dt);
+          if (dx) { h.y += (hy + .5 - h.y) * k; h.vy *= 1 - k; } else { h.x += (hx + .5 - h.x) * k; h.vx *= 1 - k; } }
+        hold += dt;
         if (hold < K.hold) return;
-        hold = -K.slide;   // one push per lean: keep leaning and it goes on after this slide
         const res = P.tryPush(i, dx, dy);
-        if (res === "moved") { if (env.pop) env.pop(h.x + dx * .6, h.y + dy * .6, "push!"); }
-        else if (clock - saidT > 2.5) { saidT = clock;
-          if (env.say) env.say(res === "refused" ? "This wall won't slide that way: it would shut off a goat or the pen." : "This wall won't slide: something is on the other side."); }
+        if (res === "moved") { hold = 0; holdI = -1; if (env.pop) env.pop(h.x + dx * .6, h.y + dy * .6, "push!"); return; }
+        if (res === "busy") { hold = K.hold * .5; return; }   // still sliding from the last push: lean on
+        if (res === "body") { hold = K.hold * .4; }          // a goat or creature in the way: try again when it moves
+        else { wait = i; shakeI = i; shakeT = .35; }       // refused, or a wall, fence or edge beyond: it won't move
+        if (clock - saidT > 2.5) { saidT = clock;
+          if (env.say) env.say(res === "refused" ? "This wall won't slide that way: it would shut off a goat or the pen." : res === "body" ? "Something is in the way on the other side. Wait for it to move." : "This wall won't slide: something is on the other side."); }
       },
       // draw every pushable wall (call after the floor tiles; under tiles are drawn by the engine as floor)
       draw(ctx, T, img) {
-        const lean = holdI >= 0 && hold > 0 ? Math.min(1, hold / K.hold) * .06 : 0;
+        const lean = holdI >= 0 && hold > 0 && wait !== holdI ? Math.min(1, hold / K.hold) * .06 : 0;
         const one = (x, y) => {
           ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(x * T + T * .06, y * T + T * .12, T * .92, T * .9);
           if (img && img.ok !== false && img.width) ctx.drawImage(img, x * T - T * .02, y * T - T * .02, T * 1.04, T * 1.04);
           else { ctx.fillStyle = "#ffd75e"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(2, T / 14); ctx.fillRect(x * T + T * .08, y * T + T * .08, T * .84, T * .84); ctx.strokeRect(x * T + T * .08, y * T + T * .08, T * .84, T * .84); }
         };
         const moving = new Set(slides.map(s => s.to));
-        for (const i of at.keys()) if (!moving.has(i)) { let x = i % W, y = (i / W) | 0; if (i === holdI && holdD) { x += holdD[0] * lean; y += holdD[1] * lean; } one(x, y); }
+        for (const i of at.keys()) if (!moving.has(i)) { let x = i % W, y = (i / W) | 0; if (i === holdI && holdD) { x += holdD[0] * lean; y += holdD[1] * lean; }
+          if (i === shakeI && shakeT > 0 && holdD) { const w = Math.sin(shakeT * 55) * .05 * (shakeT / .35); x += holdD[1] * w; y += holdD[0] * w; }   // won't budge: one short shake
+          one(x, y); }
         for (const s of slides) { const e = 1 - Math.pow(1 - Math.min(1, s.t), 2), fx = s.from % W, fy = (s.from / W) | 0, tx = s.to % W, ty = (s.to / W) | 0; one(fx + (tx - fx) * e, fy + (ty - fy) * e); }
       },
       miniColor: "#ffd75e"
     };
     return P;
+  };
+
+  // ---------- steering by tilt (Dec 27), shared by every engine ----------
+  // Kelly (Dec 27): "if it's on screen, it needs to act like a marble track maze. And if it's on TV, your controller needs to
+  //  respond like you're driving a drone through the maze."
+  // On the phone's own screen (marble): tilt is a slope. It speeds the shepherd up (it doesn't set the speed), the shepherd keeps
+  //  rolling, slides along walls (the engine's own collisions), slows by friction and stops near level.
+  // On a TV (drone): tilt is a stick. Its direction is where you go, how far you tilt is how fast, level is stop, no rolling.
+  // Keys and the drag stick stay as they were (direct). A page can't tell that the phone is mirrored to a TV, so the player picks
+  //  TV mode: "Playing on a TV?" on the level's card and in the Menu (nav.js), kept on the phone (localStorage gngTV).
+  // AI assumptions, every number: tilt is the engine's own reading (-1..1 for 3 to 25 degrees from how you held the phone at the start).
+  //  marble: 7 tiles/s/s at full tilt; friction 1.5/s plus 1.2 tiles/s/s of rolling drag when the phone is about level;
+  //   a dead zone of .06 (about 4 1/2 degrees in all); top speed is the run speed; full tilt settles near 4.7 tiles/s, so a gentle
+  //   to middling tilt (up to about 70%) rolls at walking pace and only a hard tilt held for a while is fast enough to scare goats.
+  //  drone: dead zone .1 (about 5 degrees); speed rises with tilt to walking speed at 85%, then to the run speed at full tilt;
+  //   it follows the tilt in about a tenth of a second.
+  //  ice and slippery ground (ice 0..1): less grip and less friction in both, so the shepherd slides; mud slows (the engine's pace).
+  const STEER = window.TERRAIN.steer = {
+    MARBLE: { gravity: 7, damp: 1.5, drag: 1.2, dead: .06, iceGrip: .4, iceDamp: .2 },
+    DRONE: { dead: .1, walkAt: .85, response: 10, iceResponse: 2.5 },
+    tv() { try { return localStorage.getItem("gngTV") === "1"; } catch (_) { return !!STEER._tv; } },
+    setTV(on) { STEER._tv = !!on; try { if (on) localStorage.setItem("gngTV", "1"); else localStorage.removeItem("gngTV"); } catch (_) { /* this page only */ }
+      try { window.dispatchEvent(new Event("gngtv")); } catch (_) { /* old browser */ } },
+    mode() { return STEER.tv() ? "drone" : "marble"; },
+    // what the level's card and the note under the maze say (Kelly, Dec 25: the phone instructions say "tilt phone to steer")
+    how: () => STEER.tv() ? "Tilt phone to steer, like flying a drone: tilt further to go faster, hold it level to stop. Too fast scares your herd."
+      : "Tilt phone to steer. The shepherd rolls like a marble: tilt gently, and hold the phone level to slow down. Too fast scares your herd.",
+    on: () => STEER.tv() ? "Tilt is on, in TV mode: tilt to fly, hold the phone the way you started to stop."
+      : "Tilt is on: the shepherd rolls like a marble. Hold the phone the way you started to slow down and stop.",
+    // hero {vx, vy}; ix, iy the tilt; o { walk, run: top speeds with the ground's pace in them, pace, ice 0..1 }. Returns the speed.
+    move(h, ix, iy, dt, o) {
+      const ice = Math.max(0, Math.min(1, o.ice || 0)), m = Math.hypot(ix, iy);
+      if (STEER.mode() === "drone") {
+        const D = STEER.DRONE, s = m <= D.dead ? 0 : Math.min(1, (m - D.dead) / (1 - D.dead));
+        const want = s <= D.walkAt ? s / D.walkAt * o.walk : o.walk + (s - D.walkAt) / (1 - D.walkAt) * (o.run - o.walk);
+        const tx = m ? ix / m * want : 0, ty = m ? iy / m * want : 0, k = Math.min(1, (D.response + (D.iceResponse - D.response) * ice) * dt);
+        h.vx += (tx - h.vx) * k; h.vy += (ty - h.vy) * k;
+      } else {
+        const M = STEER.MARBLE, s = m <= M.dead ? 0 : Math.min(1, (m - M.dead) / (1 - M.dead)), grip = 1 - (1 - M.iceGrip) * ice;
+        const ax = m ? ix / m * s : 0, ay = m ? iy / m * s : 0, pace = o.pace == null ? 1 : o.pace;
+        h.vx += ax * M.gravity * grip * pace * dt; h.vy += ay * M.gravity * grip * pace * dt;
+        const f = Math.max(0, 1 - M.damp * (1 - (1 - M.iceDamp) * ice) * dt); h.vx *= f; h.vy *= f;
+        if (!s) { const v = Math.hypot(h.vx, h.vy), d = M.drag * (1 - .8 * ice) * dt; if (v <= d) h.vx = h.vy = 0; else { h.vx *= (v - d) / v; h.vy *= (v - d) / v; } }
+      }
+      let v = Math.hypot(h.vx, h.vy);
+      if (v > o.run) { h.vx *= o.run / v; h.vy *= o.run / v; v = o.run; }
+      return v;
+    }
   };
 })();

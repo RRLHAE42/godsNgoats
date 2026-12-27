@@ -85,6 +85,7 @@
 // The Menu button on every level: pick a different god, or go back to the main menu.
 // Kelly (Dec 25): "You should be able to pick a different god and go back to the main menu from any level".
 // AI assumptions: "main menu" is the game's own menu at /play/; the level pauses while this is open.
+// Dec 27: .chip[hidden] really hides (levels without seasons showed "Summer 0:NaN"; the same fix as app/app.css, for pages without the app layer).
 // Loads before each level's own scripts. To add a god, add a line here and to the menu in gods/index.html.
 (() => {
   const GODS = [
@@ -103,6 +104,7 @@
 
   const css = make("style");
   css.textContent = `
+.chip[hidden]{display:none!important}
 #navOpen{min-height:44px;padding:6px 18px;font-size:16px;order:3}
 body.phone #navOpen{min-height:34px;padding:2px 14px;font-size:14px}
 body.phone header{align-items:center;flex-wrap:nowrap}
@@ -176,4 +178,44 @@ body.phone .card .brandmark{width:70px;margin:0 0 2px}
   }, true);
   // Coming back with the browser's Back button should not leave the level paused behind the menu.
   window.addEventListener("pageshow", e => { if (e.persisted && !nav.hidden) show(false); });
+})();
+
+// "Playing on a TV?" (Dec 27). Kelly: "if it's on screen, it needs to act like a marble track maze. And if it's on TV, your
+// controller needs to respond like you're driving a drone through the maze."
+// A web page can't tell that an iPhone is mirrored to a TV, so the player says so: a switch on the level's card (phones) and in
+// the Menu (everywhere). It is kept on this phone (localStorage gngTV) and read by TERRAIN.steer in terrain/terrain.js.
+// AI assumptions: off by default (the phone's own screen, marble); the card's switch shows on touch screens only.
+(() => {
+  const KEY = "gngTV";
+  const get = () => { try { return localStorage.getItem(KEY) === "1"; } catch (_) { return !!window.GNG_TV; } };
+  const set = on => { window.GNG_TV = on; try { if (on) localStorage.setItem(KEY, "1"); else localStorage.removeItem(KEY); } catch (_) { /* this page only */ }
+    if (window.TERRAIN && TERRAIN.steer) TERRAIN.steer._tv = on; window.dispatchEvent(new Event("gngtv")); };
+  const css = document.createElement("style");
+  css.textContent = `
+.tvmode{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 4px;padding:4px 12px;border:2px solid #0b0805;border-radius:14px;background:#fbf6e6;color:#1d1b18;font:700 15px/1.3 Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
+.tvmode input{width:24px;height:24px;flex:none;margin:0;accent-color:#2c5424}
+.tvmode small{display:block;font-weight:500;font-size:13px;color:#4a4036}
+.tvmode:focus-within{outline:3px solid #2c5424;outline-offset:2px}
+body.phone .card .tvmode{font-size:13px;min-height:40px;padding:2px 10px;margin:4px 0 2px}
+body.phone .card .tvmode small{font-size:12px}
+#nav .tvmode{margin:0 0 14px;background:#fbf6e6}`;
+  document.head.append(css);
+  const boxes = [];
+  const make = () => {
+    const l = document.createElement("label"), i = document.createElement("input"), t = document.createElement("span"), s = document.createElement("small");
+    l.className = "tvmode"; i.type = "checkbox"; i.checked = get();
+    t.textContent = "Playing on a TV?";
+    const say = () => { s.textContent = i.checked ? "On: tilt flies the shepherd like a drone. Hold the phone level to stop." : "Off: on the phone's own screen the shepherd rolls like a marble."; };
+    say(); t.append(s); l.append(i, t);
+    i.addEventListener("change", () => { set(i.checked); for (const b of boxes) { b.i.checked = i.checked; b.say(); } });
+    // a tap on the switch is not a tap on the maze
+    l.addEventListener("pointerdown", e => e.stopPropagation());
+    boxes.push({ i, say }); return l;
+  };
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const pick = document.getElementById("pickLabel");
+  if (pick && touch) pick.before(make());
+  const top = document.querySelector("#nav .top");
+  if (top) top.after(make());
+  window.addEventListener("gngtv", () => { const on = get(); for (const b of boxes) { b.i.checked = on; b.say(); } });
 })();
