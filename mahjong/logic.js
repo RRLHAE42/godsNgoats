@@ -96,23 +96,15 @@
     if (!d) { flat = true; const n = idx.length, cols = Math.max(2, Math.ceil(n / 5)); p = Array.from({ length: n }, (_, i) => ({ x: (i % cols) * 2, y: Math.floor(i / cols) * 2, z: 0 })); d = deal(p, pairs, rnd); }
     return { pos: p, face: d.face, order: d.order, flat };
   }
-  // Which pictures go in a deal: the board god's own first, then that culture's, then every other world. Four of each picture.
-  // Pictures of one kind (goats, golden things, ponds) are kept to two a deal so nothing looks alike by accident.
-  function choose(tiles, god, pack, readerOK, n, rnd) {
-    const rank = t => t.god === god ? 0 : t.pack === pack ? 1 : t.pack === "home" ? 2 : 3, all = shuffle(tiles.map((t, i) => i), rnd).filter(i => readerOK(tiles[i].pack));
-    const mine = all.filter(i => rank(tiles[i]) === 0).slice(0, 6), pk = all.filter(i => rank(tiles[i]) === 1).slice(0, Math.max(3, Math.floor(n / 4)));
-    // the rest: one from each culture in turn, so every world gets a place
-    const rest = all.filter(i => !mine.includes(i) && !pk.includes(i)), groups = {}; rest.forEach(i => (groups[tiles[i].pack] = groups[tiles[i].pack] || []).push(i));
-    const order = shuffle(Object.keys(groups), rnd), mix = []; while (mix.length < rest.length) for (const g of order) if (groups[g].length) mix.push(groups[g].shift());
-    const out = [], kinds = {}, CAP = { face: 99, goat: 2, stone: 2, plant: 2, round: 2, gold: 2, wood: 2, swirl: 2, water: 1, bird: 2, snake: 1, fire: 1, eye: 1, bug: 1, beast: 3, figure: 2 };
-    const TWINS = [["boer", "gold-goat"], ["eyes", "bats"], ["apple-core", "gold-apple"]], twin = i => TWINS.some(p => p.includes(tiles[i].id) && out.some(o => o !== i && p.includes(tiles[o].id)));   // too alike to share a deal
-    const family = k => k.startsWith("goat") ? "goat" : k;
-    for (const i of [...mine, ...pk, ...mix]) { if (out.length === n) break; if (twin(i)) continue; const k = family(tiles[i].kind); if ((kinds[k] || 0) >= (CAP[k] || 2)) continue; kinds[k] = (kinds[k] || 0) + 1; out.push(i); }
-    return out;
+  // Which pictures go in a deal: only the board god's own (Kelly's rule). Four of each when the god has enough; a god with fewer repeats its pictures evenly,
+  // always in twos. The god's face is in every deal.
+  function choose(tiles, god, pairs, rnd) {
+    const own = tiles.map((t, i) => i).filter(i => tiles[i].god === god), k = Math.min(own.length, Math.floor(pairs / 2)), kinds = [own[0], ...shuffle(own.slice(1), rnd).slice(0, k - 1)];
+    return Array.from({ length: pairs }, (_, n) => kinds[n % kinds.length]);
   }
-  function newGame(tiles, god, pack, readerOK, size, seed) {
-    const rnd = rng(seed), pos = layout(size), kinds = choose(tiles, god, pack, readerOK, pos.length / 4, rnd), pairs = kinds.flatMap(k => [k, k]);
-    for (;;) { const d = deal(pos, pairs, rnd); if (d && proves(pos, d.face, d.order)) return { pos, face: d.face, order: d.order, kinds }; }
+  function newGame(tiles, god, size, seed) {
+    const rnd = rng(seed), pos = layout(size), pairs = choose(tiles, god, pos.length / 2, rnd);
+    for (;;) { const d = deal(pos, pairs, rnd); if (d && proves(pos, d.face, d.order)) return { pos, face: d.face, order: d.order, kinds: [...new Set(pairs)] }; }
   }
   const api = { SHAPES, layout, links, isFree, frees, matches, findWay, takeApart, deal, proves, again, choose, newGame, rng };
   root.MJ = api; if (typeof module !== "undefined") module.exports = api;

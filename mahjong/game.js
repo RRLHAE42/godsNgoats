@@ -2,31 +2,31 @@
 {
 const $ = id => document.getElementById(id), T = MJ_TILES, S = T.size, BOARDS = MJ_BOARDS.flatMap(p => p.boards.map(b => ({ ...b, pack: p.pack })));
 const PACK = Object.fromEntries(T.packs.map(p => [p.id, p])), GODNAME = Object.fromEntries(BOARDS.map(b => [b.id, b.name]));
-const cv = $("board"), g = cv.getContext("2d"), KEY = "gngMahjong1", still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const cv = $("board"), g = cv.getContext("2d"), KEY = "gngMahjong3", still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } }, set(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) { /* private window: no saving */ } } };
 let size = store.get().size || "easy", board = BOARDS[0], G = null, sel = -1, hint = null, focus = -1, showFocus = false, anims = [], geo = null, rot = false, raf = 0, sprites = new Map(), pats = {};
 
 // ---------- pictures ----------
 const pics = {}, pic = src => pics[src] || (pics[src] = new Promise(ok => { const im = new Image(); im.onload = () => { im.ok = true; ok(im); }; im.onerror = () => ok(im); im.src = src; pics["=" + src] = im; }));
 const now = src => { const im = pics["=" + src]; return im && im.ok ? im : null; };
-const SHEET = "art/tiles.webp", tex = n => `art/board/${n}.png`;
+const sheetOf = god => `art/tiles/${god}.webp`, tex = n => `art/board/${n}.png`, runs = god => `art/run/${god}.png`;
+const RUNNERS = new Set(["persephone", "hades", "pan", "dionysus", "athena", "hera", "sobek", "baal", "cernunnos", "tapio", "pachamama", "ahpuch"]);   // gods with a goat (or llama) of their own
 
 // ---------- a game ----------
-const readerOK = b => pk => !PACK[pk].reader || PACK[b.pack].reader;
 function start(b, sz) {
   const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0; board = b; size = sz;
-  const n = MJ.newGame(T.tiles, b.id, b.pack, readerOK(b), sz, seed);
+  const n = MJ.newGame(T.tiles, b.id, sz, seed);
   G = { board: b.id, size: sz, seed, pos: n.pos, face: n.face, on: n.pos.map(() => 1), past: [], total: n.pos.length / 2 };
   open(); say(`${b.name}'s board. Find two tiles that match.`); save();
 }
-function resume(s) { const b = BOARDS.find(b => b.id === s.board); if (!b) return false; board = b; size = s.size; G = s; open(); say(`Back on ${b.name}'s board.`); return true; }
+function resume(s) { const b = BOARDS.find(b => b.id === s.board); if (!b || s.face.some(f => !T.tiles[f] || T.tiles[f].god !== b.id)) return false; board = b; size = s.size; G = s; open(); say(`Back on ${b.name}'s board.`); return true; }
 function open() {
   G.L = MJ.links(G.pos); sel = -1; hint = null; focus = -1; anims = []; sprites.clear(); pats = {};
   $("home").hidden = true; $("play").hidden = false; $("done").hidden = true; document.body.classList.add("playing");
   $("godName").textContent = board.name; $("who").hidden = board.art === "standin"; $("token").hidden = board.art !== "standin"; $("token").textContent = board.name;
   if (board.art !== "standin") { $("who").src = `art/gods/${board.id}.png`; $("who").alt = board.name; }
-  $("play").style.setProperty("--deep", board.deep); $("play").style.setProperty("--back", board.back); $("play").style.setProperty("--edge", `url("${tex(board.edge)}")`);
-  layout(); count(); Promise.all([pic(SHEET), pic(tex(board.edge)), pic(tex(board.ground)), pic("art/goat-a.png"), pic("art/goat-b.png")]).then(() => { sprites.clear(); pats = {}; draw(); });
+  $("play").style.setProperty("--deep", board.deep); $("play").style.setProperty("--back", board.back); 
+  layout(); count(); Promise.all([sheetOf(board.id), board.edge && tex(board.edge), board.ground && tex(board.ground), RUNNERS.has(board.id) && runs(board.id)].filter(Boolean).map(pic)).then(() => { sprites.clear(); pats = {}; draw(); });
   check();
 }
 const save = () => store.set({ size, game: G && G.on.some(Boolean) ? { board: G.board, size: G.size, seed: G.seed, pos: G.pos, face: G.face, on: G.on, past: G.past, total: G.total } : null });
@@ -63,17 +63,19 @@ function sprite(face, dim) {
   for (let i = d; i > 0; i--) { rr(x, i, i, w, h, r); x.fillStyle = i > d * .45 ? hexmix(board.back, "#000000", .18) : "#d9c79c"; x.fill(); }
   rr(x, d, d, w, h, r); x.lineWidth = 1.4; x.strokeStyle = line; x.stroke();
   rr(x, 0, 0, w, h, r); const f = x.createLinearGradient(0, 0, w, h); f.addColorStop(0, "#fffdf4"); f.addColorStop(1, "#f6e9c8"); x.fillStyle = f; x.fill();
-  const sheet = now(SHEET), p = Math.max(1.5, tw * .045), a = w - p * 2, sx = face % T.cols * S, sy = Math.floor(face / T.cols) * S;
+  const t = T.tiles[face], sheet = now(sheetOf(t.god)), p = Math.max(1.5, tw * .045), a = w - p * 2, sx = t.n % T.cols * S, sy = Math.floor(t.n / T.cols) * S;
   x.save(); rr(x, 0, 0, w, h, r); x.clip(); x.imageSmoothingQuality = "high"; if (sheet) x.drawImage(sheet, sx, sy, S, S, p, (h - a) / 2, a, a);
   if (dim) { x.fillStyle = "rgba(38,30,46,.42)"; x.fillRect(0, 0, w, h); } x.restore();
   rr(x, 0, 0, w, h, r); x.lineWidth = 1.6; x.strokeStyle = line; x.stroke(); sprites.set(key, c); return c;
 }
 function ground() {
-  const { w, h, edge, dpr } = geo, im = now(tex(board.ground)), ed = now(tex(board.edge)), t = Math.round(Math.max(56, Math.min(112, h / 5)));
+  const { w, h, edge, dpr } = geo, im = board.ground && now(tex(board.ground)), ed = board.edge && now(tex(board.edge)), t = Math.round(Math.max(56, Math.min(112, h / 5)));
   const fill = (img, s) => { for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) g.drawImage(img, x, y, s + .5, s + .5); };
-  if (ed) fill(ed, Math.round(t * .7)); else { g.fillStyle = board.deep; g.fillRect(0, 0, w, h); }
+  if (ed) fill(ed, Math.round(t * .7)); else { g.fillStyle = hexmix(board.back, "#000000", .25); g.fillRect(0, 0, w, h); }   // no hedge drawn yet: a plain rim
   g.save(); rr(g, edge, edge, w - edge * 2, h - edge * 2, 12); g.clip(); g.fillStyle = board.deep; g.fillRect(0, 0, w, h); if (im) fill(im, t);
-  g.globalAlpha = .74; g.fillStyle = board.deep; g.fillRect(0, 0, w, h); g.globalAlpha = 1; g.restore();
+  if (im) { g.globalAlpha = .74; g.fillStyle = board.deep; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
+  else { const s = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2); s.addColorStop(0, hexmix(board.deep, board.back, .16)); s.addColorStop(1, board.deep); g.fillStyle = s; g.fillRect(0, 0, w, h); }   // no floor drawn yet: plain, a little lighter in the middle
+  g.restore();
   rr(g, edge, edge, w - edge * 2, h - edge * 2, 12); g.lineWidth = 3; g.strokeStyle = "#1a110c"; g.stroke();
 }
 function draw() {
@@ -89,10 +91,12 @@ function draw() {
     const ring = (col, lw) => { rr(g, p.x - up + sx + 1, p.y - up + 1, tw - 3, th - 3, tw * .11); g.lineWidth = lw + 3; g.strokeStyle = "#1a110c"; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); };
     if (i === sel) ring("#ffc21a", 4); else if (hint && hint.includes(i)) ring("#3fe0ff", 4); else if (showFocus && i === focus) ring("#ffffff", 3);
   }
-  for (const a of anims) if (a.pair) {   // the pair meets in the middle, then a goat trots home to the pen
+  for (const a of anims) if (a.pair) {   // the pair meets in the middle, then the god's own goat trots home (or gold sparks fly, where no goat is drawn yet)
     const k = Math.min(1, (t - a.t0) / a.ms), e = Math.min(1, k / .45), q = e * e * (3 - 2 * e), cx = (a.p[0].x + a.p[1].x) / 2, cy = (a.p[0].y + a.p[1].y) / 2;
     if (k < .55) a.p.forEach((p, n) => { const c = sprite(a.face, false), off = (n ? .5 : -.5) * tw * .96, x = p.x + (cx + off - p.x) * q, y = p.y + (cy - p.y) * q; g.globalAlpha = k < .42 ? 1 : 1 - (k - .42) / .13; g.drawImage(c, x - 1, y - 1, c.width / dpr, c.height / dpr); });
-    if (k > .42) { const im = now(Math.floor(t / 110) % 2 ? "art/goat-a.png" : "art/goat-b.png"), m = (k - .42) / .58, s = tw * .95; g.globalAlpha = m > .85 ? (1 - m) / .15 : 1; if (im) { const x = cx + tw / 2 + (-s - cx) * m * m, y = cy + (th - s) / 2 - Math.abs(Math.sin(m * 14)) * 5; g.save(); g.translate(x, y); if (!a.faceLeft) { g.scale(-1, 1); g.translate(-s, 0); } g.drawImage(im, 0, 0, s, s * im.height / im.width); g.restore(); } }
+    if (k > .42) { const m = (k - .42) / .58, s = tw * .95, im = RUNNERS.has(board.id) && now(runs(board.id)); g.globalAlpha = m > .85 ? (1 - m) / .15 : 1;
+      if (im) { const x = cx + tw / 2 + (-s - cx) * m * m, y = cy + (th - s) / 2 - Math.abs(Math.sin(m * 14)) * 5, f = Math.floor(t / 110) % 2; g.save(); g.translate(x + s, y); g.scale(-1, 1); g.drawImage(im, f * 130, 0, 130, 110, 0, 0, s, s * 110 / 130); g.restore(); }
+      else if (!RUNNERS.has(board.id)) for (let n = 0; n < 10; n++) { const q = n / 10 * Math.PI * 2, r = tw * (.3 + .9 * Math.sqrt(m)); g.globalAlpha = 1 - m; g.beginPath(); g.arc(cx + tw / 2 + Math.cos(q) * r, cy + th / 2 + Math.sin(q) * r, tw * .07 * (1 - m * .5), 0, 7); g.fillStyle = "#ffd75a"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#1a110c"; g.stroke(); } }
     g.globalAlpha = 1;
   }
   anims = anims.filter(a => t - a.t0 < a.ms); cancelAnimationFrame(raf); if (anims.length) raf = requestAnimationFrame(draw);
@@ -106,7 +110,7 @@ function hit(x, y) {
   let best = -1, bd = 1e9; for (const i of all) if (MJ.isFree(G.L, G.on, i) && within(i, 9)) { const p = place(i), q = Math.hypot(x - p.x - tw / 2, y - p.y - th / 2); if (q < bd) { bd = q; best = i; } }
   if (best >= 0) return best; return top === undefined ? -1 : top;
 }
-const label = i => { const t = T.tiles[G.face[i]]; return t.god === "goats" || (t.id !== t.god && t.name.includes(GODNAME[t.god])) ? t.name : t.id === t.god ? `${t.name}, ${PACK[t.pack].name}` : `${t.name}, from ${GODNAME[t.god]}`; };
+const label = i => T.tiles[G.face[i]].name;
 function tap(i) {
   if (i < 0) { sel = -1; draw(); return; }
   if (!MJ.isFree(G.L, G.on, i)) {
@@ -165,17 +169,21 @@ for (const p of MJ_BOARDS) {
   const pk = PACK[p.pack], sec = el("section"), h = el("h2", "", pk.name); sec.append(h); const wait = MJ_SHOW_STATUS && pk.reader;
   if (wait) h.append(el("span", "wait", p.boards.length ? "Waiting on a sensitivity reader" : "No boards until a sensitivity reader says yes")); const row = el("div", "row");
   for (const b of p.boards) {
-    const c = el("button", "god"); c.type = "button"; c.style.setProperty("--deep", b.deep); c.style.setProperty("--back", b.back); c.style.backgroundImage = `linear-gradient(${b.deep}b8,${b.deep}b8),url("${tex(b.ground)}")`; c.style.borderColor = b.back;
+    const c = el("button", "god"); c.type = "button"; c.style.setProperty("--deep", b.deep); c.style.setProperty("--back", b.back); c.style.backgroundImage = b.ground ? `linear-gradient(${b.deep}b8,${b.deep}b8),url("${tex(b.ground)}")` : `linear-gradient(${b.deep},${b.deep})`; c.style.borderColor = b.back;
     if (b.art === "standin") c.append(el("span", "tok", b.name[0])); else { const im = el("img"); im.loading = "lazy"; im.alt = ""; im.src = `art/gods/${b.id}.png`; c.append(im); }
     const t = el("span", "nm", b.name); if (MJ_SHOW_STATUS && b.art === "standin") t.append(el("small", "", "Stand-in board")); c.append(t); c.onclick = () => start(BOARDS.find(x => x.id === b.id), size); row.append(c);
   }
   if (p.boards.length) sec.append(row); $("packs").append(sec);
 }
-for (const p of T.packs) {   // every tile, by culture
-  const list = T.tiles.map((t, i) => [t, i]).filter(([t]) => t.pack === p.id); if (!list.length) continue; $("sheet").append(el("h2", "", p.name)); const row = el("div", "tiles");
-  for (const [t, i] of list) { const f = el("figure"), d = el("div", "tile"); d.style.backgroundPosition = `${(i % T.cols) / (T.cols - 1) * 100}% ${Math.floor(i / T.cols) / (Math.ceil(T.tiles.length / T.cols) - 1) * 100}%`; d.style.backgroundSize = `${T.cols * 100}% auto`; f.append(d, el("figcaption", "", t.name)); row.append(f); } $("sheet").append(row);
+let listed = false; function sheet() {   // every tile, under the one god whose board deals it; built when first opened
+  if (listed) return; listed = true;
+  for (const b of BOARDS) {
+    const list = T.tiles.filter(t => t.god === b.id), h = el("h2", "", b.name); h.append(el("span", "num", `${list.length} pictures${list[0].sketch ? ", stand-in sketches" : ""}`)); const row = el("div", "tiles"), rows = Math.ceil(list.length / T.cols);
+    for (const t of list) { const f = el("figure"), d = el("div", "tile"); d.style.backgroundImage = `url("${sheetOf(b.id)}")`; d.style.backgroundPosition = `${t.n % T.cols / (T.cols - 1) * 100}% ${rows > 1 ? Math.floor(t.n / T.cols) / (rows - 1) * 100 : 0}%`; d.style.backgroundSize = `${T.cols * 100}% auto`; f.append(d, el("figcaption", "", t.name)); row.append(f); }
+    $("sheet").append(h, row);
+  }
 }
-$("seeAll").onclick = () => { $("pick").hidden = true; $("all").hidden = false; scrollTo(0, 0); }; $("allBack").onclick = home; $("resume").onclick = () => { const s = store.get().game; if (!s || !resume(s)) home(); };
+$("seeAll").onclick = () => { sheet(); $("pick").hidden = true; $("all").hidden = false; scrollTo(0, 0); }; $("allBack").onclick = home; $("resume").onclick = () => { const s = store.get().game; if (!s || !resume(s)) home(); };
 // Opened by the arcade menu with a board in the address (#hades): go straight to that board.
 const want = BOARDS.find(b => "#" + b.id === location.hash); home(); if (want) start(want, size);
 window.MJ_PAGE = { start: (id, s) => start(BOARDS.find(b => b.id === id), s), home, get G() { return G; }, get geo() { return geo; }, get rot() { return rot; }, place, draw, get sel() { return sel; }, get hint() { return hint; }, BOARDS };
