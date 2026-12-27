@@ -148,7 +148,8 @@ function fit() {
     for (const id of ["top", "say", "tools"]) $(id).style.width = side + "px";
   } else {
     play.style.setProperty("--gap", H < 700 ? "5px" : "10px");
-    const w = Math.min(W - (snug ? 4 : 10), 640), fixed = 40 + 38 + (w < 440 ? 40 : 40) + 5 * (H < 700 ? 5 : 10);
+    const w = Math.min(W - (snug ? 4 : 10), 640), fixed = 40 + 38 + 40 + 6 * (H < 700 ? 5 : 10)   // buttons, words, buttons, and the gaps between
+     ;
     const two = { cols: Math.ceil(n / 2), rows: 2 }, one = { cols: n, rows: 1 };
     const tryIt = o => { const w1 = Math.min(o.rows > 1 ? 92 : 104, Math.floor((w - 5 * (o.cols - 1)) / o.cols)), h1 = Math.min(w1, o.rows > 1 ? 66 : 92); return { ...o, kw: w1, kh: h1, room: Math.min(w, H - fixed - o.rows * h1 - 5 * (o.rows - 1)) }; };
     const a = tryIt(one), b = tryIt(two), k = n > 6 && b.room > a.room * .94 ? b : a; ({ cols, kw, kh, room } = k);

@@ -6,7 +6,7 @@ window.LOOKS = {
     page: "#3b6b2b url(../terrain/art/grassland.png) 0 0/160px", shade: "rgba(24,52,16,.34)",   // behind everything
     fence: "#9a5a26", rail: "#c98743", ink: "#2b1507",       // the rails between pens, their light edge, the outline
     soil: "#c79a58",                                          // the thin lines inside a pen
-    spot: "#f6e3b4", spot2: "#eed39a",                        // an empty spot, and one where a goat stood from the start
+    spot: "#f6e3b4", spot2: "#e9c78a",                        // an empty spot, and one where a goat stood from the start
     line: "#ffeb9c", twin: "#ffcf3f", aim: "#fff", bad: "#ff8d74",   // same row/column/pen, same goat, where the goat will land, butting heads
     card: "#fbf3dc", cardInk: "#2b1507", button: "#f2c230"
   }
