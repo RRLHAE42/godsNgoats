@@ -1,0 +1,18 @@
+{
+  "id": "/play/",
+  "name": "Gods N Goats",
+  "short_name": "Gods N Goats",
+  "description": "Your goats have bolted into the realms of the gods. Lead them home.",
+  "lang": "en",
+  "start_url": "/play/",
+  "scope": "/play/",
+  "display": "standalone",
+  "background_color": "#2c5424",
+  "theme_color": "#23401c",
+  "categories": ["games"],
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,44 @@
+/* Home screen + TV layer (Dec 27). Kelly: "make it so you can cast this to a TV if you're playing the phone version?"
+   and "make the PWA wrapper at least for Apple". Loaded after each page's own style; no level file is edited.
+
+   While a level is being played on a phone, the maze takes the whole screen and the chips, message and Menu button
+   float over it. A mirrored iPhone shows its whole screen on the TV, so the bigger the maze is on the phone,
+   the bigger it is on the TV. AI assumption: the same full-screen look is used in the browser too.
+
+   "Playing" = body.phone and not .paged (the level card) and not .navopen (the Menu). The level's own layout() sets those. */
+:root{
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
+  /* the same four, seen from the sideways game: top, right, bottom, left of the maze */
+  --gt:var(--sat);--gr:var(--sar);--gb:var(--sab);--gl:var(--sal)
+}
+/* phone held upright with rotation locked: the page is turned a quarter turn, so the maze's left is the phone's top */
+body.rot{--gt:var(--sar);--gr:var(--sab);--gb:var(--sal);--gl:var(--sat)}
+
+/* pages that scroll keep clear of the camera cut-out and the home bar */
+#menu{padding-top:calc(22px + var(--sat));padding-bottom:calc(32px + var(--sab));padding-left:calc(max(3vw,12px) + var(--sal));padding-right:calc(max(3vw,12px) + var(--sar))}
+#nav{padding-top:calc(16px + var(--sat))!important;padding-bottom:calc(28px + var(--sab))!important;padding-left:calc(max(3vw,12px) + var(--sal))!important;padding-right:calc(max(3vw,12px) + var(--sar))!important}
+body.phone.paged .wrap{padding-top:calc(6px + var(--sat));padding-bottom:calc(20px + var(--sab));padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}
+
+/* playing: the maze fills the screen */
+body.phone:not(.paged):not(.navopen){overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.phone:not(.paged):not(.navopen) .wrap{position:fixed;padding:0;margin:0;max-width:none;overflow:hidden}
+body.phone:not(.paged):not(.navopen):not(.rot) .wrap{inset:0;width:100%;height:100%}
+/* the level's resize() takes 16px off the stage's width, so the stage is 16px wider than the screen */
+body.phone:not(.paged):not(.navopen) #stage{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;align-items:center}
+body.phone:not(.paged):not(.navopen) canvas{border-radius:0}
+
+body.phone:not(.paged):not(.navopen) header{position:absolute;z-index:3;top:calc(8px + var(--gt));left:calc(10px + var(--gl));margin:0;padding:0;display:block}
+body.phone:not(.paged):not(.navopen) header h1,body.phone:not(.paged):not(.navopen) header .level{display:none}
+body.phone:not(.paged):not(.navopen) #navOpen{min-height:36px;padding:2px 14px;font-size:14px;border-width:2px;opacity:.92}
+
+body.phone:not(.paged):not(.navopen) .hud{position:absolute;z-index:2;top:calc(8px + var(--gt));left:calc(94px + var(--gl));right:calc(26% + var(--gr) + 14px);margin:0;gap:4px;align-items:flex-start;align-content:flex-start;pointer-events:none}
+body.phone:not(.paged):not(.navopen) .chip{font-size:12px;line-height:1.35;padding:2px 8px;gap:4px;border-width:2px;opacity:.94}
+body.phone:not(.paged):not(.navopen) .chip.goal{white-space:normal;border-radius:14px;max-width:100%;font-size:12px}
+
+body.phone:not(.paged):not(.navopen) #msg{position:absolute;z-index:2;left:50%;bottom:calc(10px + var(--gb));transform:translateX(-50%);width:max-content;max-width:min(76%,640px);margin:0;min-height:0;padding:5px 16px;border-radius:16px;background:rgba(11,8,5,.78);color:#fbf6e6;font-size:14px;line-height:1.35;text-align:center;pointer-events:none}
+body.phone:not(.paged):not(.navopen) #msg:empty{display:none}
+
+/* the two links under the menu's first lines */
+.ways{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:-8px 0 22px}
+.ways a{display:inline-flex;align-items:center;min-height:44px;padding:6px 18px;border:2px solid #2b1c16;border-radius:999px;background:#fbf3dc;color:#1d1b18;font-weight:700;font-size:15px;text-decoration:none}
+.ways a:focus-visible{outline:3px solid #f0b24a;outline-offset:2px}
