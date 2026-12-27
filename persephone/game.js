@@ -318,46 +318,54 @@ function start(withIntro) {
   state = "play"; say("Find the goats and get every one into the pen.");
 }
 // ---------- level opening (Dec 27): a cold open you watch, then lines that float up as you find things ----------
-// Kelly's ask (from a 10-year-old playtester who wants the lore, but smashes through click-through cards):
-// "you could put all of the goats in the pen with it closed in the beginning... show the pen opening and the goats getting out,
-// and you could make it triggered by the god's taunt"; "as you discover objects, it explains what they do";
-// "it should probably do the interstitial interrupt if you need to know."
-// AI assumption: the words, the timings (about 8 seconds, no clicks; tap or any key skips), the level clock waiting until
-// you have control, one line at a time, each line once per visit, and the one pause being the winter turn.
+// Kelly's ask (from a 10-year-old playtester who wants the lore, but smashes through click-through cards): goats in the shut pen at the
+// start, the pen opening and the goats getting out; "as you discover objects, it explains what they do"; "it should probably do the
+// interstitial interrupt if you need to know."
+// Kelly's newer notes (Dec 27 call): the god isn't the bad guy and doesn't open the pen: "I want the goats to be the reason you're
+// chasing the goats... you're a shepherd." "The goats get out because they want something dumb." "it's a kid's game. So they want to
+// eat something." Premise: "goats are dumb. The world is dangerous. Get them home." The intro teaches the goat and the god; monsters
+// and artifacts are met in play. The one pause is the Siren, the first time you meet her ("That makes sense to me.").
+// The words live in window.STORY (levels.js), so other levels can reuse the same beats with their own goat, food and god.
+// AI assumption: the words, the timings (about 9.6 seconds, no clicks; tap or any key skips), the level clock waiting until you
+// have control, one line at a time, each line once per visit, and when the Siren pause fires.
 const HEADLESS = typeof process === "object" && !!(process && process.versions && process.versions.node);   // the test autopilot has nobody to tap
+const STORY = window.STORY || {};
 const OPEN = {
-  len: 8.2, gate: [4.0, 4.6], bolt: [4.5, 7.4], perIn: .7, perOut: 5.3,
+  len: 9.6, perIn: .5, scent: [1, 5.2], press: [2.9, 4.9], sniff: 3.1, gate: [4.9, 5.4], bolt: [5.2, 8.2],
   caption: [
-    [0, 2.6, "Persephone's garden. The shepherd's fainting goats are safe in their pen. One fright and they keel right over."],
-    [4.3, 6.9, "The gate swings open, and the goats bolt into her maze!"],
-    [6.9, 99, "Bring them home to the pen before winter comes!"]
-  ],
-  taunt: [2.3, 4.9, "Napping, little goats? Spring is for running! Catch them if you can, shepherd!"]
+    [0, 2.7, STORY.premise],
+    [2.7, 4.9, STORY.goat && STORY.goat.line],
+    [4.9, 7.6, STORY.lines && STORY.lines.smell],
+    [7.6, 99, STORY.lines && STORY.lines.goal]
+  ].filter(c => c[2]),
+  says: [5.6, 8.8, STORY.god && STORY.god.says]
 };
 let opn = null, perBack = null;
 function beginOpen() {
-  state = "open"; opn = { t: 0, gate: 0 };
+  state = "open"; opn = { t: 0, gate: 0, food: null };
   const gx = penBox.x + penBox.w, n = goats.length;
   goats.forEach((g, i) => {
     g.home = { x: g.x, y: g.y };
     g.x = penBox.x + .35 + (i % 4) * .43; g.y = penBox.y + .5 + ((i / 4) | 0) * .5; g.face = 1;
+    g.rest = { x: g.x, y: g.y }; g.press = { x: gx - .22 - (i % 4) * .17, y: g.y };   // where it shoves against the gate
     // the goat's way out: through the gate, then along goat paths to where it hides (BFS from its spot back to the pen)
     const s = idx(g.home.x, g.home.y), prev = new Map([[s, -1]]), q = [s]; let end = -1;
     for (let k = 0; k < q.length && end < 0; k++) { const c = q[k]; if (grid[c] === "pen") { end = c; break; }
       const cx = c % W, cy = (c / W) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, m = ny * W + nx;
         if (nx >= 0 && ny >= 0 && nx < W && ny < H && !prev.has(m) && !goatBlocks(grid[m])) { prev.set(m, c); q.push(m); } } }
-    const pts = [{ x: g.x, y: g.y }];
+    const pts = [{ x: g.press.x, y: g.press.y }];
     if (end >= 0) for (let c = end; c !== -1; c = prev.get(c)) if (grid[c] !== "pen") pts.push({ x: c % W + .5, y: ((c / W) | 0) + .5 });
     pts.push({ x: g.home.x, y: g.home.y });
     let len = 0; const cum = [0]; for (let k = 1; k < pts.length; k++) { len += dist(pts[k], pts[k - 1]); cum.push(len); }
     const d0 = OPEN.bolt[0] + i * Math.min(.14, 1.2 / n);
     g.bolt = { pts, cum, len, t0: d0, t1: OPEN.bolt[1] }; g.st = "penned";
   });
-  if (per) {
+  if (per) {   // the god waits just outside the gate with the food the goats want
     perBack = { x: per.x, y: per.y, tx: per.tx, ty: per.ty };
     const sp = spotNear({ x: gx + .5, y: penBox.y + 1 }, 1, 2) || { x: gx, y: penBox.y };
     Object.assign(per, { x: sp.x + .5, y: sp.y + .5, tx: sp.x, ty: sp.y, hide: true });
+    opn.food = { x: per.x + .42, y: per.y + .28 };
   }
   const v = openView(); cam.x = v.x; cam.y = v.y; cam.z = v.z;
 }
@@ -368,22 +376,27 @@ function boltAt(g, t) {
   return { x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f };
 }
 function stepOpen(dt) {
-  const t0 = opn.t; opn.t += dt; const t = opn.t;
+  const t0 = opn.t; opn.t += dt; const t = opn.t, at = k => t0 < k && t >= k;
   opn.gate = Math.max(0, Math.min(1, (t - OPEN.gate[0]) / (OPEN.gate[1] - OPEN.gate[0])));
   const petals = (x, y) => { for (let k = 0; k < 8; k++) puffs.push({ x, y, vx: Math.cos(k * .785) * 1.3, vy: Math.sin(k * .785) * 1.3 - .7, life: .8 }); };
-  if (per && t0 < OPEN.perIn && t >= OPEN.perIn) { per.hide = false; petals(per.x, per.y); }
-  if (per && t0 < OPEN.perOut && t >= OPEN.perOut) { petals(per.x, per.y); Object.assign(per, perBack, { px: -1, py: -1 }); petals(per.x, per.y); pickPerStep(); }
-  if (t0 < OPEN.gate[0] && t >= OPEN.gate[0]) shake = .15;
-  for (const g of goats) if (g.bolt) { if (t >= g.bolt.t0) g.st = "bolt"; const p = boltAt(g, t); if (Math.abs(p.x - g.x) > .01) g.face = Math.sign(p.x - g.x); g.x = p.x; g.y = p.y; }
+  if (per && at(OPEN.perIn)) { per.hide = false; petals(per.x, per.y); }
+  if (at(OPEN.sniff)) goats.forEach((g, i) => { if (i % 2 === 0) pop(g.x, g.y, "sniff!"); });
+  if (at(OPEN.gate[0])) { shake = .25; pop(penBox.x + penBox.w, penBox.y + .6, "SHOVE!"); }   // the goats shove the gate open themselves
+  const k = Math.max(0, Math.min(1, (t - OPEN.press[0]) / (OPEN.press[1] - OPEN.press[0]))), e = k * k * (3 - 2 * k);
+  for (const g of goats) if (g.bolt) {
+    if (t >= g.bolt.t0) { g.st = "bolt"; const p = boltAt(g, t); if (Math.abs(p.x - g.x) > .01) g.face = Math.sign(p.x - g.x); g.x = p.x; g.y = p.y; }
+    else { const w = k > 0 && k < 1 ? Math.sin(t * 22 + g.rest.y * 7) * .03 : t >= OPEN.press[1] ? Math.sin(t * 30 + g.rest.y * 5) * .04 : 0;   // nosing toward the smell, then shoving
+      g.x = g.rest.x + (g.press.x - g.rest.x) * e + w; g.y = g.rest.y; g.face = 1; }
+  }
   if (t >= OPEN.len) endOpen();
 }
 function endOpen() {
   if (state !== "open") return;
-  for (const g of goats) { if (g.home) { g.x = g.home.x; g.y = g.home.y; } g.st = "idle"; g.fear = 0; delete g.bolt; delete g.home; }
-  if (per) { if (per.hide !== false || opn.t < OPEN.perOut) Object.assign(per, perBack, { px: -1, py: -1 }); per.hide = false; pickPerStep(); }
+  for (const g of goats) { if (g.home) { g.x = g.home.x; g.y = g.home.y; } g.st = "idle"; g.fear = 0; delete g.bolt; delete g.home; delete g.rest; delete g.press; }
+  if (per) { Object.assign(per, perBack, { px: -1, py: -1 }); per.hide = false; pickPerStep(); }
   opn = null; state = "play"; tiltBase = null; input.tx = input.ty = 0;   // hold the phone the way you like: that's "stand still"
   say("Find the goats and get every one into the pen.");
-  floatLine("start", hero, "Find your goats and lead them into the pen!");
+  floatLine("start", hero, (STORY.lines && STORY.lines.goal) || "Find your goats and lead them into the pen!");
 }
 function skipOpen() { if (state === "open") endOpen(); }
 const openView = () => {
@@ -414,7 +427,7 @@ function discover(dt) {
   if ((floatClock -= dt) > 0) return; floatClock = .2;
   const winter = season === "winter";
   const g = goats.filter(o => o.st === "idle").sort((a, b) => dist(a, hero) - dist(b, hero))[0];
-  if (near(g, 2.6)) floatLine("goat", g, "A fainting goat! Walk up to it and it follows you. Don't spook it.");
+  if (near(g, 2.6)) floatLine("goat", g, "A " + ((STORY.goat && STORY.goat.name) || "goats").replace(/s$/, "") + "! Walk up to it and it follows you. Don't spook it.");
   if (penBox && near({ x: penBox.x + penBox.w + .5, y: penBox.y + 1 }, 3.2)) floatLine("pen", { x: penBox.x + 1, y: penBox.y + .3 }, "The pen! Lead your goats in through the gate. Every goat inside is saved.");
   let o;
   if ((o = nearTile(i => grid[i] === "shrine", 2.6))) floatLine("shrine", o, "A shrine. Step on it and the goats with you go straight to the pen.");
@@ -423,20 +436,24 @@ function discover(dt) {
   if ((o = nearTile(i => grid[i] === "fence", 2.4))) floatLine("fence", o, "A fence. You can hop it, but your goats can't follow.");
   if ((o = nearTile(i => PUSHW.has(i), 2.2))) floatLine("push", o, "See the push sign? Walk into this wall and it slides one tile.");
   if ((o = nearTile((i, x, y) => L.map[y][x] === "X", 1.8))) floatLine("rock", o, "A boulder. Nobody gets past it.");
-  if (siren && dist(siren, hero) < L.siren.radius + 2.5) floatLine("siren", siren, "The Siren! Any goat that hears her song runs to her and gets eaten. Keep your herd out of her circle.");
   if (per && !per.gone && !per.scene && dist(per, hero) < L.persephone.radius + 2.2) floatLine("persephone", per, "Persephone's flower circle. Bring goats into it and she gives you new ones.");
   if (season === "summer" && seasonT < L.summer - 7) floatLine("clock", hero, "Up top, the season clock counts down to winter.");
+  if (season === "summer" && seasonT <= 8 && !(per && per.scene) && !seen.has("winter")) { floatLine("winter", hero, STORY.winter || "Winter is coming!"); floatQ.unshift(floatQ.pop()); }   // the winter turn: a floating line, first in line
 }
 function stepFloats(dt) {
   for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < f.life);
   if (!floats.length && floatQ.length) floats.push(floatQ.shift());
 }
-// the one pause: the rule that changes how you play (AI assumption: the winter turn, shown once, with 8 seconds of the first summer left)
+// the one pause: the monster you need to know about, the first time you meet her (Kelly: the Siren; "That makes sense to me.")
+// AI assumption: it fires when the Siren is within her circle plus 2 tiles of the shepherd with no hedge between (canHear),
+// or her circle plus 1 tile of a goat that follows you; shown once per visit.
 let pauseCard = null, pauseShown = 0;
 function checkPause() {
-  if (seen.has("pause") || season !== "summer" || seasonT > 8 || (per && per.scene)) return;
-  seen.add("pause"); pauseShown++;
-  pauseCard = { t: 0, title: "Winter is coming!", text: "When the season clock runs out, every goat outside the pen faints. Get your herd into the pen before it turns." };
+  const P = STORY.pause; if (!P || seen.has("pause") || !siren || (per && per.scene)) return;
+  const R = L.siren.radius, meet = (dist(siren, hero) < R + 2 && canHear(hero, siren)) || goats.some(g => g.st === "follow" && dist(g, siren) < R + 1);
+  if (!meet) return;
+  seen.add("pause"); seen.add("siren"); pauseShown++;
+  pauseCard = { t: 0, title: P.title, text: P.text, icon: "sirenSing" };
   if (HEADLESS) pauseCard = null;
 }
 function closePause() { if (!pauseCard || pauseCard.t < .35) return false; pauseCard = null; tiltBase = null; return true; }
@@ -462,9 +479,9 @@ function drawStory() {
   const fs = uiFont();
   if (state === "open" && opn) {
     const t = opn.t;
-    // Persephone's taunt, in a speech bubble over her head
-    const [a0, a1, words] = OPEN.taunt;
-    if (per && !per.hide && t >= a0 && t < a1) { const p = toScreen(per.x, per.y - 1.1); bubble(words, p.x, p.y, Math.min(VW * .5, 360), fs * 1.05, Math.min(1, (t - a0) * 5, (a1 - t) * 4), true); }
+    // the god's hello, in a speech bubble over her head
+    const [a0, a1, words] = OPEN.says;
+    if (words && per && !per.hide && t >= a0 && t < a1) { const p = toScreen(per.x, per.y - 1.1); bubble(words, p.x, p.y, Math.min(VW * .5, 360), fs * 1.05, Math.min(1, (t - a0) * 5, (a1 - t) * 4), true); }
     // the caption bar along the bottom, and a quiet way to skip
     const cap = OPEN.caption.find(c => t >= c[0] && t < c[1]);
     if (cap) {
@@ -488,7 +505,7 @@ function drawStory() {
     const c = pauseCard, w = Math.min(VW - 40, 520);
     ctx.save(); ctx.fillStyle = "rgba(20,30,40,.55)"; ctx.fillRect(0, 0, VW, VH);
     ctx.font = `500 ${fs * 1.05}px Inter, system-ui, sans-serif`; const lines = wrap(c.text, w - fs * 2.4), lh = fs * 1.4;
-    const h = fs * 2.4 + fs * 1.6 + lines.length * lh + fs * 2.2, x = (VW - w) / 2, y = (VH - h) / 2, im = art(ASSETS.winter.icon);
+    const h = fs * 2.4 + fs * 1.6 + lines.length * lh + fs * 2.2, x = (VW - w) / 2, y = (VH - h) / 2, im = c.icon ? sprite(c.icon) : art(ASSETS.winter.icon);
     ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(x, y, w, h, 16); ctx.fill(); ctx.stroke();
     if (im) drawFit(im, x + w - fs * 3.4, y + fs * .8, fs * 2.4, fs * 2.4);
     ctx.fillStyle = "#1d1b18"; ctx.textBaseline = "top"; ctx.font = `800 ${fs * 1.5}px Inter, system-ui, sans-serif`; ctx.fillText(c.title, x + fs * 1.2, y + fs * 1.2);
@@ -497,8 +514,26 @@ function drawStory() {
     ctx.fillText(isPhone() ? "Tap to keep playing" : "Click or press any key to keep playing", VW / 2, y + h - fs * 1.7); ctx.restore();
   }
 }
-function drawGate() {   // the pen's gate on its right side: shut in the cold open, then it swings out
+function drawFood() {   // the god's pomegranates by the gate, and their smell drifting into the pen (AI assumption: drawn in code until Kelly draws them)
+  const f = opn.food, t = opn.t; if (!f || !per || per.hide) return;
+  if (t >= OPEN.scent[0] && t < OPEN.scent[1]) {
+    ctx.save(); ctx.strokeStyle = "rgba(200,40,70,.55)"; ctx.lineWidth = Math.max(1.5, T / 18); ctx.lineCap = "round";
+    for (let k = 0; k < 3; k++) { const ph = ((t * .45 + k / 3) % 1), x0 = f.x * T, x1 = (penBox.x + penBox.w * .5) * T, y0 = f.y * T - T * .2, yy = y0 + (penBox.y + 1 - f.y) * T * ph;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * .9; ctx.beginPath();
+      for (let j = 0; j <= 10; j++) { const u = j / 10, x = x0 + (x1 - x0) * Math.min(1, ph * 1.3) * u, y = yy + Math.sin(u * 9 + t * 4 + k) * T * .12 - T * .3 * k * u; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); }
+    ctx.restore();
+  }
+  for (const [dx, dy] of [[-.14, .04], [.14, .04], [0, -.1]]) {
+    const x = (f.x + dx) * T, y = (f.y + dy) * T, r = T * .13;
+    ctx.fillStyle = "#c62839"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(1.2, T / 30);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7a1424"; ctx.beginPath(); ctx.moveTo(x - r * .35, y - r * .85); ctx.lineTo(x, y - r * 1.35); ctx.lineTo(x + r * .35, y - r * .85); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+}
+function drawGate() {   // the pen's gate on its right side: shut in the cold open, then the goats shove it open
   if (state !== "open" || !opn || !penBox) return;
+  drawFood();
   const hx = (penBox.x + penBox.w) * T - T * .06, hy = penBox.y * T + T * .18, len = penBox.h * T - T * .36, a = opn.gate * Math.PI * .55;
   ctx.save(); ctx.translate(hx, hy); ctx.rotate(-a); ctx.fillStyle = "#a5642c"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(1.5, T / 26);
   const bw = T * .16; ctx.beginPath(); ctx.roundRect(-bw / 2, 0, bw, len, bw / 3); ctx.fill(); ctx.stroke();
@@ -897,7 +932,7 @@ function drawGoat(g) {
   const key = g.st === "dead" ? null : g.st === "fainted" ? "faint" : (g.st === "lured" || g.fear > 55) ? "scared" : "calm";
   if (g.st === "dead") return;
   shadow(x, foot, T * .3);
-  const moving = (g.st === "follow" || g.st === "lured" || g.st === "shrine") && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
+  const moving = (g.st === "follow" || g.st === "lured" || g.st === "shrine" || g.st === "bolt" || g.st === "penned") && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
   g.lx = g.x; g.ly = g.y;
   const im = key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : moving ? sprite("goatWalk", time + g.x * .13) : sprite("goatIdle");
   const bob = 0;
@@ -1029,5 +1064,5 @@ layout();
 loadLevel(level); markLevel();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
-window.GAME = { get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get pauseShown() { return pauseShown; }, get clock() { return levelT; }, get pauseCard() { return pauseCard; }, get floats() { return floats.map(f => f.text); }, get seen() { return [...seen]; }, skip: () => skipOpen(), tap: () => closePause(), step, go };
+window.GAME = { get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get siren() { return siren; }, get per() { return per; }, get pauseShown() { return pauseShown; }, get clock() { return levelT; }, get pauseCard() { return pauseCard; }, get floats() { return floats.map(f => f.text); }, get seen() { return [...seen]; }, get caption() { const c = opn && OPEN.caption.find(c => opn.t >= c[0] && opn.t < c[1]); return c ? c[2] : null; }, get says() { return opn && opn.t >= OPEN.says[0] && opn.t < OPEN.says[1] ? OPEN.says[2] : null; }, get gate() { return opn ? opn.gate : null; }, get openT() { return opn ? opn.t : null; }, skip: () => skipOpen(), tap: () => closePause(), step, go };
 }

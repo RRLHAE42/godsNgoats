@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gods N Goats: Persephone level, round 5</title>
+<title>Gods N Goats: Persephone level, round 6</title>
 <meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. You steer the shepherd with arrow keys or by dragging, gather goats and get them into a pen, directly or through shrines that send them there, on easy, medium or hard maps, while the seasons flip between summer and winter and a wandering, singing Siren pulls goats in and eats them. Bright cartoon art in a zoomed, scrolling view with a mini-map; Persephone strolls the maze and multiplies goats, and Hades takes her below each winter right on the map. Similar to a top-down maze or herding arcade game.">
 <link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
@@ -113,7 +113,7 @@ body.phone.paged #overlay[hidden]{display:none}
     </div>
   </div>
   <p id="msg" aria-live="polite"></p>
-  <p class="note" id="controlsNote">Round 5 test build of the Persephone level, with the story opening, with art from the Persephone Figma file.</p>
+  <p class="note" id="controlsNote">Round 6 test build of the Persephone level, with the story opening (v2), with art from the Persephone Figma file.</p>
   <details>
     <summary>How this test level plays (AI assumptions marked)</summary>
     <ul>
@@ -127,7 +127,9 @@ body.phone.paged #overlay[hidden]{display:none}
       <li>Mud slows everyone down. In winter the mud turns to ice and speeds everyone up. AI assumption: half speed in mud, one and a half on ice.</li>
       <li>Persephone strolls the paths in summer. Bring your herd into her flower circle and she adds goats to it; goats you haven't found yet don't multiply. When winter comes, Hades takes her below in a puff of smoke, and she comes back in another puff when summer returns. The game pauses and the view moves to her for each of these, and she comes back near you. AI assumption: one new goat every few seconds, up to 4 a level.</li>
       <li>The view follows the shepherd; the little map in the corner shows the whole maze. AI assumption: about 13 by 8 tiles in view.</li>
-      <li>Kelly's ask (Dec 27): the level opens with a short scene you watch, no clicks. The goats sit in their shut pen, Persephone taunts them, the gate swings open and they bolt into the maze, then you take over. The first time you come near something, a line floats up over it while you keep moving. Only the winter rule stops the game, once, and one tap goes on. AI assumption: the words, about 8 seconds, tap or any key skips, the clock starts when you take over, and each line shows once per visit.</li>
+      <li>Kelly's ask (Dec 27): the level opens with a short scene you watch, no clicks, then you take over. The first time you come near something, a line floats up over it while you keep moving.</li>
+      <li>Kelly's newer notes (Dec 27 call): the premise of the whole game is her line "goats are dumb. The world is dangerous. Get them home.", and each level has a different type of goat. The god isn't the bad guy and doesn't open the pen: "I want the goats to be the reason you're chasing the goats... you're a shepherd." "The goats get out because they want something dumb." "it's a kid's game. So they want to eat something." So the goats sit in their shut pen, smell Persephone's pomegranates, shove the gate open themselves and run off after them. The intro teaches "what goat you are working with, what god you are working with"; the monsters and artifacts are met in play. The one pause is the Siren, the first time you meet her ("That makes sense to me."); the winter turn is a floating line. The goal stays the pen.</li>
+      <li>AI assumption: the shepherd's fainting (myotonic) goats are this level's breed (Athena angora and Hera Boer are AI assumptions too); pomegranates as the food, drawn in code until there's art; Persephone is glad to see the goats ("Bring them to my flowers and I'll grow you more!"); every caption and line; about 9.6 seconds, tap or any key skips; the clock starts when you take over; each line shows once per visit; the Siren pause fires when she's within her circle plus 2 tiles of the shepherd with no hedge between, or her circle plus 1 tile of a following goat. The words live in STORY in levels.js so other levels can reuse the same shape.</li>
       <li>The Siren wanders the paths singing. Whenever her circle touches a goat, it runs to her and she eats it. Walk into her circle with goats behind you and they all leave you for her. Step out of her circle, then touch a running goat to get it back.</li>
       <li>AI assumption: she moves slower than you and patrols the paths near where she starts, goats in the pen are safe from her, and the shepherd isn't affected.</li>
       <li>AI assumption, three maps: Easy is smaller, with 6 goats, two shrines, longer seasons (45 and 30 seconds) and a slower Siren with a smaller circle and patrol. Medium has 8 goats, two shrines, 35 and 25 second seasons. Hard is bigger, with 10 goats, one shrine, more fences, shorter seasons (28 and 22 seconds) and a faster Siren with a wider circle.</li>

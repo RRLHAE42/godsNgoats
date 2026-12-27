@@ -102,3 +102,37 @@ window.LEVELS = [
     ]
   }
 ];
+
+// ============================================================
+//  STORY (Dec 27) — the words and beats of this level's opening, kept as data so every level can use the same shape
+//  with its own goat, food and god. game.js reads it; nothing else in the level changes with it.
+//  Kelly's premise for the whole game (her words): "goats are dumb. The world is dangerous. Get them home."
+//  ... "that's what carries through. But then it's different types of goats."
+//  Kelly: "The goats get out because they want something dumb." "it's a kid's game. So they want to eat something."
+//  Kelly: "in the intro, you're going to learn what goat you are working with, what god you are working with, any monsters,
+//  I think you can probably discover the monsters and the artifacts in the play".
+//  AI assumption: the shepherd's fainting (myotonic) goats are Persephone's breed (Athena angora and Hera Boer are AI
+//  assumptions too); pomegranates as the food; every word Persephone says and every other line; the timings.
+//    premise   the game-wide line, shown first
+//    goat      this level's breed: name and one short line on what makes it trouble
+//    food      what the goats smell and run off after (drawn by the god in the cold open)
+//    god       who you meet in the cold open, the line she says, and what she does for you
+//    lines     the cold open's captions after the premise and the goat: [smell + gate, goal]
+//    pause     the one stop in play: a monster you meet, with its title and text (Kelly: "That makes sense to me.")
+//    winter    the season turn, as a floating line in play (not a pause)
+// ============================================================
+window.STORY = {
+  premise: "Goats are dumb. The world is dangerous. Get them home.",
+  goat: { name: "fainting goats", line: "These are fainting goats. One fright and they keel right over!" },
+  food: { name: "pomegranates", icon: "pomegranate" },
+  god: { name: "Persephone", says: "Oh, goats! Hello, goats! Bring them to my flowers and I'll grow you more!" },
+  lines: {
+    smell: "Sniff, sniff... pomegranates! The goats shove the gate open and run off after them!",
+    goal: "Find your goats and lead them home to the pen!"
+  },
+  pause: {
+    monster: "siren", title: "The Siren!",
+    text: "Her song lures goats away, and then she eats them. Keep your herd out of her circle!"
+  },
+  winter: "Winter is coming! When the season clock runs out, any goat outside the pen faints."
+};
