@@ -27,11 +27,16 @@ In every `game.js` and in `ph/engine.js`:
 - The maze fills the phone's screen in the browser too, not only from the home screen.
 - The screen stays awake while a level is being played (home screen apps: iOS 18.4 and later).
 - Status bar is `black`, not `black-translucent`: on iOS 26 and 27 the see-through one leaves a dead strip (WebKit bugs 301994, 313800).
+- TV reminder (iPhone only): when a level opens on an upright screen, a strip above the level's card says to turn the rotation lock
+  off and the phone sideways. Over a running maze it stays 12 seconds. It goes once the screen turns; Close keeps it away until the
+  game is closed. Nothing waits on it. If a home screen game opened sideways is missing a strip at the top (WebKit bug 336512,
+  iOS 27.3), the same box says to turn the phone upright and back.
 - Icons and opening pictures come from her logo (`tools/make-icons.py`).
 
 ## What an iPhone can't do (checked Dec 27)
 - No cast button for a web game. Google's Cast kit isn't supported in Chrome on iPhone; AirPlay doesn't take a live canvas
   picture (WebKit bug 281693). Mirroring the whole screen is the way.
-- No forced sideways: Safari ignores the manifest's `orientation`, so it isn't set. The level turns itself if rotation is locked,
+- No forced sideways: Safari ignores the manifest's `orientation`, so it isn't set, and iPhones have no Fullscreen API or
+  orientation lock (MDN data). The level turns itself if rotation is locked,
   but a mirrored TV then shows an upright picture, so rotation lock has to be off for TV.
 - No full 16:9: a mirrored iPhone keeps its own shape (about 19.5:9), so there are strips above and below on the TV.

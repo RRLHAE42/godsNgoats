@@ -41,6 +41,16 @@ body.phone:not(.paged):not(.navopen) .chip.goal{white-space:normal;border-radius
 body.phone:not(.paged):not(.navopen) #msg{position:absolute;z-index:2;left:50%;bottom:calc(10px + var(--gb));transform:translateX(-50%);width:max-content;max-width:min(76%,640px);margin:0;min-height:0;padding:5px 16px;border-radius:16px;background:rgba(11,8,5,.78);color:#fbf6e6;font-size:14px;line-height:1.35;text-align:center;pointer-events:none}
 body.phone:not(.paged):not(.navopen) #msg:empty{display:none}
 
+/* the TV reminder: a plain strip above the level's card, a small box under the chips while the maze is running */
+.tvtip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;box-sizing:border-box;padding:10px 14px;border:3px solid #0b0805;border-radius:16px;background:#f2e3a6;color:#1d1b18;font:600 15px/1.4 Inter,system-ui,sans-serif;text-align:left}
+.tvtip[hidden],.tvtip [hidden]{display:none!important}
+.tvtip p{flex:1 1 100%;margin:0;font:inherit;color:inherit}
+.tvtip a,.tvtip button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:4px 18px;border:2px solid #0b0805;border-radius:999px;background:#fbf6e6;color:#1d1b18;font:700 15px/1.2 Inter,system-ui,sans-serif;text-decoration:none}
+.tvtip button{background:#f2c230}
+.tvtip a:focus-visible,.tvtip button:focus-visible{outline:3px solid #2c5424;outline-offset:2px}
+body.phone.paged .tvtip{margin:4px 0 10px}
+body.phone:not(.paged):not(.navopen) .tvtip{position:absolute;z-index:4;left:calc(10px + var(--gl));width:min(300px,42%);font-size:14px;padding:8px 12px}
+
 /* the two links under the menu's first lines */
 .ways{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:-8px 0 22px}
 .ways a{display:inline-flex;align-items:center;min-height:44px;padding:6px 18px;border:2px solid #2b1c16;border-radius:999px;background:#fbf3dc;color:#1d1b18;font-weight:700;font-size:15px;text-decoration:none}

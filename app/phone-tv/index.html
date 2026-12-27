@@ -57,13 +57,14 @@ a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
       <li>On your iPhone, swipe down from the top right corner to open <b>Control Center</b>.</li>
       <li>If the <b>lock with an arrow around it</b> is on, tap it off, so the picture can turn sideways.</li>
       <li>Tap <b>Screen Mirroring</b> and pick your TV. If a code shows on the TV, type it on your phone.</li>
-      <li>Open the game from its home screen icon and turn your phone sideways.</li>
-      <li>Pick a realm, tap a map, and tilt your phone to steer. Watch the TV.</li>
+      <li>Open the game from its home screen icon. Hold your phone up and turn it sideways, until the picture on the TV turns too.</li>
+      <li>Pick a realm, tap a map, and tilt your phone gently to steer. If you tip it so far that the picture turns upright, turn it sideways again.</li>
     </ol>
     <p class="turn" id="turn" role="status" hidden></p>
     <p style="margin-top:12px">To stop, open Control Center, tap <b>Screen Mirroring</b>, then <b>Stop Mirroring</b>.</p>
     <h3>Black strips above and below</h3>
     <p>These are normal. Most iPhones have a longer, thinner screen than a TV, so the maze reaches both sides of the TV but not the top and bottom.</p>
+    <p>If there's an empty strip on your phone's own screen too, turn your phone upright, then sideways again.</p>
     <h3>With a cable</h3>
     <p>Apple's Digital AV adapter and an HDMI cable show your phone on any TV with an HDMI socket. Then start at step 4.</p>
     <h3>With a Chromecast</h3>
@@ -76,7 +77,7 @@ a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   const t = document.getElementById("turn"), phone = matchMedia("(pointer: coarse)"), wide = matchMedia("(orientation: landscape)");
   const show = () => {
     t.hidden = !phone.matches; t.classList.toggle("yes", wide.matches);
-    t.textContent = wide.matches ? "Your picture is sideways. It's ready for the TV." : "Your picture is upright. Turn your phone sideways to check that it turns too.";
+    t.textContent = wide.matches ? "Your picture is sideways. It's ready for the TV." : "Your picture is upright, so the TV shows it upright too. Turn the rotation lock off, then turn your phone sideways.";
   };
   wide.addEventListener("change", show); show();
 }
