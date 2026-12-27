@@ -196,18 +196,19 @@ function puff(c) {
 // ---------- the feel: a buzz where the phone allows it, and always sound and motion ----------
 // iPhones give web pages no vibration (Vibration API: no iPhone Safari up to 27.3, caniuse, Dec 27), so there the feel is the goat's
 // swing, the pull toward a spot, the squash when it lands, and these sounds. Android phones also buzz.
-let ac = null;
-const wakeSound = () => { if (!kept.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume().catch(() => {}); } catch (_) { ac = null; } };
+let ac = null, ear = null;
+const wakeSound = () => { if (!kept.sound) return; try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ear = ac.createDynamicsCompressor(); ear.connect(ac.destination); }   // several goats at once stay gentle
+    if (ac.state !== "running") ac.resume().catch(() => {}); } catch (_) { ac = null; } };
 function tone(type, f0, f1, len, vol, at = 0) {
   const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ear); o.start(t); o.stop(t + len + .02);
 }
 function bleat(d, len = .3, at = 0, vol = .16) {   // "meh-eh-eh": a buzzy note with a fast wobble; each goat has its own pitch
   const t = ac.currentTime + at, f = 430 - d * 24, o = ac.createOscillator(), w = ac.createOscillator(), wg = ac.createGain(), p = ac.createBiquadFilter(), g = ac.createGain();
   o.type = "sawtooth"; o.frequency.setValueAtTime(f * .92, t); o.frequency.linearRampToValueAtTime(f, t + .05); o.frequency.linearRampToValueAtTime(f * .8, t + len);
   w.frequency.value = 17; wg.gain.value = f * .09; w.connect(wg).connect(o.frequency); p.type = "bandpass"; p.frequency.value = 1150; p.Q.value = 1.1;
   g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + .03); g.gain.setValueAtTime(vol, t + len * .6); g.gain.exponentialRampToValueAtTime(.001, t + len);
-  o.connect(p).connect(g).connect(ac.destination); o.start(t); w.start(t); o.stop(t + len + .02); w.stop(t + len + .02);
+  o.connect(p).connect(g).connect(ear); o.start(t); w.start(t); o.stop(t + len + .02); w.stop(t + len + .02);
 }
 const BUZZ = { lift: 14, tick: 5, drop: [22], back: 10, no: [12, 40, 12], bonk: [35, 45, 35], win: [25, 60, 25, 60, 70] };
 function feel(what, d) {
