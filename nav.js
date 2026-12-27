@@ -82,7 +82,7 @@
   watch();
 })();
 
-// The Menu button on every level: pick a different god, or go back to the main menu.
+// The Menu button on every level: pick a different god, go to the god menu, or back to the arcade front.
 // Kelly (Dec 25): "You should be able to pick a different god and go back to the main menu from any level".
 // AI assumptions: "main menu" is the game's own menu at /play/; the level pauses while this is open.
 // Dec 27: .chip[hidden] really hides (levels without seasons showed "Summer 0:NaN"; the same fix as app/app.css, for pages without the app layer).
@@ -97,8 +97,10 @@
     ["anubis", "Anubis", "", 1], ["ra", "Ra", "", 1], ["isis", "Isis", "", 1], ["set", "Set", "", 1],
     ["inanna", "Inanna", "", 1], ["dumuzi", "Dumuzi", "", 1], ["enki", "Enki", "", 1]
   ];
-  // Where "Main menu" goes. In the repo the menu is gods/; upload folders and test pages put it at the root and set this to "../".
-  const MENU = "../gods/";
+  // Dec 27, the arcade: "Pick a game" goes to the arcade front (Maze, Mahjong, Sudoku), "Pick a god" to the maze's god menu.
+  // In the repo the front is arcade/; tools/make-app.mjs puts it at the top of the play folder and points FRONT at the top ("../")
+  // in the packaged copy (test pages do the same). The god menu is gods/ everywhere.
+  const FRONT = "../arcade/", MENU = "../gods/";
   const here = location.pathname.split("/").filter(p => p && p !== "index.html").pop();
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -136,16 +138,16 @@ body.phone .card .brandmark{width:70px;margin:0 0 2px}
   const link = (href, cls, text) => { const a = make("a", cls, text); a.href = href; a.target = target; return a; };
 
   const btn = make("button", "", "Menu"); btn.id = "navOpen"; btn.type = "button";
-  btn.setAttribute("aria-label", "Menu: pick a different god"); btn.setAttribute("aria-haspopup", "dialog");
+  btn.setAttribute("aria-label", "Menu: pick a different game or god"); btn.setAttribute("aria-haspopup", "dialog");
   document.querySelector("header").append(btn);
 
   const nav = make("div"); nav.id = "nav"; nav.hidden = true;
-  nav.setAttribute("role", "dialog"); nav.setAttribute("aria-modal", "true"); nav.setAttribute("aria-label", "Pick a different god");
+  nav.setAttribute("role", "dialog"); nav.setAttribute("aria-modal", "true"); nav.setAttribute("aria-label", "Menu");
   const inn = make("div", "in"), top = make("div", "top"), grid = make("div", "grid");
   const keep = make("button", "keep", "Keep playing"); keep.type = "button";
   // Dec 25 branding (Kelly: "use that throughout the site"): the Gods N Goats logo heads the panel
   const logo = make("img", "logo"); logo.src = "../terrain/art/brand/logo-small.png"; logo.alt = "Gods N Goats";
-  top.append(logo, make("h2", "", "Pick a god"), link(MENU, "main", "Main menu"), keep);
+  top.append(logo, make("h2", "", "Menu"), link(FRONT, "main", "Pick a game"), link(MENU, "main", "Pick a god"), keep);
   for (const [id, name, pic, lofi] of GODS) {
     const a = link("../" + id + "/", "g"), t = make("span", "", name);
     if (pic) { const im = make("img"); im.src = "../" + id + "/art/clean/" + pic + ".png"; im.alt = ""; im.loading = "lazy"; a.append(im); } else a.append(make("i"));
@@ -216,6 +218,6 @@ body.phone .card .tvmode small{font-size:12px}
   const pick = document.getElementById("pickLabel");
   if (pick && touch) pick.before(make());
   const top = document.querySelector("#nav .top");
-  if (top) top.after(make());
+  if (top && document.getElementById("stage")) top.after(make());   // maze levels only (Goat Sudoku loads this file too)
   window.addEventListener("gngtv", () => { const on = get(); for (const b of boxes) { b.i.checked = on; b.say(); } });
 })();

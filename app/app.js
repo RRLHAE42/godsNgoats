@@ -112,10 +112,11 @@
     }
 
     // ---------- the menu's two links ----------
+    // Dec 27: on the arcade front (/play/) and the god menu (/play/gods/), so the links are made from the play folder's address
     const sub = document.querySelector("#menu .sub");
     if (sub) {
       const row = document.createElement("div"); row.className = "ways";
-      const link = (hash, text) => { const a = document.createElement("a"); a.href = "phone-tv/" + hash; a.textContent = text; row.append(a); };
+      const link = (hash, text) => { const a = document.createElement("a"); a.href = new URL("phone-tv/" + hash, BASE).href; a.textContent = text; row.append(a); };
       if (!installed) link("#home-screen", "Put it on your iPhone");
       link("#tv", "Play on a TV");
       sub.after(row);

@@ -1,6 +1,7 @@
 // Turns a finished copy of the game into the home screen + TV version (Dec 27).
 //   node make-app.mjs <the play folder of an upload copy>
 // Run it LAST, on a copy, after the levels are in place. It is safe to run twice. It never touches the repo's level files:
+//   0. puts the arcade front (arcade/) at the top as index.html; the god menu stays at gods/ (Dec 27)
 //   1. copies app/ in, puts the manifest and sw.js beside the menu, and the how-to page at phone-tv/
 //   2. adds the home screen lines to the head of the menu and every level, and swaps Google Fonts for the game's own copies
 //   3. makes five small edits in each level engine (below), so the maze fills the phone's screen, and so the TV
@@ -11,6 +12,23 @@ const PLAY = path.resolve(process.argv[2] || ""), APP = path.join(path.dirname(f
 if (!process.argv[2] || !fs.existsSync(path.join(PLAY, "nav.js"))) { console.error("Give the play folder of an upload copy (it holds nav.js)."); process.exit(1); }
 const read = f => fs.readFileSync(path.join(PLAY, f), "utf8"), write = (f, s) => fs.writeFileSync(path.join(PLAY, f), s);
 const fail = m => { console.error("STOPPED: " + m); process.exit(1); };
+
+// 0. the arcade (Dec 27): the front menu (Maze, Mahjong, Sudoku) goes to the top of the play folder, so /play/ opens it.
+//    In the repo it is arcade/index.html; here it becomes index.html with its paths made from the top. The god menu stays at gods/,
+//    every level at <god>/, and "../arcade/" (the way back to the front from nav.js, the god menu and mahjong) becomes "../".
+//    Notes and tools that the games' READMEs leave out of uploads are taken out.
+if (fs.existsSync(path.join(PLAY, "arcade/index.html"))) {
+  write("index.html", read("arcade/index.html").replace('<meta name="games-base" content="../">', '<meta name="games-base" content="">').replaceAll('"../terrain/', '"terrain/'));
+  fs.rmSync(path.join(PLAY, "arcade"), { recursive: true });
+}
+if (!fs.existsSync(path.join(PLAY, "index.html")) || !read("index.html").includes('id="games"')) fail("index.html is not the arcade front: copy the repo's arcade/ folder into the play folder too");
+for (const f of ["gods/index.html", "mahjong/index.html", "sudoku/index.html"]) if (!fs.existsSync(path.join(PLAY, f))) fail("missing " + f + ": copy that folder from the repo");
+for (const d of ["sudoku/art-pack", "mahjong/tools"]) fs.rmSync(path.join(PLAY, d), { recursive: true, force: true });
+(function walk(d) { for (const e of fs.readdirSync(path.join(PLAY, d), { withFileTypes: true })) {
+  const p = d ? d + "/" + e.name : e.name;
+  if (e.isDirectory()) { if (p !== "app") walk(p); } else if (/\.(html|js)$/.test(e.name)) { const s = read(p), t = s.replaceAll("../arcade/", "../"); if (t !== s) write(p, t); }
+} })("");
+if (!/const FRONT = "\.\.\/", MENU = "\.\.\/gods\/"/.test(read("nav.js"))) fail('nav.js should say: const FRONT = "../arcade/", MENU = "../gods/"');
 
 // 1. files
 fs.cpSync(APP, path.join(PLAY, "app"), { recursive: true });
@@ -42,7 +60,9 @@ function head(file, up) {
   if (!s.includes("</head>")) fail(file + " has no </head>");
   write(file, s.replace("</head>", add + "</head>"));
 }
-head("index.html", ""); head("phone-tv/index.html", "../"); for (const l of levels) head(l + "/index.html", "../");
+// pages that are not maze levels but still open from the home screen: the god menu, and mahjong (Goat Sudoku has a levels.js, so it is one of the levels)
+const pages = ["gods", "mahjong"];
+head("index.html", ""); head("phone-tv/index.html", "../"); for (const l of [...levels, ...pages]) head(l + "/index.html", "../");
 
 // 3. engines
 const FULL = "(window.GNG_full && GNG_full()) ? 0 : ";
@@ -93,19 +113,20 @@ function group(l) {
   return [...out].filter(f => !f.startsWith("app/open/") && !/og-image/.test(f)).sort();
 }
 const shellSet = new Set(["index.html", "phone-tv/index.html", "nav.js", "manifest.webmanifest", "app/app.css", "app/app.js", "app/offline/index.html", "app/icon-192.png", "app/fonts/fonts.css", "app/fonts/inter-latin.woff2", "app/fonts/marcellus-latin.woff2", "terrain/art/brand/logo.png", "terrain/art/brand/logo-small.png", "terrain/art/brand/favicon-32.png", "terrain/art/brand/apple-touch-icon.png"]);
-for (const m of (read("index.html") + read("nav.js")).matchAll(/art: "([^"]+)"/g)) shellSet.add(m[1]);
+for (const m of (read("index.html") + read("gods/index.html") + read("nav.js")).matchAll(/art: "([^"]+)"/g)) shellSet.add(m[1]);
+shellSet.add("gods/index.html");
 for (const f of shellSet) if (!byName.has(f)) fail("missing file: " + f);
-const groups = Object.fromEntries(levels.map(l => [l, group(l).filter(f => !shellSet.has(f))]));
+const groups = Object.fromEntries([...levels, ...pages].map(l => [l, group(l).filter(f => !shellSet.has(f))]));
 const wanted = [...new Set([...shellSet, ...Object.values(groups).flat()])].sort();
 // every other picture a level could ask for is still kept once it has been shown, so fingerprint those too
-const known = [...new Set([...wanted, ...all.filter(f => /\.(png|svg|js|css)$/.test(f) && f !== "sw.js" && !f.startsWith("app/open/"))])].sort();
+const known = [...new Set([...wanted, ...all.filter(f => /\.(png|svg|webp|js|css)$/.test(f) && f !== "sw.js" && !f.startsWith("app/open/"))])].sort();
 const mark = f => crypto.createHash("sha256").update(fs.readFileSync(path.join(PLAY, f))).digest("hex").slice(0, 10);
 const FILES = Object.fromEntries(known.map(f => [url(f), mark(f)]));
 let sw = fs.readFileSync(path.join(APP, "sw-template.js"), "utf8");
 sw = sw.replace("/*FILES*/{}", () => JSON.stringify(FILES)).replace("/*SHELL*/[]", () => JSON.stringify([...shellSet].map(url))).replace("/*GROUPS*/{}", () => JSON.stringify(Object.fromEntries(Object.entries(groups).map(([l, a]) => [l, a.map(url)]))));
 write("sw.js", sw);
 const mb = a => (a.reduce((n, f) => n + size(f), 0) / 1e6).toFixed(1) + " MB";
-console.log(`pages: ${levels.length + 2}, engines edited: ${engines.length}, files: ${all.length + 1}`);
+console.log(`pages: ${levels.length + pages.length + 2}, engines edited: ${engines.length}, files: ${all.length + 1}`);
 console.log("first visit saves " + mb([...shellSet]));
-for (const l of levels) console.log("  " + l + ": " + groups[l].length + " files, " + mb(groups[l]));
+for (const l of Object.keys(groups)) console.log("  " + l + ": " + groups[l].length + " files, " + mb(groups[l]));
 console.log("everything saved: " + mb(wanted));

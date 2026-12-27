@@ -8,6 +8,9 @@ When an upload folder is ready (menu and levels in `play/`), run this last, on t
 
     node tools/make-app.mjs <upload copy>/play
 
+The play folder holds the repo's game folders as they are: every level, `ph/`, `terrain/`, `nav.js`, `gods/` (the god menu),
+`arcade/` (the front menu), `mahjong/` and `sudoku/`. Since Dec 27 (the arcade) the script itself puts `arcade/index.html` at
+`play/index.html`, so `/play/` opens the front (Maze, Mahjong, Sudoku) and `/play/gods/` the god menu; `nav.js` needs no hand edit.
 It copies this folder in, adds the head lines to every page, makes the edits below in each level's packaged copy, and writes
 `sw.js` with a fingerprint of every file. It is safe to run twice, and it stops with a message if a level's line has changed.
 An upload made without it loses the home screen version.

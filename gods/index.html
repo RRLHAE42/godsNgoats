@@ -43,11 +43,15 @@ h1.logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 18px 
 .god .tok small{font:700 12px Inter,system-ui,sans-serif;color:#8a5a00;text-transform:uppercase;letter-spacing:.04em}
 .pack{grid-column:1/-1;font:400 24px Marcellus,Georgia,serif;margin:10px 0 -4px;color:var(--stone)}
 .pack small{font:600 14px Inter,system-ui,sans-serif;color:var(--muted);margin-left:8px}
+/* Dec 27, the arcade: the way back to the front (Maze, Mahjong, Sudoku). In upload folders (tools/make-app.mjs) and test pages the link points at the top ("../") instead of arcade/. */
+.out{display:inline-flex;align-items:center;min-height:44px;padding:6px 18px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;font-weight:700;text-decoration:none}
+.out:focus-visible,.out:hover{outline:3px solid var(--cream);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.god:hover,.god:focus-visible{transform:none}}
 </style>
 </head>
 <body>
 <div id="menu">
+  <a class="out" href="../arcade/">&lsaquo; Pick a game</a>
   <h1 class="logo"><img src="../terrain/art/brand/logo.png" alt="Gods N Goats" width="676" height="485"></h1>
   <p class="tag">Goatliness is next to godliness.</p>
   <p class="sub">Your goats have bolted into the realms of the gods. Pick a realm, then pick a maze: easy, medium or hard.</p>
