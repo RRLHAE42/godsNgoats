@@ -4,8 +4,7 @@
 // levels.js holds the puzzles, look.js the board's look and the goats. This file holds the rules, the dragging and the feel.
 {
 const $ = id => document.getElementById(id), BOARDS = window.BOARDS, GOATS = window.GOATS;
-const LOOK = window.LOOK || window.LOOKS.meadow;
-for (const k in LOOK) document.documentElement.style.setProperty("--" + k, LOOK[k]);
+const LOOKS = window.LOOKS;
 const KINDS = ["easy", "medium", "hard"], NAME = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const play = $("play"), board = $("board"), herd = $("herd"), fly = $("fly");
 const calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
@@ -15,6 +14,35 @@ const calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") 
 const KEY = "gngSudoku1"; let kept = { going: {}, done: { easy: [], medium: [], hard: [] }, met: [], sound: true };
 try { const k = JSON.parse(localStorage.getItem(KEY)); if (k && k.done && k.going) kept = Object.assign(kept, k); } catch (_) { /* nothing kept */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (_) { /* a viewer that keeps nothing */ } };
+
+// ---------- the board's look ----------
+const VARS = Object.keys(LOOKS.meadow).filter(k => !["name", "pack"].includes(k));
+const lookVars = id => { const L = { ...LOOKS.meadow, ...LOOKS[id] }; return VARS.map(k => [k, L[k]]); };
+function wear(id) {
+  if (!LOOKS[id]) id = "meadow"; kept.look = id;
+  for (const [k, v] of lookVars(id)) document.documentElement.style.setProperty("--" + k, v);
+  const god = LOOKS[id].god; $("god").hidden = !god; if (god) $("god").src = god; document.documentElement.classList.toggle("godboard", id !== "meadow");
+  $("nowboard").textContent = `Board: ${LOOKS[id].name}`; $("boardList").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.look === id));
+}
+function listBoards() {
+  const marks = window.MJ_SHOW_STATUS, card = id => {
+    const L = LOOKS[id], v = Object.fromEntries(lookVars(id));
+    return `<button type="button" data-look="${id}" style="--card:#fbf3dc"><span class="mini" style="${["shade", "rim", "spot", "spot2"].map(k => `--${k}:${v[k]}`).join(";")};background:${v.page}">` +
+      (L.god ? `<img class="g" src="${L.god}" alt="" loading="lazy">` : `<span class="tok">${id === "meadow" ? "" : L.name[0]}</span>`) + `<span class="b"><i>${goat(1)}</i><i>${goat(2)}</i><i>${goat(3)}</i></span></span><span>${L.name}${marks && L.standin ? "<small>Stand-in board</small>" : ""}</span></button>`;
+  };
+  const row = (title, ids, note) => `<h3>${title}${note ? `<small>${note}</small>` : ""}</h3>${ids.length ? `<div class="set">${ids.map(card).join("")}</div>` : ""}`;
+  $("boardList").innerHTML = row(LOOKS.meadow.pack, ["meadow"]) + Object.entries(window.PACKS).map(([p, [name, reader]]) => {
+    const ids = Object.keys(LOOKS).filter(id => LOOKS[id].pack === p); if (!ids.length && !marks) return "";
+    return row(name, ids, reader && marks ? (ids.length ? "Waiting on a sensitivity reader" : "No boards until a sensitivity reader says yes") : "");
+  }).join("");
+}
+let backTo = null;
+function boards(on) {
+  $("boards").hidden = !on; if (on) { backTo = document.activeElement; if (!$("boardList").firstChild) { listBoards(); wear(kept.look); } $("boards").scrollTop = 0; $("boardsDone").focus({ preventScroll: true }); }
+  else { if (!play.hidden) fit(); if (backTo && backTo.focus) backTo.focus({ preventScroll: true }); }
+}
+$("boardList").addEventListener("click", e => { const b = e.target.closest("[data-look]"); if (!b) return; wear(b.dataset.look); keep(); wakeSound(); feel("tick"); });
+$("boardsDone").onclick = () => boards(false); document.querySelectorAll(".pickboard").forEach(b => b.onclick = () => boards(true));
 
 // ---------- the puzzle ----------
 let G = null;   // { kind, i, n, bw, bh, first[], now[], marks[], answer[], peers[], back[], helps }
@@ -137,7 +165,7 @@ function fit() {
   if (play.hidden || !G) return;
   const cs = getComputedStyle(play), px = v => parseFloat(v) || 0;
   const W = play.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight), H = play.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom);
-  const { n, bw, bh } = G, wide = W > H * 1.12, gx = n / bw - 1, gy = n / bh - 1, snug = n > 6 && Math.min(W, H) < 440, thin = snug ? 1 : 2, rail = snug ? 5 : n > 6 ? 6 : 8, edge = snug ? 4 : 7;
+  const { n, bw, bh } = G, wide = W > H * 1.12, gx = n / bw - 1, gy = n / bh - 1, snug = n > 6 && Math.min(W, H) < 440, thin = snug ? 1 : 2, rail = snug ? 5 : n > 6 ? 6 : 8, edge = snug ? 5 : Math.min(W, H) < 600 ? 9 : 16;
   play.classList.toggle("wide", wide);
   const over = g => 2 * (edge + 3) + thin * (n - 1 - g) + rail * g;   // everything across the board that isn't a spot
   let cols, kw, kh, room;
@@ -157,6 +185,7 @@ function fit() {
     for (const id of ["top", "say", "tools"]) $(id).style.width = w + "px";
   }
   room = Math.min(room, n === 4 ? 520 : 760);
+  const spare = wide ? Math.min(H, 760) - (kh + 5) * Math.ceil(n / cols) - 190 : 0; play.classList.toggle("tall", spare > 130); $("god").style.height = Math.min(230, spare - 10) + "px";
   S = Math.max(20, Math.floor(Math.min((room - over(gx)), (room - over(gy))) / n));
   const at = (k, b) => edge + k * S + (k - Math.floor(k / b)) * thin + Math.floor(k / b) * rail;
   X = { x: [...Array(n)].map((_, k) => at(k, bw)), y: [...Array(n)].map((_, k) => at(k, bh)) };
@@ -301,7 +330,8 @@ function tap(D) {
 // keyboard and screen readers: Enter on a spot or goat is a tap; arrows move, numbers fill, Backspace empties
 play.addEventListener("click", e => { if (e.detail) return; const el = e.target.closest(".spot,.goatkey"); if (el) tap({ from: el.dataset.c === undefined ? -1 : +el.dataset.c, d: +el.dataset.d }); });
 document.addEventListener("keydown", e => {
-  if (play.hidden || !$("won").hidden || drag || e.altKey) return; const k = e.key;
+  if (e.key === "Escape" && !$("boards").hidden) { boards(false); return; }
+  if (play.hidden || !$("won").hidden || !$("boards").hidden || drag || e.altKey) return; const k = e.key;
   if (e.ctrlKey || e.metaKey) { if (k.toLowerCase() === "z") { e.preventDefault(); undo(); } return; }
   const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
   if (go) { e.preventDefault(); const c = picked < 0 ? 0 : picked, n = G.n; picked = picked < 0 ? 0 : (Math.floor(c / n) + go[1] + n) % n * n + (c % n + go[0] + n) % n; armed = 0; paint(); cells[picked].focus(); }
@@ -321,14 +351,14 @@ function home() {
 }
 $("levels").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (!b) return; wakeSound(); const k = b.dataset.kind, w = kept.going[k]; open(k, w ? w.i : nextFree(k, -1), true); });
 $("lineup").innerHTML = GOATS.slice(1).map((_, k) => `<i>${goat(k + 1)}</i>`).join("");
-const soundName = () => { $("sound").textContent = kept.sound ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", !kept.sound); };
+const soundName = () => { $("sound").textContent = kept.sound ? "Sound on" : "Muted"; $("sound").setAttribute("aria-pressed", !kept.sound); };
 $("sound").onclick = () => { kept.sound = !kept.sound; keep(); soundName(); if (kept.sound) { wakeSound(); feel("lift", 1); } };
 $("back").onclick = home; $("undo").onclick = undo; $("help").onclick = () => { wakeSound(); help(); }; $("again").onclick = restart;
 $("maybe").onclick = () => { maybe = !maybe; paint(); say(maybe ? "Maybe is on: tap a spot, then tap numbers to pencil in." : ""); };
 $("next").onclick = () => open(G.kind, nextFree(G.kind, G.i)); $("wonNext").onclick = () => open(G.kind, nextFree(G.kind, G.i));
 $("wonUp").onclick = () => { const k = KINDS[KINDS.indexOf(G.kind) + 1], w = kept.going[k]; open(k, w ? w.i : nextFree(k, -1), true); }; $("wonBack").onclick = home;
 addEventListener("resize", fit); if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(play); }
-soundName(); home();
+soundName(); wear(kept.look); home();
 // on a test page, a new version reloads the page: go straight back to the puzzle that was open
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) { hot.snapshot(() => ({ kind: play.hidden || !$("won").hidden ? "" : G.kind })); const again = d => { if (d && kept.going[d.kind]) open(d.kind, kept.going[d.kind].i, true); }; if (hot.ready) hot.ready(again); else again(hot.data); }

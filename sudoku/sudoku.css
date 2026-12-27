@@ -40,11 +40,13 @@ h1{font:400 clamp(38px,9vw,60px)/1.05 Marcellus,Georgia,serif;margin:4px 0 0}
 /* the board */
 #play{position:fixed;inset:0;display:grid;justify-content:center;align-content:center;gap:var(--gap,6px);touch-action:none;overscroll-behavior:none;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);grid-template:"top" "say" "board" "herd" "tools"/minmax(0,auto)}
-#play.wide{grid-template:"board top" auto "board say" auto "board herd" 1fr "board tools" auto/auto minmax(0,auto);column-gap:14px}
+#play.wide{grid-template:"board top" auto "board say" auto "board god" 1fr "board herd" auto "board tools" auto/auto minmax(0,auto);column-gap:14px}
 #top{grid-area:top;display:flex;gap:8px;align-items:center;justify-content:space-between}
-#top b{font:400 clamp(18px,5vw,23px)/1.1 Marcellus,Georgia,serif;text-align:center;text-shadow:0 2px 0 rgba(20,40,10,.7)}
+#top b{flex:1;font:400 clamp(18px,5vw,23px)/1.1 Marcellus,Georgia,serif;text-align:center;text-shadow:0 2px 0 rgba(20,40,10,.7)}
 #say{grid-area:say;margin:0;min-height:2.5em;display:grid;place-items:center;text-align:center;font-weight:600;font-size:15px;line-height:1.25;text-shadow:0 1px 0 rgba(20,40,10,.9)}
-#board{grid-area:board;position:relative;justify-self:center;background:var(--fence);border:3px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 2px var(--rail),0 8px 0 rgba(20,30,8,.4)}
+#god{grid-area:god;align-self:center;justify-self:center;display:none;pointer-events:none;filter:drop-shadow(0 5px 4px rgba(0,0,0,.45))}
+#play.wide.tall #god{display:block}
+#board{grid-area:board;position:relative;justify-self:center;background:var(--rim);border:3px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 2px var(--rail),0 8px 0 rgba(20,30,8,.4)}
 .pen{position:absolute;background:var(--soil);box-shadow:0 0 0 1.5px var(--ink);border-radius:5px}
 .post{position:absolute;width:15px;height:15px;margin:-7.5px;border-radius:50%;background:var(--rail);border:2.5px solid var(--ink);z-index:2;pointer-events:none}
 .spot{position:absolute;width:var(--s);height:var(--s);min-height:0;padding:0;border:0;border-radius:4px;background:var(--spot);touch-action:none}
@@ -73,6 +75,26 @@ h1{font:400 clamp(38px,9vw,60px)/1.05 Marcellus,Georgia,serif;margin:4px 0 0}
 #tools button,#top button{padding:3px 6px;font-size:14px;min-height:40px;border-radius:10px;border-width:2.5px}
 #tools button:disabled{opacity:.55;cursor:default}
 #fly{position:absolute;left:0;top:0;z-index:9;pointer-events:none;will-change:transform;filter:drop-shadow(0 12px 5px rgba(20,20,0,.4))}
+
+/* pick a god's board: grouped by culture pack, each shown as a small board */
+#boards{position:fixed;inset:0;z-index:15;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(18,30,12,.95);padding:0 max(14px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#boards .bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:980px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 0 10px;background:rgb(24,37,17)}
+#boards h2{font:400 clamp(24px,6vw,34px)/1.1 Marcellus,Georgia,serif;margin:0}
+#boardList{max-width:980px;margin:0 auto}
+#boardList h3{font:400 21px/1.2 Marcellus,Georgia,serif;margin:14px 0 8px}
+#boardList .set{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+#boardList button{padding:6px 6px 8px;display:grid;gap:6px;justify-items:center;font-size:14px;line-height:1.15;align-content:start}
+#boardList button[aria-pressed=true]{background:var(--card);color:var(--cardInk);box-shadow:0 0 0 4px #ffcf3f}
+#boardList h3 small{font:600 14px Inter,system-ui,sans-serif;margin-left:8px;color:#ffdf8a}
+#boardList button small{display:block;font-weight:600;font-size:12px}
+.mini{display:block;position:relative;width:100%;aspect-ratio:.82;border-radius:8px;overflow:hidden;border:2px solid var(--ink)}
+.mini::before{content:"";position:absolute;inset:0;background:var(--shade)}
+.mini img.g{position:absolute;left:8%;width:84%;top:4%;height:66%;object-fit:contain}
+.mini .tok{position:absolute;inset:4% 0 30%;display:grid;place-items:center;font:400 52px Marcellus,Georgia,serif;color:#fff}
+.mini .b{position:absolute;left:5%;right:5%;bottom:4%;display:flex;gap:5%;padding:5%;background:var(--rim);border:2px solid var(--ink);border-radius:6px}
+.mini .b>i{flex:1;background:var(--spot)}
+.mini .b>i:nth-child(2){background:var(--spot2)}
+#nowboard{margin-top:14px;text-shadow:none}
 
 /* the feel */
 .land .goat{animation:land .42s cubic-bezier(.2,.8,.3,1)}
