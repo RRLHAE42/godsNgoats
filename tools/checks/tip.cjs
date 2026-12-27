@@ -12,8 +12,8 @@ async function open(level, o) {
   const size = (a, b) => { w.innerWidth = a; w.innerHeight = b; }; size(...o.size); w.matchMedia = () => ({ matches: false, addEventListener() {} });
   if (o.closed) w.sessionStorage.setItem("gngTvTip", "closed");
   Object.defineProperty(w.document, "currentScript", { value: { src: "https://game.test/play/app/app.js" } });
-  const loading = w.document.readyState === "loading"; w.eval(app);
-  if (loading) await new Promise(r => w.document.addEventListener("DOMContentLoaded", r)); else w.document.dispatchEvent(new w.Event("DOMContentLoaded"));
+  while (w.document.readyState !== "complete") await wait(1);   // let jsdom's own page events pass, then start app.js exactly once
+  w.eval(app); w.document.dispatchEvent(new w.Event("DOMContentLoaded"));
   const cls = async (...c) => { w.document.body.className = ["phone", ...c].join(" "); await wait(0); }, turn = async (a, b, ...c) => { size(a, b); await cls(...c); w.dispatchEvent(new w.Event("resize")); run(1200); };
   const tip = () => w.document.querySelector(".tvtip"), seen = () => !!tip() && !tip().hidden;
   return { w, cls, turn, run, tip, seen };
