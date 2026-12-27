@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods N Goats: Hera level (placeholder)</title>
+<meta name="claude:search" content="A low-fidelity test level from a browser game about a shepherd herding goats through the realms of gods. Hera's golden orchard: Boer goats that don't faint shove out of the pen after Hera's golden apples; a goat that eats an apple turns gold and brave for a while, and only gold goats walk past Hera's peacock, with the hundred eyes of Argus on its tail, which guards the pen. The peacock screams and a giant eye opens that scares plain goats away. Shapes stand in for the art; easy, medium and hard maps.">
+<link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
+<meta property="og:title" content="Gods N Goats: Hera">
+<meta property="og:description" content="Lead your Boer goats through Hera's golden orchard. Goatliness is next to godliness.">
+<meta property="og:image" content="../terrain/art/brand/og-image.png">
+<meta property="og:image:alt" content="Gods N Goats">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ph/ph.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods N Goats</h1>
+    <div class="level" id="levelName">Hera</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip goal" id="goal"></div>
+    <div class="chip ph">Placeholder art</div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <div class="who token" id="ovToken">Hera</div>
+        <img class="who" id="ovImg" src="../ph/art/pen.png" alt="" hidden>
+        <div>
+          <img class="brandmark" src="../terrain/art/brand/logo-small.png" alt="Gods N Goats">
+          <h2 id="ovTitle">Hera</h2>
+          <p id="ovText">Hera, queen of the gods. Her golden apples were a wedding gift, and your Boer goats can't keep away from them. Her peacock, with the hundred eyes of Argus on its tail, watches the pen.</p>
+          <p class="goal" id="ovGoal"><b>Save as many goats as you can by getting them into the pen before the clock runs out.</b> Lead your goats past Hera's golden apple trees so they turn gold, then bring them in past the peacock before the gold wears off.</p>
+          <p class="rule" id="ovRule">Kelly's rule: a goat that eats one of Hera's golden apples turns gold and brave, and only a gold goat walks past the peacock at the pen. The gold wears off. The peacock screams and a giant eye opens that frightens your goats. Boer goats don't faint.</p>
+          <div class="icons" id="ovIcons" hidden></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phone: tilt phone to steer. Placeholder art: shapes and names stand in for the god, the creatures and the items until Kelly draws them.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Placeholder build of the Hera level, on the shared placeholder engine. The shepherd, goats and pen are Kelly's art; the ground is the shared terrain pack.</p>
+  <details>
+    <summary>How this placeholder level plays (each rule says where it came from)</summary>
+    <ul>
+      <li><span class="src k">Kelly's rule:</span> Hera is she/her. The goats got out to eat her golden apples, and she is cross about it. The apples change the goats.</li>
+      <li><span class="src k">Kelly's rule:</span> A goat that eats a golden apple turns gold and brave. A gold goat can walk past the peacock; a plain goat won't. The gold wears off after a while.</li>
+      <li><span class="src k">Kelly's rule:</span> One peacock, Hera's, with the hundred eyes of Argus on its tail, always watching. It stands at the pen's mouth, so there is no way into the pen that misses it.</li>
+      <li><span class="src k">Kelly's rule:</span> The peacock's power-up: it screams and a giant eye appears, and the eye makes your goats afraid. These are Boer goats: they don't faint.</li>
+      <li><span class="src">AI assumption:</span> How a goat is fed: lead it past a golden apple tree (within about 1½ tiles) and it eats an apple. Each tree holds 3 apples, and one grows back every 6, 8 or 10 seconds (Easy, Medium, Hard). Only goats that follow you eat.</li>
+      <li><span class="src">AI assumption:</span> How long the gold lasts: 40, 32 or 26 seconds. A gold goat blinks for its last 5 seconds.</li>
+      <li><span class="src">AI assumption:</span> How close is too close: a plain goat that comes within 1.8 tiles of the peacock balks, drops out of your herd and runs a few tiles back. You can always walk past it yourself.</li>
+      <li><span class="src">AI assumption:</span> The power-up: first at 15 seconds, then every 26, 22 or 18 seconds. The peacock screams, and 1.2 seconds later the giant eye opens over your herd for 2.5 seconds. Every plain goat within 3.5, 4 or 4.5 tiles of it runs off a few tiles away from it and is badly scared. Gold goats stand firm.</li>
+      <li><span class="src">AI assumption:</span> Boer goats get scared (they freeze and can lose your trail) but never faint, and nothing here can kill them.</li>
+      <li><span class="src">AI assumption:</span> In Hera's realm the shrines send only gold goats to the pen; plain goats are calmed there but stay.</li>
+      <li><span class="src">AI assumption:</span> Hera walks her orchard and does nothing to your goats. Her lines are AI assumptions. Ground: the shared terrain pack's garden paths and mud. 6, 8 and 10 goats; 3, 3½ and 4 minutes.</li>
+      <li><span class="src k">Kelly's rule:</span> some walls slide. Walls with the push symbol move one tile when you walk into them and lean for a moment; the easier the map, the more of them.</li>
+      <li><span class="src">AI assumption:</span> only you can push them (goats and creatures treat them as walls), they only slide onto free path, and a push that would shut off a goat, a shrine, the pen or anything the level needs is refused. The symbol is a placeholder, the same in every realm.</li>
+      <li><span class="src">Placeholder:</span> the god is a halo with a name, never a face; creatures and items are simple labeled shapes.</li>
+    </ul>
+  </details>
+</div>
+<script src="../nav.js"></script>
+<script src="../terrain/terrain.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../ph/engine.js"></script>
+</body>
+</html>
