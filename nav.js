@@ -185,6 +185,8 @@ body.phone .card .brandmark{width:70px;margin:0 0 2px}
 // A web page can't tell that an iPhone is mirrored to a TV, so the player says so: a switch on the level's card (phones) and in
 // the Menu (everywhere). It is kept on this phone (localStorage gngTV) and read by TERRAIN.steer in terrain/terrain.js.
 // AI assumptions: off by default (the phone's own screen, marble); the card's switch shows on touch screens only.
+// Dec 27 ("The screen aspect moves the mirroring the whole time"): the On text coaches a gentle, nearly flat sideways hold, so
+// iOS doesn't turn the screen (and the TV picture) upright mid-play. AI assumption: that wording.
 (() => {
   const KEY = "gngTV";
   const get = () => { try { return localStorage.getItem(KEY) === "1"; } catch (_) { return !!window.GNG_TV; } };
@@ -205,7 +207,7 @@ body.phone .card .tvmode small{font-size:12px}
     const l = document.createElement("label"), i = document.createElement("input"), t = document.createElement("span"), s = document.createElement("small");
     l.className = "tvmode"; i.type = "checkbox"; i.checked = get();
     t.textContent = "Playing on a TV?";
-    const say = () => { s.textContent = i.checked ? "On: tilt flies the shepherd like a drone. Hold the phone level to stop." : "Off: on the phone's own screen the shepherd rolls like a marble."; };
+    const say = () => { s.textContent = i.checked ? "On: hold the phone sideways, tipped toward you a little, and tilt gently, like flying a drone. A small tilt is full speed; hold still to stop." : "Off: on the phone's own screen the shepherd rolls like a marble."; };
     say(); t.append(s); l.append(i, t);
     i.addEventListener("change", () => { set(i.checked); for (const b of boxes) { b.i.checked = i.checked; b.say(); } });
     // a tap on the switch is not a tap on the maze

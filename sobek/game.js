@@ -554,10 +554,12 @@ addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCas
 
 // ---------- input: phone tilt (works where the page is allowed motion, on HTTPS) ----------
 let tiltBase = null, tiltSeen = false, tiltOn = false;
-addEventListener("levelresume", () => { tiltBase = null; });   // hold the phone comfortably again after the Menu
+const zeroTilt = () => { tiltBase = null; if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.zero) TERRAIN.steer.zero(); };   // "still" is how the phone is held next
+addEventListener("levelresume", () => { zeroTilt(); });   // hold the phone comfortably again after the Menu
 function onTilt(e) {
   if (e.beta == null || e.gamma == null) return;
   tiltSeen = true;
+  if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.tilt) { [input.tx, input.ty] = TERRAIN.steer.tilt(e.beta, e.gamma, rot, TUNE); return; }   // Dec 27: kept steady when the screen turns (terrain.js)
   let b = e.beta, g = e.gamma;
   const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
   if (ang === 90) [b, g] = [-g, b]; else if (ang === -90 || ang === 270) [b, g] = [g, -b];
@@ -617,13 +619,14 @@ function moveInput() {
 let rot = false;
 const isPhone = () => matchMedia("(pointer: coarse)").matches;
 function layout() {
+  if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.held && TERRAIN.steer.held()) return;   // Dec 27: the maze waits, as it was, while the screen is turned mid-play (TV mode)
   const was = rot;
   const pg = isPhone() && !overlay.hidden;   // Dec 26: the level card is an upright page; the game turns sideways only once Play has closed it
   rot = isPhone() && innerHeight > innerWidth && !pg && !document.body.classList.contains("navopen");   // the Menu (nav.js) is a page too
   document.body.classList.toggle("paged", pg);
   document.body.classList.toggle("rot", rot);
   document.body.classList.toggle("phone", isPhone());
-  if (was !== rot) tiltBase = null;
+  if (was !== rot) tiltBase = null;   // the old reader only; TERRAIN.steer keeps "still" across a turn
   if (rot && !was && window.scrollTo) scrollTo(0, 0);   // the sideways game starts at the top of the page
   if (L) resize();
 }
@@ -646,9 +649,9 @@ if (screen.orientation && screen.orientation.addEventListener) screen.orientatio
 
 // ---------- start / end ----------
 function start(withIntro) {
-  loadLevel(level); overlay.hidden = true; layout(); tiltBase = null; $("ovGoal").hidden = false;
+  loadLevel(level); overlay.hidden = true; layout(); zeroTilt(); $("ovGoal").hidden = false;
   if (withIntro) { state = "intro"; intro = { i: 0, t: 0 }; const o = overview(); cam.x = o.x; cam.y = o.y; cam.z = o.z; return; }
-  state = "play"; say("Find the goats and get every one into the pen.");
+  state = "play"; zeroTilt(); say("Find the goats and get every one into the pen.");
 }
 // ---------- level opening: show the map, the god and the rules, then drop in ----------
 // Kelly's ask: "introduce you to the map... the god and the concept... then drop you into the map."
@@ -669,7 +672,7 @@ const INTRO_SECS = 4.5;
 function nextIntro() {
   if (state !== "intro") return;
   intro.i++; intro.t = 0;
-  if (intro.i >= INTRO.length) { state = "play"; say("Find the goats and get every one into the pen."); }
+  if (intro.i >= INTRO.length) { state = "play"; zeroTilt(); say("Find the goats and get every one into the pen."); }
 }
 function skipIntro() { if (state === "intro") { intro.i = INTRO.length - 1; nextIntro(); } }
 function drawIntro() {
@@ -1077,7 +1080,7 @@ function drawMiniMap() {
   ctx.strokeRect(mx + (cam.x / T - vw / 2) * c, my + (cam.y / T - vh / 2) * c, vw * c, vh * c);
   ctx.restore();
 }
-addEventListener("resize", layout);
+addEventListener("resize", window.TERRAIN && TERRAIN.steer && TERRAIN.steer.calm ? TERRAIN.steer.calm(layout) : layout);   // Dec 27: the bars showing or hiding don't reshape a maze being played
 
 // draw an image by its feet: (x, footY) in pixels, height h, keeping its shape
 function drawFeet(im, x, footY, h, flip, alpha = 1) {

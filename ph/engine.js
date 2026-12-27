@@ -582,10 +582,12 @@ addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCas
 
 // ---------- input: phone tilt (works where the page is allowed motion, on HTTPS) ----------
 let tiltBase = null, tiltSeen = false, tiltOn = false;
-addEventListener("levelresume", () => { tiltBase = null; });   // hold the phone comfortably again after the Menu
+const zeroTilt = () => { tiltBase = null; if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.zero) TERRAIN.steer.zero(); };   // "still" is how the phone is held next
+addEventListener("levelresume", () => { zeroTilt(); });   // hold the phone comfortably again after the Menu
 function onTilt(e) {
   if (e.beta == null || e.gamma == null) return;
   tiltSeen = true;
+  if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.tilt) { [input.tx, input.ty] = TERRAIN.steer.tilt(e.beta, e.gamma, rot, TUNE); return; }   // Dec 27: kept steady when the screen turns (terrain.js)
   let b = e.beta, g = e.gamma;
   const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
   if (ang === 90) [b, g] = [-g, b]; else if (ang === -90 || ang === 270) [b, g] = [g, -b];
@@ -640,12 +642,13 @@ function moveInput() {
 let rot = false;
 const isPhone = () => matchMedia("(pointer: coarse)").matches;
 function layout() {
+  if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.held && TERRAIN.steer.held()) return;   // Dec 27: the maze waits, as it was, while the screen is turned mid-play (TV mode)
   const was = rot;
   const pg = isPhone() && !overlay.hidden;   // Dec 26: the level card is an upright page; the game turns sideways only once Play has closed it
   rot = isPhone() && innerHeight > innerWidth && !pg && !document.body.classList.contains("navopen");   // the Menu (nav.js) is a page too
   document.body.classList.toggle("paged", pg);
   document.body.classList.toggle("rot", rot); document.body.classList.toggle("phone", isPhone());
-  if (was !== rot) tiltBase = null;
+  if (was !== rot) tiltBase = null;   // the old reader only; TERRAIN.steer keeps "still" across a turn
   if (rot && !was && window.scrollTo) scrollTo(0, 0);   // the sideways game starts at the top of the page
   if (L) resize();
 }
@@ -665,11 +668,11 @@ if (screen.orientation && screen.orientation.addEventListener) screen.orientatio
 
 // ---------- start / intro / end ----------
 function start(withIntro) {
-  loadLevel(level); overlay.hidden = true; layout(); tiltBase = null; $("ovGoal").hidden = false;
+  loadLevel(level); overlay.hidden = true; layout(); zeroTilt(); $("ovGoal").hidden = false;
   pauseCard = null; floats = []; floatQ = []; opn = null;
   if (withIntro && STORY) { beginOpen(); return; }   // Dec 27: the story's cold open in place of the intro cards
   if (withIntro) { state = "intro"; intro = { i: 0, t: 0 }; const o = overview(); cam.x = o.x; cam.y = o.y; cam.z = o.z; return; }
-  state = "play"; say(GOD.startSay || "Find the goats and get them into the pen.");
+  state = "play"; zeroTilt(); say(GOD.startSay || "Find the goats and get them into the pen.");
 }
 // Kelly's ask (Persephone, Dec 20): "introduce you to the map... the god and the concept... then drop you into the map."
 // Each card carries its source: Kelly's rule, AI assumption or placeholder.
@@ -698,7 +701,7 @@ const INTRO_SECS = 5;
 function nextIntro() {
   if (state !== "intro") return;
   intro.i++; intro.t = 0;
-  if (intro.i >= introCards.length) { state = "play"; say(GOD.startSay || "Find the goats and get them into the pen."); }
+  if (intro.i >= introCards.length) { state = "play"; zeroTilt(); say(GOD.startSay || "Find the goats and get them into the pen."); }
 }
 function skipIntro() { if (state === "intro") { intro.i = introCards.length - 1; nextIntro(); } }
 function drawIntro() {
@@ -823,7 +826,7 @@ function endOpen() {
   if (state !== "open") return;
   for (const g of goats) { if (g.home) { g.x = g.home.x; g.y = g.home.y; } g.st = "idle"; g.fear = 0; delete g.bolt; delete g.home; delete g.rest; delete g.press; }
   if (god && godBack) { Object.assign(god, godBack, { px: -1, py: -1 }); god.hide = false; pickStep(god); }
-  opn = null; state = "play"; tiltBase = null; input.tx = input.ty = 0;   // hold the phone the way you like: that's "stand still"
+  opn = null; state = "play"; zeroTilt(); input.tx = input.ty = 0;   // hold the phone the way you like: that's "stand still"
   if (HOOK.openEnd) HOOK.openEnd(PH);
   say(GOD.startSay || "Find the goats and get them into the pen.");
   floatLine("start", hero, (STORY.lines && STORY.lines.goal) || "Find your goats and lead them into the pen!");
@@ -881,7 +884,7 @@ function checkPause() {
   told.add("pause"); pauseShown++; see("story-pause");
   pauseCard = HEADLESS ? null : { t: 0, title: P.title, text: P.text, icon: P.icon };
 }
-function closePause() { if (!pauseCard || pauseCard.t < .35) return false; pauseCard = null; tiltBase = null; return true; }
+function closePause() { if (!pauseCard || pauseCard.t < .35) return false; pauseCard = null; zeroTilt(); return true; }
 const toScreen = (x, y) => ({ x: (x * T - cam.x) * cam.z + VW / 2, y: (y * T - cam.y) * cam.z + VH / 2 });
 function wrap(text, width) {
   const words = text.split(" "), lines = []; let ln = "";
@@ -1167,7 +1170,7 @@ function drawMiniMap() {
   const vw = VW / cam.z / T, vh = VH / cam.z / T; ctx.strokeRect(mx + (cam.x / T - vw / 2) * c, my + (cam.y / T - vh / 2) * c, vw * c, vh * c);
   ctx.restore();
 }
-addEventListener("resize", layout);
+addEventListener("resize", window.TERRAIN && TERRAIN.steer && TERRAIN.steer.calm ? TERRAIN.steer.calm(layout) : layout);   // Dec 27: the bars showing or hiding don't reshape a maze being played
 function drawFeet(im, x, footY, h, flip, alpha = 1) {
   if (!im) return false;
   const w = h * im.width / im.height;

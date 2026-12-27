@@ -295,16 +295,64 @@
   //  ice and slippery ground (ice 0..1): less grip and less friction in both, so the shepherd slides; mud slows (the engine's pace).
   const STEER = window.TERRAIN.steer = {
     MARBLE: { gravity: 7, damp: 1.5, drag: 1.2, dead: .06, iceGrip: .4, iceDamp: .2 },
-    DRONE: { dead: .1, walkAt: .85, response: 10, iceResponse: 2.5 },
+    DRONE: { dead: .15, walkAt: .85, response: 10, iceResponse: 2.5 },
+    // TV mode's tilt (Dec 27, "The screen aspect moves the mirroring the whole time"): full speed at a small tilt, and no more
+    //  for a bigger one, so the phone stays far from the angle where iOS turns the screen upright. AI assumptions: full at 12
+    //  degrees from how you held the phone when play started, measured all the way round (not per axis); the drone's dead zone
+    //  (.15) is about 1.8 degrees; a sample more than 25 degrees from the one before is a jolt and is skipped.
+    TVTILT: { full: 12, jolt: 25 },
     tv() { try { return localStorage.getItem("gngTV") === "1"; } catch (_) { return !!STEER._tv; } },
     setTV(on) { STEER._tv = !!on; try { if (on) localStorage.setItem("gngTV", "1"); else localStorage.removeItem("gngTV"); } catch (_) { /* this page only */ }
       try { window.dispatchEvent(new Event("gngtv")); } catch (_) { /* old browser */ } },
     mode() { return STEER.tv() ? "drone" : "marble"; },
     // what the level's card and the note under the maze say (Kelly, Dec 25: the phone instructions say "tilt phone to steer")
-    how: () => STEER.tv() ? "Tilt phone to steer, like flying a drone: tilt further to go faster, hold it level to stop. Too fast scares your herd."
+    how: () => STEER.tv() ? "Tilt phone to steer, like flying a drone. Hold it sideways, tipped toward you a little, and tilt gently: a small tilt is full speed. Hold still to stop. Too fast scares your herd."
       : "Tilt phone to steer. The shepherd rolls like a marble: tilt gently, and hold the phone level to slow down. Too fast scares your herd.",
-    on: () => STEER.tv() ? "Tilt is on, in TV mode: tilt to fly, hold the phone the way you started to stop."
+    on: () => STEER.tv() ? "Tilt is on, in TV mode: tilt gently to fly (a small tilt is full speed), hold the phone the way you started to stop."
       : "Tilt is on: the shepherd rolls like a marble. Hold the phone the way you started to slow down and stop.",
+    // ---------- reading the tilt (Dec 27), for every engine's onTilt ----------
+    // beta, gamma: the phone's own reading; rot: the engine turns the page a quarter turn; T: the engine's TUNE (tiltDead, tiltMax).
+    // Returns [x, y] steering, -1..1, along the maze's own across and down.
+    // The phone's resting pose is kept in the phone's own frame, so if the screen turns mid-play (iOS rotating, or the page's
+    //  quarter turn going on or off) the shepherd keeps the same "still" and steering does not jump. It is taken afresh by zero().
+    tilt(b, g, rot, T) {
+      const now = Date.now(), J = STEER.TVTILT;
+      if (STEER._held || now < STEER._quiet) { STEER._last = { b, g }; return [0, 0]; }
+      const wrap = d => ((d % 360) + 540) % 360 - 180;
+      if (STEER._last && Math.hypot(wrap(b - STEER._last.b), wrap(g - STEER._last.g)) > J.jolt && !STEER._jolted) { STEER._jolted = true; return STEER._out || [0, 0]; }
+      STEER._jolted = false; STEER._last = { b, g };
+      if (!STEER._base) STEER._base = { b, g };
+      let db = wrap(b - STEER._base.b), dg = wrap(g - STEER._base.g);
+      const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      if (ang === 90) [db, dg] = [-dg, db]; else if (ang === -90 || ang === 270) [db, dg] = [dg, -db];
+      if (rot) [db, dg] = [-dg, db];
+      let out;
+      if (STEER.tv()) { const m = Math.hypot(dg, db), k = m > J.full ? J.full / m : 1; out = [dg * k / J.full, db * k / J.full]; }
+      else { const f = v => { const a = Math.abs(v) < T.tiltDead ? 0 : v - Math.sign(v) * T.tiltDead; return Math.max(-1, Math.min(1, a / T.tiltMax)); }; out = [f(dg), f(db)]; }
+      STEER._out = out; return out;
+    },
+    // take "still" from how the phone is held next (play starts, the Menu or a pause card closes, the screen turned back)
+    zero() { STEER._base = null; STEER._last = null; STEER._out = null; },
+    // skip the tilt for a moment while the screen turns (the turn's own readings come with the old frame)
+    hush(ms) { STEER._quiet = Math.max(STEER._quiet || 0, Date.now() + (ms || 350)); },
+    held: () => !!STEER._held,
+    // the engines' resize handler. The page's own resize events (the Menu, the turn note) go straight through; a real one is
+    //  passed on when the screen turned or the width changed. While a maze is being played, a change in height alone (the
+    //  browser's bars showing or hiding) waits until it settles (300 ms); in TV mode one that only adds height is skipped, so the
+    //  maze keeps its shape on the TV until the next level, pause or turn (AI assumption: a home screen game has no bars at all).
+    calm(fn) {
+      let w = innerWidth, h = innerHeight, t = 0;
+      return e => {
+        clearTimeout(t);
+        const land = innerWidth > innerHeight, same = land === (w > h) && innerWidth === w;
+        if (!e || !e.isTrusted || !same || !STEER.playing()) { w = innerWidth; h = innerHeight; fn(); return; }
+        if (innerHeight === h) return;
+        if (STEER.tv() && innerHeight > h) return;
+        t = setTimeout(() => { w = innerWidth; h = innerHeight; fn(); }, 300);
+      };
+    },
+    // a maze is on screen and being played (classes the engines' layout() sets)
+    playing() { const c = document.body && document.body.classList; return !!c && c.contains("phone") && !c.contains("paged") && !c.contains("navopen"); },
     // hero {vx, vy}; ix, iy the tilt; o { walk, run: top speeds with the ground's pace in them, pace, ice 0..1 }. Returns the speed.
     move(h, ix, iy, dt, o) {
       const ice = Math.max(0, Math.min(1, o.ice || 0)), m = Math.hypot(ix, iy);
@@ -325,4 +373,70 @@
       return v;
     }
   };
+  window.addEventListener("levelresume", () => STEER.zero());
+
+  // ---------- the screen turning in the middle of a maze, in TV mode (Dec 27) ----------
+  // Kelly: "The screen aspect moves the mirroring the whole time." With rotation lock off (needed for a sideways TV picture),
+  // iOS turns the screen upright when the phone is tipped far enough, and the mirrored TV picture turns with it.
+  // TV mode now reaches full speed at a small tilt (TVTILT above), so this should be rare. If it happens anyway while a maze is
+  // played sideways, the maze waits where it is (not laid out again, so it looks the same when it comes back) under a short note,
+  // and goes on by itself once the phone is sideways again. AI assumptions: TV mode only; only when the screen turns from
+  // sideways to upright during play (a game started upright, as with rotation lock on, plays as before); it goes on 0.6 s after
+  // the screen is sideways again, with "still" taken afresh; the note offers "Keep playing upright" too.
+  // the line under the maze is as tall empty as with one line of text, so a message coming and going doesn't change the page's height
+  try { const st = document.createElement("style"); st.textContent = "body.phone #msg{line-height:1.3}"; document.head.append(st); } catch (_) { /* no head yet */ }
+  const coarse = () => { try { return matchMedia("(pointer: coarse)").matches; } catch (_) { return false; } };
+  let wasLand = innerWidth > innerHeight, back = 0, note = null, menuPaused = false;
+  const css = () => {
+    const st = document.createElement("style");
+    st.textContent = `
+.gngturn{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(11,8,5,.72)}
+.gngturn[hidden]{display:none}
+.gngturn div{max-width:340px;padding:18px 20px;border:3px solid #0b0805;border-radius:18px;background:#fbf6e6;color:#1d1b18;text-align:center;font:600 16px/1.4 Inter,system-ui,sans-serif}
+.gngturn b{display:block;font-size:22px;line-height:1.25;margin-bottom:6px}
+.gngturn button{min-height:44px;margin-top:12px;padding:4px 18px;border:2px solid #0b0805;border-radius:999px;background:#f2c230;color:#1d1b18;font:700 15px/1.2 Inter,system-ui,sans-serif}
+.gngturn button:focus-visible{outline:3px solid #2c5424;outline-offset:2px}`;
+    document.head.append(st);
+  };
+  const make = () => {
+    if (note) return note;
+    css();
+    note = document.createElement("div"); note.className = "gngturn"; note.hidden = true; note.setAttribute("role", "status");
+    const box = document.createElement("div"), b = document.createElement("b"), p = document.createElement("span"), k = document.createElement("button");
+    b.textContent = "Turn your phone back sideways"; p.textContent = "The maze waits for you. Tilt gently: a small tilt is full speed.";
+    k.type = "button"; k.textContent = "Keep playing upright";
+    k.addEventListener("click", () => release(true));
+    note.addEventListener("pointerdown", e => e.stopPropagation());
+    box.append(b, p, k); note.append(box); document.body.append(note);
+    return note;
+  };
+  function hold() {
+    STEER._held = true; menuPaused = !!window.levelPaused; window.levelPaused = true;
+    make().hidden = false;
+  }
+  function release(upright) {
+    clearTimeout(back); back = 0;
+    if (!STEER._held) return;
+    STEER._held = false; window.levelPaused = menuPaused; if (note) note.hidden = true;
+    STEER.zero(); STEER.hush(250);
+    wasLand = innerWidth > innerHeight;
+    window.dispatchEvent(new Event("resize"));   // lay the maze out for the screen as it is now (the same as before, once it is sideways again)
+    if (upright) wasLand = false;
+  }
+  function turned() {
+    const land = innerWidth > innerHeight;
+    if (land !== wasLand) STEER.hush(400);   // a turn: the next readings still come in the old frame
+    if (STEER._held) {
+      clearTimeout(back); back = 0;
+      if (land) back = setTimeout(() => { if (innerWidth > innerHeight) release(false); }, 600);
+      return;
+    }
+    if (wasLand && !land && STEER.tv() && coarse() && STEER.playing() && document.getElementById("stage")) hold();
+    wasLand = land;
+  }
+  // these run before the engine's own (terrain.js loads first), so the engine's layout() already sees held()
+  window.addEventListener("resize", e => { if (e.isTrusted) turned(); });
+  window.addEventListener("orientationchange", turned);
+  try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", turned); } catch (_) { /* old browser */ }
+  window.addEventListener("gngtv", () => { if (!STEER.tv() && STEER._held) release(true); });
 })();
