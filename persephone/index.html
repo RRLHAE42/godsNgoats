@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gods N Goats: Persephone level, version 2</title>
-<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. The goats run off down a long, thin garden; you walk out with on-screen arrows, a joystick or the arrow keys, gather them and bring them back to the pen, directly or through shrines that send them there, on easy, medium or hard maps, while winter comes and goes on the clock and a wandering, singing Siren pulls goats in and eats them. Characters talk in speech bubbles that arrive word by word on the hedges. Bright cartoon art in a top-down view that slides with the shepherd; Persephone strolls the garden and multiplies goats, and Hades takes her below each winter right on the map. Similar to a top-down maze or herding arcade game.">
+<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. The goats run off down a long, thin garden; you walk out with a thumb stick or the arrow keys, gather them and bring them back to the pen, directly or through shrines that send them there, on easy, medium or hard maps, while winter comes and goes on the clock and a wandering, singing Siren pulls goats in and eats them. Characters talk in speech bubbles that arrive word by word on the hedges. Bright cartoon art in a top-down view that slides with the shepherd; Persephone strolls the garden and multiplies goats, and Hades takes her below each winter right on the map. Similar to a top-down maze or herding arcade game.">
 <link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
 <meta property="og:title" content="Gods N Goats: Persephone">
@@ -120,7 +120,7 @@ body.phone.playing{overflow:hidden}
           <div class="icons" id="ovIcons"><img src="art/sun.svg" alt="Summer"><img src="art/snow.svg" alt="Winter"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
+          <p class="small">Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
         </div>
       </div>
     </div>
@@ -137,7 +137,7 @@ body.phone.playing{overflow:hidden}
       <li>Kelly's rule: winter comes on the clock, and it cycles: summer 35 seconds, winter 25, round and round. When summer runs out the view slides to Persephone as Hades comes; every goat outside the pen faints for a moment at each turn. In winter mud is ice and the pond freezes so you can walk across it; anyone still on the pond at the thaw is in trouble.</li>
       <li>Kelly's rule: shrines send the goats with you straight to the pen ("leave them poofing into the pen at a shrine for now"), going out or coming back, and you stay where you are. AI assumption: a used shrine turns gold and keeps working.</li>
       <li>Kelly's rule: a long herd drops goats ("It's annoying and makes you have to go recollect them."). About four keep up; the rest stop where they are, say "baa?" and wait for you.</li>
-      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
+      <li>Kelly's rule: on a phone, steer the way the research says is most natural, and she likes the joystick. Put your thumb down anywhere on the left half and a stick appears there: push to walk, push to the edge (past the dashed ring) and it turns gold and you run. Let go to stop. AI assumption: the stick lines up with the paths and picks the open way at a corner; walking into a pushable wall keeps pushing it. Tilt (the marble) and the TV's drone tilt are in the Menu under Steer.</li>
       <li>Kelly's rule: run and the goats shake, faint or scatter. Bumping hedges hard scares them too.</li>
       <li>Kelly's rule: speech arrives word by word ("Sentences arrive word by word."), on the hedge rows: characters on the top row, the storyteller on the bottom row, never over goats or the path, never under the thumb. One voice at a time, two short lines at most; each has a face, a color and a sound (the storyteller has none); lines leave by themselves, a tap finishes one, and each shows once a game. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
       <li>Kelly's rule: the one stop is the Siren, the first time you meet her: she speaks first, then the rule in one line, and a tap goes on.</li>
@@ -155,6 +155,5 @@ body.phone.playing{overflow:hidden}
 <script src="assets.js"></script>
 <script src="levels.js"></script>
 <script src="game.js"></script>
-<script src="../v2/pad.js"></script>
 </body>
 </html>

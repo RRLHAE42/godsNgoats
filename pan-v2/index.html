@@ -120,7 +120,7 @@ body.phone.playing{overflow:hidden}
           <div class="icons" id="ovIcons"><img src="art/clean/pan.png" alt="Pan"><img src="art/clean/satyr.png" alt="The satyr"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
+          <p class="small">Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
         </div>
       </div>
     </div>
@@ -139,7 +139,7 @@ body.phone.playing{overflow:hidden}
       <li>AI assumption (the design's dance cycle): 35 seconds of quiet, then 25 seconds of dance, round and round. When the dance comes the view slides to Pan while the clock and the goats wait; every goat dances on the spot for 3 seconds, then the herd moves 1.5 times as fast, and mud is a dance floor that speeds everyone up. At the last note the goats in your herd fall over in a heap for a moment.</li>
       <li>Kelly's rule: shrines send the goats with you straight to the pen, going out or coming back, and you stay where you are. AI assumption: a used shrine turns gold and keeps working.</li>
       <li>Kelly's rule: a long herd drops goats. About four keep up; the rest stop where they are, say "baa?" and wait for you.</li>
-      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
+      <li>Kelly's rule: on a phone, put your thumb down anywhere on the left half and a stick appears there: push to walk, push to the edge and you run. Let go to stop. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
       <li>Kelly's rule: run and the goats shake, faint or scatter. Bumping walls hard scares them too.</li>
       <li>Kelly's rule: speech arrives word by word, on the wall rows: characters on the top row, the storyteller on the bottom row. One voice at a time; each line shows once a game. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
       <li>Kelly's rule: the one stop is the first time you meet the satyr: she speaks first, then the rule in one line, and a tap goes on.</li>
@@ -157,6 +157,5 @@ body.phone.playing{overflow:hidden}
 <script src="levels.js"></script>
 <script src="god.js"></script>
 <script src="../v2/engine.js"></script>
-<script src="../v2/pad.js"></script>
 </body>
 </html>

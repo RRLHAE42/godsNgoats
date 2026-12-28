@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gods N Goats: Hades level, version 2</title>
-<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. The goats run off down a long, thin underworld; you walk out with on-screen arrows, a joystick or the arrow keys, gather them and bring them back to the pen, directly or through shrines that send them there, on easy, medium or hard maps, while Hades is alone and then together with Persephone on the clock and a three-headed dog wanders, howls and eats goats. Characters talk in speech bubbles that arrive word by word on the walls. Bright cartoon art in a top-down view that slides with the shepherd; lava blocks the short cuts until Persephone comes and it hardens over, and Hades now and then turns every goat into a skeleton. Similar to a top-down maze or herding arcade game.">
+<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. The goats run off down a long, thin underworld; you walk out with a thumb stick or the arrow keys, gather them and bring them back to the pen, directly or through shrines that send them there, on easy, medium or hard maps, while Hades is alone and then together with Persephone on the clock and a three-headed dog wanders, howls and eats goats. Characters talk in speech bubbles that arrive word by word on the walls. Bright cartoon art in a top-down view that slides with the shepherd; lava blocks the short cuts until Persephone comes and it hardens over, and Hades now and then turns every goat into a skeleton. Similar to a top-down maze or herding arcade game.">
 <link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
 <meta property="og:title" content="Gods N Goats: Hades">
@@ -120,7 +120,7 @@ body.phone.playing{overflow:hidden}
           <div class="icons" id="ovIcons"><img src="art/clean/hades.png" alt="Hades"><img src="art/clean/dog.png" alt="Cerberus"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
+          <p class="small">Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
         </div>
       </div>
     </div>
@@ -140,7 +140,7 @@ body.phone.playing{overflow:hidden}
       <li>Kelly's rule: Hades' power turns every goat into a skeleton for 10 seconds. Cerberus won't touch them and they can't be scared. AI assumption: once while he is alone and once while she is there.</li>
       <li>Kelly's rule: shrines send the goats with you straight to the pen, going out or coming back, and you stay where you are. AI assumption: a used shrine turns gold and keeps working.</li>
       <li>Kelly's rule: a long herd drops goats. About four keep up; the rest stop where they are, say "baa?" and wait for you.</li>
-      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
+      <li>Kelly's rule: on a phone, put your thumb down anywhere on the left half and a stick appears there: push to walk, push to the edge and you run. Let go to stop. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
       <li>Kelly's rule: run and the goats shake, faint or scatter. Bumping walls hard scares them too.</li>
       <li>Kelly's rule: speech arrives word by word, on the wall rows: characters on the top row, the storyteller on the bottom row. One voice at a time; each line shows once a game. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
       <li>Kelly's rule: the one stop is the first time you meet Cerberus: he speaks first, then the rule in one line, and a tap goes on.</li>
@@ -157,6 +157,5 @@ body.phone.playing{overflow:hidden}
 <script src="levels.js"></script>
 <script src="god.js"></script>
 <script src="../v2/engine.js"></script>
-<script src="../v2/pad.js"></script>
 </body>
 </html>
