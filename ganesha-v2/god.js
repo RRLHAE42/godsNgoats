@@ -15,7 +15,7 @@ window.GOD = PACK.god({
   lock: { n: 21, what: "modaks", shut: "The pen opens when Ganesha has all 21 modaks.", open: "Twenty-one modaks! The pen is open!" },
   init(K) { K.flags.pl = 0; K.flags.fade = {}; for (const g of K.goats) g.fear = 0; },
   step(K, dt) { const E = K.E, e = K.one("E"), f = K.flags.fade; if (e) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const x = Math.floor(e.x) + a, y = Math.floor(e.y) + b, i = y * E.W + x; if (x < 8 || x > E.W - 2 || y < 1 || y > E.H - 2 || E.push.has(i)) continue; if (E.grid[i] === "wall" && K.L.map[y][x] === "#") { E.grid[i] = "floor"; f[i] = E.time + 10; K.fields = {}; E.puff(x + .5, y + .5, 3, .8); } else if (f[i]) f[i] = E.time + 10; }
-    for (const i in f) if (f[i] < E.time) { if (E.grid[i] !== "floor") { delete f[i]; continue; } if (E.idx(K.hero.x, K.hero.y) === +i || K.goats.some(g => K.out(g) && E.idx(g.x, g.y) === +i)) continue; E.grid[i] = "wall"; delete f[i]; K.fields = {}; }
+    for (const i in f) if (f[i] < E.time) { if (E.grid[i] !== "floor") { delete f[i]; continue; } if (E.idx(K.hero.x, K.hero.y) === +i || K.goats.some(g => K.out(g) && E.idx(g.x, g.y) === +i)) continue; E.grid[i] = "wall"; if (!K.sound()) { E.grid[i] = "floor"; f[i] = E.time + 4; continue; } delete f[i]; K.fields = {}; }
     for (const o of K.all("o")) if (o.on && (o.b = (o.b || 0) - dt) <= 0) { o.b = 6; for (const g of K.near(o, 3.5)) if (g.st === "idle") { K.lead(g, o, 4); g.tag = "sniff"; } } },
   stop: { at: "M", range: 4, through: true }, food: {},
   maze: { place: {} },

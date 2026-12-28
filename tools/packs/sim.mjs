@@ -22,7 +22,7 @@ export function play(dir, lvl, o = {}) {
   for (; f < 30 * 400 && G.state === "play"; f++) {
     if ((repath -= dt) <= 0 || !path_) {
       repath = .5; path_ = null; const todo = GOD.todo(), locked = K.locked(); let tgt = null, herd = false; if (!locked && openAt === null) openAt = T0 - G.clock;
-      if (todo && todo.length) { const u = new Set(); todo.forEach(p => near(p).forEach(i => u.add(i))); path_ = bfs(u); }
+      if (todo && todo.length) { const u = new Set(); todo.forEach(p => near(p).forEach(i => u.add(i))); path_ = todo.herd ? bfs(u, true) || bfs(u) : bfs(u); }
       if (!path_ && !(o.wait && locked)) {
         const loose = G.goats.filter(g => ["idle", "scatter", "fainted", "led"].includes(g.st) && E.tileAt(g.x, g.y) !== "pen"), n = G.flock.length;
         const homes = new Set(); if (!locked) for (let i = 0; i < G.grid.length; i++) if (G.grid[i] === "shrine" || G.grid[i] === "pen") homes.add(i);

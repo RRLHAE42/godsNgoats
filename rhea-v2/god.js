@@ -1,0 +1,20 @@
+// RHEA, version 2 (Hermetic pack), the path of the Empress. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules
+// from its lo-fi spec (AI assumptions): a stone in a blanket for hungry Cronus; goats love blankets; the shield dancers.
+window.GOD = PACK.god({
+  id: "rhea", figma: "Hermetic/Rhea", name: "Rhea", pack: "Hermetic", realm: "the cradle road", next: {},
+  land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#4a6a2c",
+  halves: [{ id: "nap", bar: "#5a7a34", pill: "#2a3e10", flash: "235,250,190" }, { id: "hand", bar: "#5a2a3a", pill: "#301018", flash: "250,170,190", tint: "rgba(90,20,40,.12)" }],
+  pieces: {
+    E: { role: "god", name: "Rhea", img: "rhea", h: 1.7, speed: .6, range: 7, aura: { r: 2.8, fear: -70, wake: true, col: "240,225,180" } },
+    M: { role: "mob", name: "Cronus's hand", img: "cronuss-hand", h: 1.5, w: 2, move: "still", shoo: false, pop: "gulp", brain(K, o, dt) { const E = K.E, safe = q => K.all("d").some(d => E.dist(d, q) < 3); if (o.fed > E.time) { o.rest = .3; return true; } if (o.has) { const g = o.has; if (g.st !== "taken") { o.has = null; return true; } if (E.dist(o, K.hero) < 1.1) { o.has = null; g.st = "idle"; g.grace = 3; K.join(g); E.popBig(g.x, g.y, "let go!"); o.rest = 6; return true; } const done = K.fly(o, { x: o.hx, y: o.hy }, 1.5, dt); g.x = o.x; g.y = o.y; if (done) { o.has = null; g.st = "idle"; g.fear = 60; g.grace = 4; o.rest = K.lv([12, 10, 8]); } return true; } if (K.phase !== "hand" || o.rest > 0) { K.fly(o, { x: o.hx, y: o.hy }, 1.2, dt); return true; } const l = K.goats.filter(g => K.free(g) && !safe(g) && E.dist(g, K.hero) > 1.2 && E.dist(g, o) < 14).sort((a, b) => (b.st === "idle" ? 1 : 0) - (a.st === "idle" ? 1 : 0) || E.dist(a, o) - E.dist(b, o)); if (l[0]) { if (K.fly(o, l[0], K.lv([1.6, 1.9, 2.2]), dt)) { o.has = l[0]; K.drop(l[0]); l[0].st = "taken"; E.pop(o.x, o.y, "hungry"); if (K.seenOnce("hand")) K.say("The hand has a goat. Run and touch it and it lets go."); } } return true; }, gave(K, o) { if (o.has) { const g = o.has; o.has = null; g.st = "idle"; g.grace = 3; const q = K.E.nearestOpen(g); g.x = q.x; g.y = q.y; } o.fed = K.locked() ? K.E.time + 14 : 1e9; if (!K.locked()) { K.E.puff(o.x, o.y, 12, 1.6); K.gone(o); } else K.say("Cronus swallowed the stone. That buys you some time."); } },
+    s: { role: "item", name: "stone in a blanket", img: "stone-in-a-blanket", carry: true, to: "M", need: true, h: .8, pop: "bundled up", say: "Take the wrapped stone to the hand." },
+    d: { role: "spot", name: "shield dancers", img: "shield-dancers", h: 1.3, w: 1.8, aura: { r: 3, fear: -50, wake: true, col: "250,220,140" }, near(K, o, dt) { o.b = (o.b || 0) - dt; if (o.b <= 0) { o.b = 2.4; o.act = .4; K.E.pop(o.x, o.y, "clang clang"); } } }
+  },
+  lock: { what: "stones swallowed", shut: "The pen opens when hungry Cronus has swallowed every stone.", open: "He's full of stones and none the wiser. The pen is open!" },
+  step(K) { for (const o of K.all("s")) if (o.on) for (const g of K.near(o, .9)) if (!(g.cz > K.E.time)) { g.cz = K.E.time + 16; const mine = g.st === "follow"; g.fear = 0; K.hold(g, 2, "cozy", (K, g) => { if (mine && K.E.dist(g, K.hero) < 4) K.join(g); }); } },
+  stop: { at: "M", range: 5, through: true }, food: {}, maze: { place: {} },
+  lines: { foe: "Hungry.", far: "I'm a baby now. Goodnight." },
+  end: "Everyone is home. No babies were swallowed.",
+  text: { goal: "Carry each stone in a blanket to Cronus's hand. When he's swallowed them all, the pen opens.", rule: "On the clock the hand feels along the lanes and picks up a goat. Touch the hand and it lets go. A stone keeps it busy for 14 seconds. Near the shield dancers he can't hear your goats, so they're safe." },
+  rules: [["S", "Wrap a stone and hungry Cronus takes that and leaves you alone."], ["S", "Goats love blankets and climb into them."], ["S", "Her shield dancers bang their shields so Cronus can't hear the bleating."], "A goat the hand carries off is set down where the hand lives, never hurt."]
+});

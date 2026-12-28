@@ -13,7 +13,7 @@ window.GOD = PACK.god({
     f: { role: "spot", name: "fog", img: "fog", h: 1.1, w: 1.9, when: "fog", hide: true }
   },
   lock: { what: "stray brought to the stable", shut: "The pen opens when you've brought a stray to the stable.", open: "Room for one more. The pen is open!" },
-  todo(K) { const b = K.one("b"); return K.locked() && K.flock.length ? [b] : null; },
+  todo(K) { const b = K.one("b"); return K.locked() && K.flock.length ? Object.assign([b], { herd: true }) : null; },
   turn(K, id, first) { K.dark(id === "fog" ? { r: [3.4, 3, 2.7], a: .72, tint: "150,158,180" } : { r: [6.5, 6, 5.5], a: .34, tint: "14,18,60" }); if (id === "clear" && !first) { K.flags.call = K.E.time + 5; K.E.popBig(K.hero.x, K.hero.y - .6, "BE STILL"); if (K.seenOnce("call")) K.say("Gabriel calls. Every goat stops and listens, and the way shows for a moment."); for (const g of K.goats) if (K.free(g)) { const mine = g.st === "follow"; g.fear = 0; K.hold(g, 2, "listening", (K, g) => { if (mine && K.E.dist(g, K.hero) < 5) K.join(g); }); g.hard = true; } } },
   under(K) { if (!(K.flags.call > K.E.time)) return; const E = K.E, { ctx, T } = E, to = K.locked() ? (K.flock.length ? K.one("b") : K.goats.filter(g => K.out(g)).sort((a, b) => E.dist(a, K.hero) - E.dist(b, K.hero))[0]) : K.gate(); if (!to) return; const f = K.field(to); let i = E.idx(K.hero.x, K.hero.y), n = 0; ctx.save(); ctx.fillStyle = "rgba(255,245,170,.9)"; while (f[i] > 0 && f[i] < 1e8 && n++ < 24) { let b = i; for (const j of [i + 1, i - 1, i + E.W, i - E.W]) if (f[j] < f[b]) b = j; if (b === i) break; i = b; ctx.beginPath(); ctx.arc((i % E.W + .5) * T, (((i / E.W) | 0) + .5) * T, T * .12, 0, 7); ctx.fill(); } ctx.restore(); },
   stop: { at: "M", range: 8, through: true }, food: {},

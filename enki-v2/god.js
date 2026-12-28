@@ -15,13 +15,13 @@ window.GOD = PACK.god({
     a: { role: "tile", tile: "sluiceA", kind: K => open(K, "a") ? "path" : "water-full", floor: K => open(K, "a") ? "dry-riverbed" : "deep-water", img: "sluice-gates", mark: K => open(K, "a") ? null : "shut" },
     b: { role: "tile", tile: "sluiceB", kind: K => open(K, "b") ? "path" : "water-full", floor: K => open(K, "b") ? "dry-riverbed" : "deep-water", img: "sluice-gates", mark: K => open(K, "b") ? null : "shut" }
   },
-  lock: { what: "tablets aboard", shut: "The pen opens when every me tablet is on the boat.", open: "Every tablet is aboard. The boat sails and the pen is open!" },
+  lock: { n: [2, 2, 3], what: "tablets aboard", shut: "The pen opens when enough me tablets are on the boat.", open: "That's enough tablets. The boat sails and the pen is open!" },
   turn(K, id) { K.flags.swap = id === "two"; K.fields = {}; if (K.seenOnce("swap" + id) && id === "two") K.say("The sluices swapped: open gates shut, shut gates open."); },
   stop: { at: "ME", range: 3.6, through: true }, food: { name: "carp and onions", color: "#8fae5a" },
   maze: { seed: 131, style: "lanes", deep: "M", names: ["The sweet water", "The sluice gates", "The boat of heaven"], w: [46, 64, 82], x: [5, 8, 11], rivers: { ch: "R", ford: "s", n: [2, 3, 4], fords: 2, wide: 1, from: .24, to: .95, open: true }, place: { E: { at: [.3, .5] }, B: { at: [.13, .24] }, t: { n: [2, 3, 4], at: [.35, 1], apart: 5 } },
     after(G, n, { r, W, whole }) { for (let x = 6; x < W; x++) { let k = 0; for (let y = 1; y < 6; y++) if (G[y][x] === "s") G[y][x] = "ab"[k++ % 2]; } let k = 0; for (let x = 8; x < W - 1 && k <= n; x++) for (const y of [2, 4]) if (G[y][x] === "R" && r() < .7) { G[y][x] = "M"; k++; break; } return whole("a") && whole("b"); } },
   lines: { breed: "Meriz goats.|They think water is a wall. They're right.", hello: "I keep the rules of the world.|They're over there. And over there.", foe: "Blub.", rule: "The gates swap on the clock. If one is shut, wait, or use the other.", turn: "And... switch.", again: "Back they go.", open: "She's sailing! The pen is open!", shut: "Load every tablet first.", far: "Is this the same canal?" },
   end: "Everyone is home, and the boat reached Uruk.",
-  text: { goal: "Carry each me tablet to the boat. When the last one is aboard, the pen opens.", rule: "Cross the canals only where a sluice gate is open. On the clock the open gates shut and the shut ones open. Enkum in the water frighten goats." },
+  text: { goal: "Carry me tablets to the boat, one at a time. When it has enough to sail, the pen opens.", rule: "Cross the canals only where a sluice gate is open. On the clock the open gates shut and the shut ones open. Enkum in the water frighten goats." },
   rules: [["S", "Canals cut the marsh. Sluice gates are the crossings, and they swap open and shut on the clock."], ["S", "Bring every me tablet to the boat to open the pen."], "One of each canal's two gates is always open, so nobody is stuck for long. The enkum are a plain labeled shape: they have no sketch yet."]
 });
