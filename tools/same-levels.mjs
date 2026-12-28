@@ -14,7 +14,7 @@ const md5 = f => { const b = fs.readFileSync(f), h = crypto.createHash("md5"); i
 const plain = s => s.replace(/<metadata>[\s\S]*?<\/metadata>\n?/g, "").replace(/ xmlns:c2pa="[^"]*"/g, "").replace(/\.\.\/v2[a-z]?\//g, "../").replace(/-v2\//g, "/").replace(/\.\.\/gods\//g, "../").replace(/ - \(window\.GNG_INSET \|\| 0\)/g, "");
 const SHELL = /GNG_full|GNG_edge|GNG_cl|GNG_fill|GNG_INSET|humb stick|humb controls|Thumb: a stick|\["thumb"|arrows or the joystick|return \{ x: E && W|const clampView|availW = Math\.min|left half of the maze/;
 const lines = (a, b) => { const A = new Set(plain(a).split("\n")), B = new Set(plain(b).split("\n")); return [...[...A].filter(l => !B.has(l)), ...[...B].filter(l => !A.has(l))].filter(l => l.trim() && !SHELL.test(l)); };
-const gods = JSON.parse(rd(APP + "/gods.json")), out = {}; let bad = 0;
+const gods = JSON.parse(rd(APP + "/gods.json")), out = {}, extra = []; let bad = 0;
 for (const g of gods) {
   const app = path.dirname(path.join(APP, g.page)), base = path.dirname(app), web = path.join(WEB, g.id), diff = [];
   if (!has(web + "/index.html") || !/\/pad\.js/.test(rd(web + "/index.html"))) { out[g.name] = ["the web has " + (has(web) ? "an older level" : "no level")]; bad++; continue; }
@@ -23,7 +23,7 @@ for (const g of gods) {
   const said = files(web).filter(f => /\.(js|html)$/.test(f)).map(f => rd(`${web}/${f}`)).join("\n");
   for (const f of names) {
     if (f === "index.html") continue;
-    if (!has(`${app}/${f}`)) { if (!/^art\//.test(f) || said.includes(path.basename(f).replace(/\.\w+$/, ""))) diff.push("only on the web: " + f); }   // a picture that no line of the level names is left out of some app copies else if (!has(`${web}/${f}`)) diff.push("only in the app: " + f);
+    if (!has(`${app}/${f}`)) { if (!/^art\//.test(f) || said.includes(f)) diff.push("only on the web: " + f); else extra.push(g.name + "/" + f); }   // a picture that no line of the level names is left out of some app copies else if (!has(`${web}/${f}`)) diff.push("only in the app: " + f);
     else if (/\.(js|css|svg)$/.test(f)) { const d = lines(rd(`${web}/${f}`), rd(`${app}/${f}`)); if (d.length) diff.push(`${f}: ${d.length} lines, e.g. ${d[0].trim().slice(0, 80)}`); }
     else if (md5(`${web}/${f}`) !== md5(`${app}/${f}`)) diff.push("another picture: " + f);
   }
@@ -35,4 +35,5 @@ for (const g of gods) {
 const inApp = new Set(gods.map(g => g.id));
 for (const d of fs.readdirSync(WEB)) if (has(`${WEB}/${d}/index.html`) && /\/pad\.js/.test(rd(`${WEB}/${d}/index.html`)) && !inApp.has(d)) { out[d] = ["not in the app"]; bad++; }
 for (const [n, d] of Object.entries(out)) { console.log(d.length ? `DIFFERENT ${n}: ${d.length}` : `same      ${n}`); for (const x of d.slice(0, 12)) console.log("            " + x); }
+if (extra.length) console.log("for information, on the web only and not asked for by its full address: " + extra.join(", "));
 process.exit(bad ? 1 : 0);
