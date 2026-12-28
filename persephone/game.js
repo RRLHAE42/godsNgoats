@@ -87,11 +87,18 @@ function makePush() {
   L.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "I") PUSHW.add(y * W + x, "floor"); }));
 }
 // this level's side of the pushable walls: who stands on tiles, what may open later, where a wall may slide (AI assumption)
-const pushBodies = () => [siren, per && !per.gone && per].filter(o => o && o.x != null).map(o => ({ x: o.x, y: o.y, r: .32 }));
+// Dec 28 (Kelly: "you should be able to walk past monsters"): the Siren doesn't hold a pushed wall up; she steps out of its way
+const pushBodies = () => [per && !per.gone && per].filter(o => o && o.x != null).map(o => ({ x: o.x, y: o.y, r: .32 }));
 const pushMaybeOpen = i => grid[i] === "pond";   // the pond freezes over in winter
 const pushFloorOK = i => ["floor", "mud"].includes(grid[i]);
 const pushFieldGroup = i => null;
-const pushMoved = (a, b) => {};
+const pushMoved = (a, b) => {
+  if (!siren || (idx(siren.x, siren.y) !== b && siren.ty * W + siren.tx !== b)) return;
+  const bx = b % W, by = (b / W) | 0, on = [bx - a % W, by - ((a / W) | 0)];   // straight on first, then to the sides, then back
+  for (const [dx, dy] of [on, [on[1], on[0]], [-on[1], -on[0]], [-on[0], -on[1]]]) if (sirenWalks(tileAt(bx + dx, by + dy)) || by * W + bx + dy * W + dx === a) {
+    siren.eatT = 0; siren.px = bx; siren.py = by; siren.tx = bx + dx; siren.ty = by + dy; return;
+  }
+};
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
@@ -892,8 +899,7 @@ function step(dt) {
       if (n) { for (const g of [...flock]) { g.st = "lured"; g.grace = 0; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "♪"); }
         say(`You walked into the Siren's song and ${n} goat${n === 1 ? "" : "s"} left you for her! Get out of her circle, then touch them to pull them back.`); }
     }
-    const hd = dist(siren, hero);
-    if (hd < .8) { hero.vx += (hero.x - siren.x) / hd * 6; hero.vy += (hero.y - siren.y) / hd * 6; }
+    // Dec 28 (Kelly: "I should be able to walk past her, but the goats can't"): she no longer pushes the shepherd away
   }
 
   // Persephone strolls the paths in summer; goats in her circle multiply
