@@ -1,16 +1,103 @@
-# The gods in the app, in the order the phone lists them. One line each:   id | name on the button | where its level comes from
+# The gods in the app, in the order the phone lists them. One line each:   id | name on the button | where its level comes from | pack
 # Where from is either a commit of this repository (the level is taken from there, never changed), or a folder like the ones in
 # greek-v2-for-app/. Either way it holds <id>/ or <id>-v2/ (the level), terrain/ and nav.js, and v2/ (the shared engine) if the
 # level uses it; and the level answers to window.GNG (setStick, releaseStick, showStick, tap).
-# Nothing else in the app changes when a line is added. Levels whose terrain is the same share one copy of it.
-persephone | Persephone | 52723b378af46eb4350abb4d01a030d208366320
-hades | Hades | 52723b378af46eb4350abb4d01a030d208366320
-pan | Pan | 52723b378af46eb4350abb4d01a030d208366320
-dionysus | Dionysus | 52723b378af46eb4350abb4d01a030d208366320
-athena | Athena | 52723b378af46eb4350abb4d01a030d208366320
-hera | Hera | 52723b378af46eb4350abb4d01a030d208366320
-circe | Circe | 52723b378af46eb4350abb4d01a030d208366320
-phanes | Phanes | 52723b378af46eb4350abb4d01a030d208366320
-amalthea | Amalthea | 52723b378af46eb4350abb4d01a030d208366320
-nike | Nike | 52723b378af46eb4350abb4d01a030d208366320
-selene | Selene | 52723b378af46eb4350abb4d01a030d208366320
+# Nothing else in the app changes when a line is added. Levels whose terrain is the same share one copy of it. Gods of one pack stay together.
+# #soon id | name | pack     a god that is named as Coming soon; no file of its level is taken. The Hindu levels wait for a sensitivity reader.
+persephone | Persephone | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+hades | Hades | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+pan | Pan | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+dionysus | Dionysus | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+athena | Athena | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+hera | Hera | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+circe | Circe | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+phanes | Phanes | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+amalthea | Amalthea | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+nike | Nike | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+selene | Selene | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+psyche | Psyche | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+aeolus | Aeolus | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+gaia | Gaia | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+heracles | Heracles | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+themis | Themis | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
+sobek | Sobek | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
+anubis | Anubis | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
+ra | Ra | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
+isis | Isis | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
+set | Set | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
+baal | Baal | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
+inanna | Inanna | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
+dumuzi | Dumuzi | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
+enki | Enki | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
+cernunnos | Cernunnos | 8679b73b57f305cebccef92ef12841747dd89696 | Celtic
+morrigan | The Morrigan | 8679b73b57f305cebccef92ef12841747dd89696 | Celtic
+brigid | Brigid | 8679b73b57f305cebccef92ef12841747dd89696 | Celtic
+tapio | Tapio | 8679b73b57f305cebccef92ef12841747dd89696 | Finnic
+mielikki | Mielikki | 8679b73b57f305cebccef92ef12841747dd89696 | Finnic
+louhi | Louhi | 8679b73b57f305cebccef92ef12841747dd89696 | Finnic
+thor | Thor | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
+odin | Odin | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
+loki | Loki | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
+freyja | Freyja | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
+veles | Veles | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
+perun | Perun | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
+mokosh | Mokosh | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
+babayaga | Baba Yaga | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
+#soon ganesha | Ganesha | Hindu
+#soon brahma | Brahma | Hindu
+#soon vishnu | Vishnu | Hindu
+#soon shiva | Shiva | Hindu
+#soon rama | Rama | Hindu
+#soon hanuman | Hanuman | Hindu
+#soon ravana | Ravana | Hindu
+#soon durga | Durga | Hindu
+#soon krishna | Krishna | Hindu
+pachamama | Pachamama | 8679b73b57f305cebccef92ef12841747dd89696 | Andean
+inti | Inti | 8679b73b57f305cebccef92ef12841747dd89696 | Andean
+mamakilla | Mama Killa | 8679b73b57f305cebccef92ef12841747dd89696 | Andean
+ahpuch | Ah Puch | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
+quetzalcoatl | Quetzalcoatl | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
+ixchel | Ixchel | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
+tlaloc | Tlaloc | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
+tezcatlipoca | Tezcatlipoca | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
+raijin | Raijin | 8679b73b57f305cebccef92ef12841747dd89696 | Japanese
+amaterasu | Amaterasu | 8679b73b57f305cebccef92ef12841747dd89696 | Japanese
+susanoo | Susanoo | 8679b73b57f305cebccef92ef12841747dd89696 | Japanese
+zhurong | Zhurong | 8679b73b57f305cebccef92ef12841747dd89696 | Chinese
+nuwa | Nuwa | 8679b73b57f305cebccef92ef12841747dd89696 | Chinese
+sunwukong | Sun Wukong | 8679b73b57f305cebccef92ef12841747dd89696 | Chinese
+pele | Pele | 8679b73b57f305cebccef92ef12841747dd89696 | Polynesian
+tangaroa | Tangaroa | 8679b73b57f305cebccef92ef12841747dd89696 | Polynesian
+maui | Maui | 8679b73b57f305cebccef92ef12841747dd89696 | Polynesian
+mithra | Mithra | 8679b73b57f305cebccef92ef12841747dd89696 | Persian
+anahita | Anahita | 8679b73b57f305cebccef92ef12841747dd89696 | Persian
+simurgh | Simurgh | 8679b73b57f305cebccef92ef12841747dd89696 | Persian
+tengri | Tengri | 8679b73b57f305cebccef92ef12841747dd89696 | Steppe
+umay | Umay | 8679b73b57f305cebccef92ef12841747dd89696 | Steppe
+oya | Oya | 8679b73b57f305cebccef92ef12841747dd89696 | West African
+anansi | Anansi | 8679b73b57f305cebccef92ef12841747dd89696 | West African
+shango | Shango | 8679b73b57f305cebccef92ef12841747dd89696 | West African
+ogun | Ogun | 8679b73b57f305cebccef92ef12841747dd89696 | West African
+sedna | Sedna | 8679b73b57f305cebccef92ef12841747dd89696 | Arctic
+michael | Michael | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
+gabriel | Gabriel | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
+raphael | Raphael | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
+uriel | Uriel | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
+kether | Kether | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+chokmah | Chokmah | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+binah | Binah | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+chesed | Chesed | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+geburah | Geburah | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+tiphareth | Tiphareth | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+netzach | Netzach | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+hod | Hod | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+yesod | Yesod | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+malkuth | Malkuth | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+aether | Aether | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+rhea | Rhea | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+cybele | Cybele | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+minos | Minos | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+adonis | Adonis | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+phobos | Phobos | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+helios | Helios | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+cronus | Cronus | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic

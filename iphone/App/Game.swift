@@ -26,10 +26,19 @@ struct Moment: Equatable {
 
 /// One god's level inside the app. The list is Game/gods.json, which get-levels.sh writes from gods.txt.
 struct God: Decodable, Equatable {
-    let id: String, name: String, page: String
+    let id: String, name: String, page: String, pack: String
+    /// Named in the list as Coming soon; its level isn't in the app.
+    var soon: Bool { page.isEmpty }
 
     static let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
-    static let all: [God] = (try? JSONDecoder().decode([God].self, from: Data(contentsOf: folder.appendingPathComponent("gods.json")))) ?? []
+    static let listed: [God] = (try? JSONDecoder().decode([God].self, from: Data(contentsOf: folder.appendingPathComponent("gods.json")))) ?? []
+    /// The gods that can be played.
+    static let all = listed.filter { !$0.soon }
+    /// The culture packs, in the list's order. A pack whose gods are all still to come is marked so.
+    struct Pack: Equatable { let name: String; var gods: [God]; var soon: Bool { gods.allSatisfy(\.soon) } }
+    static let packs: [Pack] = listed.reduce(into: []) { all, g in
+        if let i = all.firstIndex(where: { $0.name == g.pack }) { all[i].gods.append(g) } else { all.append(Pack(name: g.pack, gods: [g])) }
+    }
     /// Which build is on the phone, for the first screen (Game/version.txt).
     static let version = ((try? String(contentsOf: folder.appendingPathComponent("version.txt"), encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 }
@@ -50,6 +59,8 @@ final class Game: NSObject {
     private(set) var moment = Moment()
     /// The god being played. None while the list of gods is up, which is where the app starts.
     private(set) var god: God?
+    /// The last god played, so the list opens where you were.
+    private(set) var last: God?
     /// Called with the old and the new moment, and whenever the maze moves between the phone and the TV.
     var changed: ((Moment, Moment) -> Void)?
     var moved: (() -> Void)?
@@ -92,6 +103,7 @@ final class Game: NSObject {
 
     /// Another god, or none to get the list back.
     func choose(_ new: God?) {
+        if let old = god { last = old }
         god = new; stick = .zero; sent = .zero
         load(); moved?()
     }

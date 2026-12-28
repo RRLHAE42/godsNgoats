@@ -13,6 +13,8 @@ final class PhoneViewController: UIViewController {
     // what the controller can choose from right now: the gods, a card's buttons, or the pause menu
     private var rows: [(name: String, go: () -> Void)] = [], at = 0, rowsKey = "", rowsSince = Date.distantPast
     private var tvRegistration: AnyObject?
+    /// On the TV the gods are picked in two steps: a pack, then a god of that pack.
+    private var pack: God.Pack?, lastPack: String?
     private var toEdge: [NSLayoutConstraint] = [], toButtons: [NSLayoutConstraint] = []
     /// A list that opens over whatever is on: the small menu of a card or the god list, or the choice of controls.
     private enum Over { case nothing, menu, controls }
@@ -118,8 +120,15 @@ final class PhoneViewController: UIViewController {
             rows = [(name: "Close the menu", go: { [weak self] in self?.open(.nothing) }), (name: "Change controls", go: { [weak self] in self?.open(.controls) })]
             if !noGod && God.all.count > 1 { rows.append((name: "Another god", go: { [weak self] in self?.over = .nothing; self?.game.choose(nil) })) }
         } else if tv && noGod {
-            key = "gods"; title = "Gods N Goats"; text = "Pick a god.   \(God.version)"
-            rows = God.all.map { g in (name: g.name, go: { [weak self] in self?.game.choose(g) }) }
+            if let pack = God.packs.count > 1 ? pack : God.packs.first {
+                key = "gods" + pack.name; title = God.packs.count > 1 ? pack.name : "Gods N Goats"; text = God.packs.count > 1 ? "Pick a god. Back goes to the packs." : "Pick a god.   \(God.version)"
+                let gods = pack.gods.filter { !$0.soon }; start = gods.firstIndex { $0 == game.last } ?? 0
+                rows = gods.map { g in (name: g.name, go: { [weak self] in self?.pack = nil; self?.lastPack = nil; self?.game.choose(g) }) }
+            } else {
+                key = "packs"; title = "Gods N Goats"; text = "Pick a pack.   \(God.version)"
+                start = God.packs.firstIndex { $0.name == (lastPack ?? game.last?.pack) } ?? 0
+                rows = God.packs.map { p in (name: p.soon ? "\(p.name): soon" : p.name, go: { [weak self] in if !p.soon { self?.pack = p; self?.lastPack = p.name; self?.refresh() } }) }
+            }
         } else if tv && m.mode == .card {
             key = "card" + m.title + m.choices.map(\.label).joined(separator: "|"); start = m.choices.firstIndex { $0.on } ?? 0
             rows = m.choices.enumerated().map { i, c in (name: c.label, go: { [weak self] in self?.game.press(i) }) }
@@ -142,7 +151,7 @@ final class PhoneViewController: UIViewController {
 
         let choosing = !rows.isEmpty
         switch m.mode {
-        case _ where choosing: pad.name(.main, "Choose"); pad.name(.second, over != .nothing || (m.mode == .paused && !noGod) ? "Back" : "")
+        case _ where choosing: pad.name(.main, "Choose"); pad.name(.second, over != .nothing || (m.mode == .paused && !noGod) || (noGod && pack != nil) ? "Back" : "")
         case .play: pad.name(.main, "Run"); pad.name(.second, "Skip")
         case .open, .note: pad.name(.main, "Keep going"); pad.name(.second, "Skip")
         default: pad.name(.main, ""); pad.name(.second, "")
@@ -183,7 +192,7 @@ final class PhoneViewController: UIViewController {
         case .main where !rows.isEmpty:
             if Date().timeIntervalSince(rowsSince) > 0.4 { rows[at].go() }     // a button already on its way down doesn't choose by accident
         case .second where !rows.isEmpty:
-            if over != .nothing { open(.nothing) } else if mode == .paused && !noGod { game.pause(false) }
+            if over != .nothing { open(.nothing) } else if mode == .paused && !noGod { game.pause(false) } else if noGod && pack != nil { pack = nil; refresh() }
         case .main, .second:
             if mode == .open || mode == .note || mode == .play { game.next() }
         case .menu, .pause:
@@ -202,7 +211,7 @@ final class PhoneViewController: UIViewController {
         let now = "\(game.god?.id ?? "none")\(paused)\(tv)\(justMoved)\(asking)\(Controls.now.name)"
         guard now != panelNow else { return }
         panelNow = now
-        panel.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        panel.arrangedSubviews.forEach { $0.removeFromSuperview() }; scroll.contentOffset = .zero
         func add(_ text: String, _ size: CGFloat, _ weight: UIFont.Weight = .regular) {
             guard !text.isEmpty else { return }
             let l = Look.label(size, weight); l.text = text; panel.addArrangedSubview(l)
@@ -215,18 +224,31 @@ final class PhoneViewController: UIViewController {
         }
         if noGod {
             add("Gods N Goats", 32, .bold); add(God.all.isEmpty ? "The levels are missing from this copy of the app." : "Pick a god.", 18)
-            let across = God.all.count > 6 ? 2 : 1       // a long list goes two by two, so it fits an upright phone
-            for from in stride(from: 0, to: God.all.count, by: across) {
+            panel.addArrangedSubview(Look.button("TV controls: " + Controls.now.name.lowercased(), main: false) { [weak self] in self?.open(.controls) })
+            add(God.version, 14)
+            let across = God.all.count > 6 ? 2 : 1       // a long list goes two by two
+            var mark: UIView?
+            for pack in God.packs {
+              if God.packs.count > 1 {
+                  panel.addArrangedSubview(UIView()); add(pack.soon ? pack.name + ": coming soon" : pack.name, 22, .bold)
+                  if pack.name == game.last?.pack { mark = panel.arrangedSubviews.last }
+              }
+              if pack.soon { add(pack.gods.map(\.name).joined(separator: ", "), 17); continue }
+              let gods = pack.gods.filter { !$0.soon }
+              for from in stride(from: 0, to: gods.count, by: across) {
                 let line = UIStackView(); line.spacing = 14; line.distribution = .fillEqually; panel.addArrangedSubview(line)
-                for g in God.all[from..<min(from + across, God.all.count)] {
+                for g in gods[from..<min(from + across, gods.count)] {
                     let b = Look.button(g.name, main: true) { [weak self] in self?.game.choose(g) }
                     if across > 1 { b.configuration?.contentInsets.leading = 8; b.configuration?.contentInsets.trailing = 8 }      // room for "Persephone" on a small phone
                     line.addArrangedSubview(b)
                 }
                 while line.arrangedSubviews.count < across { line.addArrangedSubview(UIView()) }
+              }
             }
-            panel.addArrangedSubview(Look.button("TV controls: " + Controls.now.name.lowercased(), main: false) { [weak self] in self?.open(.controls) })
-            add(God.version, 14)
+            if let mark {                       // the list opens at the pack you played last
+                view.layoutIfNeeded()
+                scroll.contentOffset = CGPoint(x: 0, y: max(0, min(panel.convert(mark.frame, to: scroll).minY - 12, scroll.contentSize.height - scroll.bounds.height)))
+            }
         }
         if paused {
             add(justMoved ? "The TV is gone" : "Paused", 32, .bold)

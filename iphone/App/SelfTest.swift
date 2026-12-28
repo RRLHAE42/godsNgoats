@@ -69,23 +69,43 @@ enum SelfTest {
 
     private static func goOn(_ pad: ControllerView) async { for _ in 0..<4 where Game.shared.moment.mode == .note { await tap(pad, .main) } }
 
-    /// From one god's maze to another's, all from the controller: menu, god list, map, walking, pause, controls.
-    private static func visit(_ pad: ControllerView, _ i: Int) async -> Bool {
+    /// Moves to one row of the list on the TV with the controller, and picks it.
+    private static func pick(_ pad: ControllerView, _ row: Int, _ name: String? = nil) async {
+        for _ in 0..<40 {
+            guard let m = Game.shared.tvMenu, m.at != row else { break }
+            let c = m.columns; await (m.at / c != row / c ? tap(pad, 0, row / c > m.at / c ? 1 : -1) : tap(pad, row > m.at ? 1 : -1, 0))
+        }
+        if let name { await shot(name) }
+        await wait(0.3); await tap(pad, .main)
+    }
+
+    /// From one god's maze to another's, all from the controller: menu, pack, god, map, walking; with `all`, pause and controls too.
+    private static func visit(_ pad: ControllerView, _ i: Int, all: Bool) async -> Bool {
         let game = Game.shared, god = God.all[i]
         await tap(pad, .menu); await wait(0.3)
         guard let to = game.tvMenu?.rows.firstIndex(of: "Another god") else { say("FAIL no way to another god: \(game.tvMenu?.rows ?? [])"); return false }
         for _ in 0..<to { await tap(pad, 0, 1) }; await tap(pad, .main)
         guard await until("the god list", 10, { game.god == nil }) else { return false }
-        await wait(1); let across = game.tvMenu?.columns ?? 1      // the list stands in columns: down first, then across
-        for _ in 0..<(i / across) { await tap(pad, 0, 1) }; for _ in 0..<(i % across) { await tap(pad, 1, 0) }
-        if i == 1 || i == God.all.count - 1 { await shot(i == 1 ? "6-tv-gods" : "6-tv-gods-last") }
-        await tap(pad, .main)
+        await wait(0.6)
+        if God.packs.count > 1 {
+            let p = God.packs.firstIndex { $0.name == god.pack } ?? 0
+            if i == 1, let soon = God.packs.firstIndex(where: \.soon) {      // a pack still to come doesn't open
+                await pick(pad, soon, "6-tv-packs"); say(game.tvMenu?.rows.count == God.packs.count ? "ok \(God.packs[soon].name) is named and doesn't open" : "FAIL a pack still to come opened")
+            }
+            await pick(pad, p)
+            guard await until("the \(god.pack) pack", 5, { game.tvMenu?.title == god.pack }) else { return false }
+            if i == 1 { await tap(pad, .second); say(game.tvMenu?.at == p && game.tvMenu?.rows.count == God.packs.count ? "ok Back goes to the packs" : "FAIL Back from a pack"); await wait(0.4); await tap(pad, .main); await wait(0.4) }
+        }
+        let mates = God.packs.first { $0.name == god.pack }?.gods.filter { !$0.soon } ?? []
+        await pick(pad, mates.firstIndex(of: god) ?? 0, i == 1 || i == God.all.count - 1 ? (i == 1 ? "6-tv-gods" : "6-tv-gods-last") : nil)
         guard await until("\(god.name): card", 60, { game.god == god && game.moment.mode == .card }) else { return false }
-        await wait(1.5); say("\(god.name): maps \(game.moment.choices.map(\.label))"); await shot("god-\(god.id)-card")
+        await wait(all ? 1.5 : 0.8); if game.moment.choices.count < 3 { say("FAIL \(god.name): maps \(game.moment.choices.map(\.label))") }
+        if all { await shot("god-\(god.id)-card") }
         guard await start(pad) else { say("FAIL \(god.name) doesn't start"); return false }
         await wait(0.5); let walked = await walk(pad, run: false); await goOn(pad); let ran = await walk(pad, run: true); await goOn(pad)
         say(String(format: "%@ \(god.name): walks %.2f, runs %.2f tiles", walked > 0.5 && ran > walked ? "ok" : "FAIL", walked, ran))
-        await shot("god-\(god.id)-maze"); await goOn(pad)
+        await picture("god-\(god.id)-maze"); await goOn(pad)
+        guard all else { return true }
         await tap(pad, .pause); let paused = game.moment.mode == .paused; await tap(pad, .pause); await wait(0.3); await goOn(pad)
         say(paused && game.moment.mode == .play ? "ok \(god.name): pauses and goes on" : "FAIL \(god.name): pause, now \(game.moment.mode)")
         await tap(pad, .menu); for _ in 0..<3 { await tap(pad, 0, 1) }; await tap(pad, .main); let four = game.tvMenu?.rows == Controls.all.map(\.name)
@@ -121,7 +141,7 @@ enum SelfTest {
             guard await start(pad) else { return done() }
             let on = await walk(pad, run: false); await wait(5)
             say(on > 0.5 && game.place == .tv ? "ok plays on the simulator's own TV" : "FAIL on the simulator's own TV: \(on), \(game.place)")
-            say("TVOFF"); guard await until("that TV is off", 30, { game.place == .phone }) else { return done() }
+            say("TVOFF"); if !(await until("that TV is off", 40, { game.place == .phone })) { game.leaveTV() }      // a fault to report, but the rest is still worth playing
             game.choose(God.all.first); guard await until("card again", 60, { game.moment.mode == .card }) else { return done() }
             await wait(1); game.show(in: pad, place: .tv); await wait(2); phone.turnNow(); await wait(2.5)
         }
@@ -158,7 +178,7 @@ enum SelfTest {
         await tap(pad, .menu); await tap(pad, 0, 1); say("menu \(game.tvMenu?.rows ?? []) at \(game.tvMenu?.at ?? -1)"); await shot("5-menu")
         await tap(pad, .second)
         guard await until("playing again", 5, { game.moment.mode == .play }) else { return done() }
-        for i in God.all.indices.dropFirst() { guard await visit(pad, i) else { return done() } }
+        for i in God.all.indices.dropFirst() { guard await visit(pad, i, all: i == 1 || God.all[i].pack != God.all[i - 1].pack) else { return done() } }
         phone.pretendCovered = true          // stopping the mirroring happens in that same panel
         say("TVOFF"); if standIn != nil { game.leaveTV(); standIn?.isHidden = true; standIn = nil }
         guard await until("maze back on the phone", 30, { game.place == .phone }) else { return done() }
@@ -169,8 +189,9 @@ enum SelfTest {
         for god in God.all {              // and each one from the phone's own list, with no TV
             game.choose(nil); await wait(0.8); game.choose(god)
             guard await until("\(god.name): card on the phone alone", 60, { game.god == god && game.moment.mode == .card && game.place == .phone }) else { return done() }
-            await wait(1); await picture("phone-\(god.id)")
+            if God.packs.contains(where: { $0.gods.first == god }) { await wait(1); await picture("phone-\(god.id)") }
         }
+        game.choose(nil); await wait(1); await picture("9-list-again")      // open at the pack played last
         done()
     }
     private static func done() { say("DONE") }

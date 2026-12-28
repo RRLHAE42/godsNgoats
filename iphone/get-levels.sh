@@ -9,9 +9,10 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT/fonts"; cp "$REPO/app/fonts/"* "$OUT/fonts/"
 trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
 rows=()
-while IFS='|' read -r id name from || [ -n "$id" ]; do
-  id="$(trim "$id")"; case "$id" in ""|\#*) continue ;; esac
-  name="$(trim "$name")"; from="$(trim "$from")"; got="$WORK/$id"; mkdir -p "$got"
+while IFS='|' read -r id name from pack || [ -n "$id" ]; do
+  id="$(trim "$id")"; name="$(trim "$name")"; from="$(trim "$from")"; pack="$(trim "$pack")"
+  case "$id" in "#soon "*) id="$(trim "${id#\#soon}")"; rows+=("{\"id\":\"$id\",\"name\":\"$name\",\"page\":\"\",\"pack\":\"$from\"}"); continue ;; ""|\#*) continue ;; esac
+  got="$WORK/$id"; mkdir -p "$got"
   if [ -d "$from" ]; then
     # a god's own folder, or the folder above it
     [ -f "$from/nav.js" ] || from="$from/$id"
@@ -35,8 +36,21 @@ while IFS='|' read -r id name from || [ -n "$id" ]; do
   perl -pi -e 's/if \(pic\) \{/if (false) {/' "$got/nav.js"      # the website's god menu is hidden in the app, so it asks for no pictures
   if grep -rnE "https?://" "$got" --include='*.html' --include='*.js' --include='*.css' | grep -E "src=|href=|url\(|fetch\(|import" | grep -v "w3.org"; then echo "STOPPED: $name still loads something from the internet"; exit 1; fi
   mkdir -p "$OUT/$set"; cp -R "$got/." "$OUT/$set/"
-  rows+=("{\"id\":\"$id\",\"name\":\"$name\",\"page\":\"$set/$home/index.html\"}")
+  rows+=("{\"id\":\"$id\",\"name\":\"$name\",\"page\":\"$set/$home/index.html\",\"pack\":\"$pack\"}")
   echo "$name: $(find "$OUT/$set/$home" -type f | wc -l | tr -d ' ') files, $(du -sh "$OUT/$set/$home" | cut -f1 | tr -d ' ')"
 done < "$LIST"
 ( IFS=,; echo "[${rows[*]}]" ) > "$OUT/gods.json"
+# each card's Next link goes to the next god on this list, whatever the level was built beside
+python3 -I - "$OUT" <<'PY'
+import json, re, sys
+from pathlib import Path
+out = Path(sys.argv[1]); gods = [g for g in json.loads((out / "gods.json").read_text()) if g["page"]]
+for g, after in zip(gods, gods[1:] + [None]):
+    p = out / g["page"]; s = p.read_text()
+    link = f'id="nextGod" href="../{after["id"]}-v2/" hidden>Next: {after["name"]}<' if after else 'id="nextGod" href="../gods/" hidden>Next: pick another god<'
+    s, n = re.subn(r'id="nextGod" href="[^"]*" hidden>[^<]*<', lambda m: link, s)
+    if n != 1: sys.exit(f"STOPPED: {g['name']}: the Next link")
+    p.write_text(s)
+print(len(gods), "levels")
+PY
 cat "$OUT/gods.json"; cp "$HERE/version.txt" "$OUT/version.txt"
