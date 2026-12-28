@@ -4,8 +4,8 @@
 # level uses it; and the level answers to window.GNG (setStick, releaseStick, showStick, tap).
 # Nothing else in the app changes when a line is added. Levels whose terrain is the same share one copy of it.
 persephone | Persephone | cb7191e82988273c6f3394a224ec6a6db2ecf72b
-hades | Hades | 02581cbf5d10cffbbc877280e05e7484d25984f2
-pan | Pan | 02581cbf5d10cffbbc877280e05e7484d25984f2
-dionysus | Dionysus | 02581cbf5d10cffbbc877280e05e7484d25984f2
-athena | Athena | 02581cbf5d10cffbbc877280e05e7484d25984f2
-hera | Hera | 02581cbf5d10cffbbc877280e05e7484d25984f2
+hades | Hades | 405e3cbc04bd05d726d374d089750acac2bfed80
+pan | Pan | 405e3cbc04bd05d726d374d089750acac2bfed80
+dionysus | Dionysus | 405e3cbc04bd05d726d374d089750acac2bfed80
+athena | Athena | 405e3cbc04bd05d726d374d089750acac2bfed80
+hera | Hera | 405e3cbc04bd05d726d374d089750acac2bfed80
