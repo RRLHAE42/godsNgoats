@@ -1,7 +1,7 @@
 // THOR, version 2 (Norse pack). Maps, goat, food, clock and lines: the Norse pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): Mjolnir smashes a line of walls and flies back; frost giants leave ice walls; the hammer wakes a fainted goat.
 window.GOD = PACK.god({
-  id: "thor", figma: "Norse/Thor", name: "Thor", pack: "Norse", realm: "the road to Jotunheim", next: {},
+  id: "thor", figma: "Norse/Thor", name: "Thor", pack: "Norse", realm: "the road to Jotunheim", next: { href: "../odin-v2/", name: "Odin" },
   land: { path: "snow-path", slow: "mud", hedge: "winter" }, page: "#2a3a54",
   halves: [{ id: "clear", bar: "#34507a", pill: "#182a48", flash: "180,215,255" }, { id: "thunder", bar: "#5a4a14", pill: "#322804", flash: "255,235,120", tint: "rgba(90,80,20,.1)" }],
   pieces: {

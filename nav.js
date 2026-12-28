@@ -111,6 +111,14 @@
     ["tapio-v2", "Tapio (version 2)", "tapio"],
     ["mielikki-v2", "Mielikki", "mielikki", 1],
     ["louhi-v2", "Louhi", "louhi", 1],
+    ["thor-v2", "Thor", "thor", 1],
+    ["odin-v2", "Odin", "odin", 1],
+    ["loki-v2", "Loki", "loki", 1],
+    ["freyja-v2", "Freyja", "freyja", 1],
+    ["veles-v2", "Veles", "veles", 1],
+    ["perun-v2", "Perun", "perun", 1],
+    ["mokosh-v2", "Mokosh", "mokosh", 1],
+    ["babayaga-v2", "Baba Yaga", "babayaga", 1],
     ["pachamama-v2", "Pachamama (version 2)", "pachamama"],
     ["inti-v2", "Inti", "inti", 1],
     ["mamakilla-v2", "Mama Killa", "mamakilla", 1],
@@ -118,7 +126,16 @@
     ["quetzalcoatl-v2", "Quetzalcoatl", "quetzalcoatl", 1],
     ["ixchel-v2", "Ixchel", "ixchel", 1],
     ["tlaloc-v2", "Tlaloc", "tlaloc", 1],
-    ["tezcatlipoca-v2", "Tezcatlipoca", "tezcatlipoca", 1]
+    ["tezcatlipoca-v2", "Tezcatlipoca", "tezcatlipoca", 1],
+    ["raijin-v2", "Raijin", "raijin", 1],
+    ["amaterasu-v2", "Amaterasu", "amaterasu", 1],
+    ["susanoo-v2", "Susanoo", "susanoo", 1],
+    ["zhurong-v2", "Zhurong", "zhurong", 1],
+    ["nuwa-v2", "Nuwa", "nuwa", 1],
+    ["sunwukong-v2", "Sun Wukong", "sunwukong", 1],
+    ["pele-v2", "Pele", "pele", 1],
+    ["tangaroa-v2", "Tangaroa", "tangaroa", 1],
+    ["maui-v2", "Maui", "maui", 1]
   ];
   // Where "Main menu" goes. In the repo the menu is gods/; upload folders and test pages put it at the root and set this to "../".
   const MENU = "../gods/";

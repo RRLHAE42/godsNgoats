@@ -1,7 +1,7 @@
 // BABA YAGA, version 2 (Slavic pack). Maps, goat, food, clock and lines: the Slavic pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): say the old words to the hut, pass her test, earn the skull lantern; the hut walks; she sweeps paths away.
 window.GOD = PACK.god({
-  id: "babayaga", figma: "Slavic/Baba Yaga", name: "Baba Yaga", pack: "Slavic", realm: "Baba Yaga's forest", next: {},
+  id: "babayaga", figma: "Slavic/Baba Yaga", name: "Baba Yaga", pack: "Slavic", realm: "Baba Yaga's forest", next: { href: "../pachamama-v2/", name: "Pachamama" },
   land: { path: "pine-path", slow: "mud", hedge: "forest" }, page: "#2a2a24",
   halves: [{ id: "sits", bar: "#3a3a24", pill: "#1c1c0c", flash: "225,225,160" }, { id: "walks", bar: "#4a1f2e", pill: "#280a16", flash: "240,130,160", tint: "rgba(70,20,40,.14)" }],
   pieces: {

@@ -1,7 +1,7 @@
 // SUSANOO, version 2 (Japanese pack). Maps, goat, food, clock and lines: the Japanese pack's Figma file. Rules from its lo-fi spec
 // (AI assumptions): bring sake to Orochi's heads so they sleep; storms tear down the rice field walls.
 window.GOD = PACK.god({
-  id: "susanoo", figma: "Japanese/Susanoo", name: "Susanoo", pack: "Japanese", realm: "the fields by the Hi River", next: {},
+  id: "susanoo", figma: "Japanese/Susanoo", name: "Susanoo", pack: "Japanese", realm: "the fields by the Hi River", next: { href: "../zhurong-v2/", name: "Zhurong" },
   land: { path: "grass-path", slow: "shallow-water", slowKind: "water-partial", hedge: "marsh" }, page: "#24424a",
   halves: [{ id: "low", bar: "#2f5a5a", pill: "#123030", flash: "170,235,230" }, { id: "storm", bar: "#2f3a5e", pill: "#121a36", flash: "170,190,250", tint: "rgba(40,50,100,.2)" }],
   pieces: {

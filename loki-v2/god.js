@@ -2,7 +2,7 @@
 // assumptions): he's the fake goat that leads others off; he swaps tiles; catch him in a net; he turned into a salmon to get away.
 const shown = K => K.flags.seen > K.E.time || (K.carry && K.one("M") && K.E.dist(K.one("M"), K.hero) < 3.5);
 window.GOD = PACK.god({
-  id: "loki", figma: "Norse/Loki", name: "Loki", pack: "Norse", realm: "Loki's crooked meadow", next: {},
+  id: "loki", figma: "Norse/Loki", name: "Loki", pack: "Norse", realm: "Loki's crooked meadow", next: { href: "../freyja-v2/", name: "Freyja" },
   land: { path: "grass-path", slow: "mud", hedge: "meadow" }, page: "#3a4a1c",
   halves: [{ id: "fair", bar: "#4a5a1c", pill: "#283408", flash: "230,250,140" }, { id: "tricks", bar: "#6a2a14", pill: "#3a1204", flash: "250,150,80", tint: "rgba(140,50,10,.08)" }],
   art: { "fake-goat": "fake-goat" },

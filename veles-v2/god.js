@@ -1,7 +1,7 @@
 // VELES, version 2 (Slavic pack). Maps, goat, food, clock and lines: the Slavic pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): the serpent takes goats into the roots and hides them under stones; Perun's lightning burns a way through.
 window.GOD = PACK.god({
-  id: "veles", figma: "Slavic/Veles", name: "Veles", pack: "Slavic", realm: "the roots of the world tree", next: {},
+  id: "veles", figma: "Slavic/Veles", name: "Veles", pack: "Slavic", realm: "the roots of the world tree", next: { href: "../perun-v2/", name: "Perun" },
   land: { path: "forest-path", slow: "marsh-water", slowKind: "water-stagnant", hedge: "marsh" }, page: "#23402c",
   halves: [{ id: "still", bar: "#2a5236", pill: "#10301a", flash: "170,240,180" }, { id: "storm", bar: "#3a3a5e", pill: "#1a1a36", flash: "210,210,255", tint: "rgba(50,50,100,.16)" }],
   pieces: {

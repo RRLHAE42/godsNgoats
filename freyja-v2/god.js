@@ -1,7 +1,7 @@
 // FREYJA, version 2 (Norse pack). Maps, goat, food, clock and lines: the Norse pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): the four pieces of Brisingamen; her falcon cloak flies you over the hedges; her cat chariot races the lanes.
 window.GOD = PACK.god({
-  id: "freyja", figma: "Norse/Freyja", name: "Freyja", pack: "Norse", realm: "Freyja's field, Folkvangr", next: {},
+  id: "freyja", figma: "Norse/Freyja", name: "Freyja", pack: "Norse", realm: "Freyja's field, Folkvangr", next: { href: "../veles-v2/", name: "Veles" },
   land: { path: "meadow-path", slow: "mud", hedge: "meadow" }, page: "#5a4a1c",
   halves: [{ id: "sunny", bar: "#6a5a14", pill: "#3a3004", flash: "255,235,130" }, { id: "cats", bar: "#6a2a4a", pill: "#3a1024", flash: "250,150,200" }],
   pieces: {

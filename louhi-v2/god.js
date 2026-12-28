@@ -1,7 +1,7 @@
 // LOUHI, version 2 (Finnic pack). Maps, goat, food, clock and lines: the Finnic pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): she hid the sun and moon in a mountain, so it's dark until you free them; as an eagle she drops on your herd.
 window.GOD = PACK.god({
-  id: "louhi", figma: "Finnic/Louhi", name: "Louhi", pack: "Finnic", realm: "the dark north of Pohjola", next: { href: "../pachamama-v2/", name: "Pachamama" },
+  id: "louhi", figma: "Finnic/Louhi", name: "Louhi", pack: "Finnic", realm: "the dark north of Pohjola", next: { href: "../thor-v2/", name: "Thor" },
   land: { path: "snow-path", slow: "ice", slowKind: "ice", hedge: "winter" }, page: "#1c2a44",
   halves: [{ id: "dark", bar: "#1c2648", pill: "#0c1230", flash: "120,140,220" }, { id: "lights", bar: "#1f6a5a", pill: "#0c3a30", flash: "120,250,200", tint: "rgba(60,240,170,.1)" }],
   pieces: {

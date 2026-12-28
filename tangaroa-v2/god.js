@@ -1,7 +1,7 @@
 // TANGAROA, version 2 (Polynesian pack). Maps, goat, food, clock and lines: the Polynesian pack's Figma file. Rules from its lo-fi
 // spec (AI assumptions): the tide breathes in and out; the low lanes fill; goats on a rock stay there.
 window.GOD = PACK.god({
-  id: "tangaroa", figma: "Polynesian/Tangaroa", name: "Tangaroa", pack: "Polynesian", realm: "the tidal flats", next: {},
+  id: "tangaroa", figma: "Polynesian/Tangaroa", name: "Tangaroa", pack: "Polynesian", realm: "the tidal flats", next: { href: "../maui-v2/", name: "Maui" },
   land: { path: "sand-path", slow: "shallow-water", slowKind: "water-partial", hedge: "marsh" }, page: "#14505a",
   halves: [{ id: "out", bar: "#1f6a6a", pill: "#0a3838", flash: "170,245,240" }, { id: "in", bar: "#144a7a", pill: "#062444", flash: "130,200,255" }],
   walls: { columns: ["tide-tiles", "../terrain/art/kit/boulder.png"] },

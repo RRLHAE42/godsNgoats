@@ -2,7 +2,7 @@
 // assumptions): drink from Mimir's well; ravens show where goats are; the Wild Hunt rides the lanes; hide behind runestones.
 const safe = (K, q) => K.all("n").some(n => K.E.dist(n, q) < 1.7);
 window.GOD = PACK.god({
-  id: "odin", figma: "Norse/Odin", name: "Odin", pack: "Norse", realm: "the roots of Yggdrasil", next: {},
+  id: "odin", figma: "Norse/Odin", name: "Odin", pack: "Norse", realm: "the roots of Yggdrasil", next: { href: "../loki-v2/", name: "Loki" },
   land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#22303a",
   halves: [{ id: "quiet", bar: "#2f4a3a", pill: "#14281c", flash: "190,230,200" }, { id: "hunt", bar: "#2a2450", pill: "#120e2c", flash: "150,140,250", tint: "rgba(30,26,90,.22)" }],
   pieces: {

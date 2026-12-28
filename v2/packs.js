@@ -74,6 +74,8 @@ window.PACK = (() => {
       set(x, y, t) { E.grid[(y | 0) * E.W + (x | 0)] = t; K.fields = {}; },
       field(o) { const i = E.idx(o.x, o.y), c = K.fields[i]; if (c && E.time - c.t < 1.5) return c.f; const f = E.distField(o); K.fields[i] = { f, t: E.time }; return f; }, fields: {},
       dark(o) { dark = o; },
+      // a run of hedges in one row opens, and closes again after secs (never on anyone); returns the squares
+      lane(y, x0, x1, secs) { const l = []; for (let x = Math.max(8, x0); x <= Math.min(E.W - 2, x1); x++) { const i = y * E.W + x; if (E.grid[i] === "wall" && !E.push.has(i) && L.map[y][x] === "#") { E.grid[i] = "floor"; l.push(i); if (x % 2) E.puff(x + .5, y + .5, 5, 1); } } K.fields = {}; const shut = () => { let left = []; for (const i of l) { if (E.grid[i] !== "floor") continue; if (E.idx(E.hero.x, E.hero.y) === i || E.goats.some(g => out(g) && E.idx(g.x, g.y) === i)) left.push(i); else E.grid[i] = "wall"; } K.fields = {}; l.length = 0; l.push(...left); if (left.length) K.after(1.5, shut); }; if (secs) K.after(secs, shut); return l.slice(); },
       // over the hedges for a while (a cloak, a cloud, a great bird); the outside edge still holds, and he comes down on open ground
       flyover(secs) { K.flags.fly = E.time + secs; K.flags.flew = 1; },
       // the shepherd is knocked flat, wipes his face, and so on: he stays put for a moment (pic: a picture of him)

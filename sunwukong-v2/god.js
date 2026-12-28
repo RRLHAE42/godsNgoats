@@ -2,7 +2,7 @@
 // (AI assumptions): his hairs become small monkeys that steal goats; reach the monk Tang Sanzang; the White Bone Demon.
 const FORMS = ["a kind old man", "a kind old woman", "a kind young woman", "White Bone Demon"];
 window.GOD = PACK.god({
-  id: "sunwukong", figma: "Chinese/Sun Wukong", name: "Sun Wukong", pack: "Chinese", realm: "Flower Fruit Mountain", next: {},
+  id: "sunwukong", figma: "Chinese/Sun Wukong", name: "Sun Wukong", pack: "Chinese", realm: "Flower Fruit Mountain", next: { href: "../pele-v2/", name: "Pele" },
   land: { path: "mountain-path", slow: "mud", hedge: "meadow" }, page: "#5a4414",
   halves: [{ id: "good", bar: "#6a5214", pill: "#3a2c04", flash: "255,235,130" }, { id: "tricks", bar: "#7a2a14", pill: "#421004", flash: "255,160,90" }],
   pieces: {

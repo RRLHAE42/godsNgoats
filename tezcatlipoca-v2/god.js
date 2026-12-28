@@ -1,7 +1,7 @@
 // TEZCATLIPOCA, version 2 (Mesoamerican pack). Maps, goat, food, clock and lines: the Mesoamerican pack's Figma file. Rules from its
 // lo-fi spec (AI assumptions): his mirror shows lanes that aren't there; break the illusion at the mirror stations; the jaguar.
 window.GOD = PACK.god({
-  id: "tezcatlipoca", figma: "Mesoamerican/Tezcatlipoca", name: "Tezcatlipoca", pack: "Mesoamerican", realm: "the night jungle of mirrors", next: { href: "../gods/", name: "all the gods" },
+  id: "tezcatlipoca", figma: "Mesoamerican/Tezcatlipoca", name: "Tezcatlipoca", pack: "Mesoamerican", realm: "the night jungle of mirrors", next: { href: "../raijin-v2/", name: "Raijin" },
   land: { path: "night-path", slow: "mud", hedge: "night" }, page: "#241c34",
   halves: [{ id: "smoke", bar: "#3a2c52", pill: "#1c1430", flash: "190,160,240" }, { id: "glass", bar: "#2c5a66", pill: "#103038", flash: "170,240,250" }],
   walls: { columns: ["obsidian-tiles", "../terrain/art/kit/boulder-ash.png"] },

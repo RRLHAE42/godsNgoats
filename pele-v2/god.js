@@ -1,7 +1,7 @@
 // PELE, version 2 (Polynesian pack). Maps, goat, food, clock and lines: the Polynesian pack's Figma file. Rules from its lo-fi spec
 // (AI assumptions): lava flows a square at a time and cools into new paths; steam; her sister's waves; leave the lava rocks.
 window.GOD = PACK.god({
-  id: "pele", figma: "Polynesian/Pele", name: "Pele", pack: "Polynesian", realm: "Pele's mountain", next: {},
+  id: "pele", figma: "Polynesian/Pele", name: "Pele", pack: "Polynesian", realm: "Pele's mountain", next: { href: "../tangaroa-v2/", name: "Tangaroa" },
   land: { path: "ash-path", slow: "mud", hedge: "forest" }, page: "#4a1c14",
   halves: [{ id: "cool", bar: "#4a2a24", pill: "#26120e", flash: "250,180,130" }, { id: "erupt", bar: "#8a2a0c", pill: "#4a1202", flash: "255,140,50", tint: "rgba(200,60,10,.12)" }],
   pieces: {

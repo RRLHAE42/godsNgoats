@@ -1,7 +1,7 @@
 // PERUN, version 2 (Slavic pack). Maps, goat, food, clock and lines: the Slavic pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): find the serpent's tracks; lightning hits oaks, never the open.
 window.GOD = PACK.god({
-  id: "perun", figma: "Slavic/Perun", name: "Perun", pack: "Slavic", realm: "the oak hill", next: {},
+  id: "perun", figma: "Slavic/Perun", name: "Perun", pack: "Slavic", realm: "the oak hill", next: { href: "../mokosh-v2/", name: "Mokosh" },
   land: { path: "grass-path", slow: "mud", hedge: "meadow" }, page: "#3a4a24",
   halves: [{ id: "fair", bar: "#4a5a1c", pill: "#283408", flash: "235,250,150" }, { id: "thunder", bar: "#34345a", pill: "#161632", flash: "235,235,140", tint: "rgba(40,40,80,.2)" }],
   pieces: {

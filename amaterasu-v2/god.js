@@ -1,7 +1,7 @@
 // AMATERASU, version 2 (Japanese pack). Maps, goat, food, clock and lines: the Japanese pack's Figma file. Rules from its lo-fi spec
 // (AI assumptions): she hides in the cave and the world goes dark; hang the mirror and gather the roosters to bring her out.
 window.GOD = PACK.god({
-  id: "amaterasu", figma: "Japanese/Amaterasu", name: "Amaterasu", pack: "Japanese", realm: "the High Plain of Heaven", next: {},
+  id: "amaterasu", figma: "Japanese/Amaterasu", name: "Amaterasu", pack: "Japanese", realm: "the High Plain of Heaven", next: { href: "../susanoo-v2/", name: "Susanoo" },
   land: { path: K => K.night ? "night-path" : "meadow-path", slow: "mud", hedge: "meadow" }, page: "#6a4a1c",
   halves: [{ id: "sun", bar: "#8a5a14", pill: "#4c2f06", flash: "255,230,130" }, { id: "dark", bar: "#1c1c3a", pill: "#0a0a20", flash: "110,110,200" }],
   pieces: {

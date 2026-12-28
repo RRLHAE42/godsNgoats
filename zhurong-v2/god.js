@@ -1,7 +1,7 @@
 // ZHURONG, version 2 (Chinese pack). Maps, goat, food, clock and lines: the Chinese pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): fire hedges; when Gonggong strikes the pillar the whole map tilts; five colored stones stop the tilt.
 window.GOD = PACK.god({
-  id: "zhurong", figma: "Chinese/Zhurong", name: "Zhurong", pack: "Chinese", realm: "the foot of Mount Buzhou", next: {},
+  id: "zhurong", figma: "Chinese/Zhurong", name: "Zhurong", pack: "Chinese", realm: "the foot of Mount Buzhou", next: { href: "../nuwa-v2/", name: "Nuwa" },
   land: { path: "mountain-path", slow: "mud", hedge: "dry" }, page: "#5a2a14",
   halves: [{ id: "level", bar: "#7a3a14", pill: "#421c04", flash: "255,200,110" }, { id: "tilt", bar: "#1f4a6a", pill: "#0a2438", flash: "130,205,250" }],
   pieces: {

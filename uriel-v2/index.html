@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods N Goats: Uriel level, version 2</title>
+<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through the realms of gods and spirits. Your goats smelled fig tart, shoved the gate open and ran off into the dark garden. Walk out, gather them, and bring them home to the pen. Carry flames to the gate, one at a time. When it has enough light, the pen opens. Easy, medium and hard maps in a top-down view that slides with the shepherd.">
+<link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
+<meta property="og:title" content="Gods N Goats: Uriel">
+<meta property="og:description" content="Lead your goats through the dark garden. Goatliness is next to godliness.">
+<meta property="og:image" content="../terrain/art/brand/og-image.png">
+<meta property="og:image:alt" content="Gods N Goats">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3a2408;--deep:#7a4a0c;--cream:#fbf6e6;--ink:#fbf6e6;--muted:#cfe0c2;--gold:#f2c230;--line:#0b0805}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .8s}
+body.ph-dark{background:#1a1428}
+.wrap{max-width:1040px;margin:0 auto;padding:14px max(3vw,10px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:10px}
+h1{font:400 clamp(26px,4.6vw,40px)/1.05 Marcellus,Georgia,serif;margin:0}
+.level{font:400 18px Marcellus,Georgia,serif;color:var(--muted)}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.chip{background:var(--deep);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+body.ph-dark .chip{background:#1a1428}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.chip img{width:22px;height:22px}
+#stage{position:relative;display:flex;justify-content:center;background:var(--deep);border:4px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+body.ph-dark #stage{background:#1a1428}
+canvas{display:block;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none}
+#msg{min-height:1.6em;margin:10px 2px 0;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin:2px 2px 0}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,40,16,.6);border-radius:10px;padding:12px}
+#overlay[hidden]{display:none}
+.card{background:var(--cream);color:#1d1b18;border:4px solid var(--line);border-radius:16px;padding:18px 22px;max-width:560px;display:flex;gap:18px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.card img.who{width:150px;flex:none}
+.card h2{font:700 28px/1.1 Inter,system-ui,sans-serif;margin:0 0 8px}
+.card p{margin:0 0 10px;font-size:15px}
+.chip.low{background:#e8335f;color:#fff}.card .rule{font-weight:700}.card .goal{background:#f2e3a6;border:2px solid var(--line);border-radius:10px;padding:6px 10px}
+.icons{display:flex;gap:6px;margin-bottom:10px}.icons[hidden]{display:none}.icons img{width:30px;height:30px}
+button{font:700 17px Inter,system-ui,sans-serif;min-height:48px;padding:10px 30px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;cursor:pointer}
+.pick{margin:4px 0 6px!important;font-weight:600}
+.levels{display:flex;flex-wrap:wrap;gap:8px}.levels button{padding:8px 20px;background:#fff}.levels button.on{background:var(--gold)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{font-size:13px;color:#5a5650;margin:10px 0 0}
+details{margin-top:16px;background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:10px 16px}
+body.ph-dark details{background:#1a1428}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details ul{margin:8px 0 4px;padding-left:20px}details li{margin:3px 0;font-size:15px}
+@media(max-width:640px){.card{flex-direction:column;text-align:center;padding:14px}.card img.who{width:90px}.icons{justify-content:center}}
+body.phone .note,body.phone details{display:none}
+body.phone .wrap{padding:6px 10px 4px}
+body.phone header{margin-bottom:4px}
+body.phone h1{font-size:20px}
+body.phone .level{font-size:14px}
+body.phone .hud{margin-bottom:4px;gap:5px}
+body.phone .chip{font-size:12px;padding:1px 9px}
+body.phone .chip img{width:16px;height:16px}
+body.phone #stage{padding:2px;border-width:3px}
+body.phone #msg{margin-top:3px;min-height:1.3em;font-size:13px}
+body.phone .card{flex-direction:row;text-align:left;padding:10px 14px;max-width:520px}
+body.phone .card img.who{width:80px}
+body.phone .card h2{font-size:20px}
+body.phone .card p{font-size:13px;margin-bottom:6px}
+body.rot{overflow:hidden;height:100vh;height:100dvh}
+body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+/* Dec 26 (Kelly: the intro "can be scrolled so that you can actually initiate play"; "don't make it switch aspects until you finish that"):
+   on a phone the level card is its own upright page in the normal page flow, so it scrolls like any page.
+   The game turns sideways (body.rot) only after Play. AI assumption: the end-of-level card is a page the same way. */
+#overlay{overflow:auto;overscroll-behavior:contain}
+#overlay>.card{margin:auto}
+body.phone.paged .hud,body.phone.paged canvas,body.phone.paged #msg{display:none}
+body.phone.paged .wrap{padding-bottom:20px}
+body.phone.paged #stage{display:block;padding:0;background:none;border:0;box-shadow:none}
+body.phone.paged #overlay{position:static;display:block;overflow:visible;background:none;border-radius:0;padding:4px 0 16px}
+body.phone.paged #overlay[hidden]{display:none}
+@media(orientation:portrait){body.phone.paged .card{flex-direction:column;text-align:center}body.phone.paged .card img.who{width:96px}body.phone.paged .icons,body.phone.paged .levels{justify-content:center}body.phone.paged .card .brandmark{margin:0 auto 4px}}
+/* version 2 (Dec 27): the bar along the top of the canvas replaces the chips and the line under the maze; on a phone the maze
+   fills the screen while you play; the Menu button sits at the right end of the bar; tilt and the TV switch live in the Menu */
+.hud,#msg{display:none!important}
+.card .tvmode{display:none!important}
+#navOpen.inbar{line-height:1}
+.card .next{display:inline-flex;align-items:center;min-height:48px;padding:10px 26px;margin:0 0 10px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;font:700 17px Inter,system-ui,sans-serif;text-decoration:none}
+.card .next[hidden]{display:none}
+body.phone.playing header,body.phone.playing .note,body.phone.playing details{display:none}
+body.phone.playing .wrap{padding:0;max-width:none}
+body.phone.playing #stage{padding:0;border:0;border-radius:0;box-shadow:none;background:#1d3b18}
+body.phone.playing canvas{border-radius:0}
+body.phone.playing{overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods N Goats</h1>
+    <div class="level" id="levelName">The dark garden · Medium</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip"><img id="seasonIcon" src="art/uriel.png" alt=""><span id="seasonName">Lamplight</span> <b id="seasonTime">0:35</b></div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <div id="overlay">
+      <div class="card">
+        <img class="who" id="ovImg" src="art/uriel.png" alt="Uriel">
+        <div>
+          <img class="brandmark" src="../terrain/art/brand/logo-small.png" alt="Gods N Goats">
+          <h2 id="ovTitle">Uriel</h2>
+          <p id="ovText">Your goats smelled fig tart, shoved the gate open and ran off into the dark garden. Walk out, gather them, and bring them home to the pen.</p>
+          <p class="goal" id="ovGoal"><b>Get your goats home to the pen before the clock runs out.</b> Carry flames to the gate, one at a time. When it has enough light, the pen opens.</p>
+          <p class="rule" id="ovRule">The garden is dark. While you carry a flame you see further, and you light a small lamp every few steps that keeps burning. When the dark closes in, goats outside the light get scared: listen for them calling.</p>
+          <a class="next" id="nextGod" href="undefined" hidden>Next: undefined</a>
+          <div class="icons" id="ovIcons"><img src="art/uriel.png" alt=""><img src="art/flame.png" alt=""><img src="art/gate.png" alt=""><img src="art/flame.png" alt=""></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Version 2 test build of the Uriel level (Archangels pack).</p>
+  <details>
+    <summary>How this test level plays (AI assumptions marked)</summary>
+    <ul>
+      <li>Kelly's ask (Dec 28): "If we've got graphics for it, I want it working. If we've got a lo-fi for it, I want it working."</li>
+      <li>From the lo-fi spec (AI assumption): Light: he lights a dark maze around him.</li>
+      <li>From the lo-fi spec (AI assumption): Carry the light to the gate and pen the goats.</li>
+      <li>From the lo-fi spec (AI assumption): The dark closes in to about 3 squares. Lamps you lit keep burning.</li>
+      <li>From the lo-fi spec (AI assumption): Goats out of the light stand still and call.</li>
+      <li>AI assumption: Two flames on easy and three on medium and hard. The hard map has four, so one is spare.</li>
+      <li>Kelly's rule: every maze has hedges, obstacles, a fence only you can hop, shrines that send goats to the pen, and walls you can push. A long herd drops goats: the rest stop and wait for you. They scare easily and fall over.</li>
+      <li>Kelly's rule: you can walk past everyone here; only goats get caught.</li>
+      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu.</li>
+      <li>The goats are Kelly's Persephone goats, a placeholder until this level has its own (AI suggestion: Anglo-Nubian goats).</li>
+      <li>Still to draw, shown as lo-fi stand-ins: uriel, flame, gate.</li>
+    </ul>
+  </details>
+</div>
+<script src="../nav.js"></script>
+<script src="../terrain/terrain.js"></script>
+<script src="../terrain/floors.js"></script>
+<script src="assets.js"></script>
+<script src="levels.js"></script>
+<script src="../v2/packs.js"></script>
+<script src="god.js"></script>
+<script src="../v2/engine.js"></script>
+<script src="../v2/pad.js"></script>
+</body>
+</html>

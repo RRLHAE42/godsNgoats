@@ -1,7 +1,7 @@
 // NUWA, version 2 (Chinese pack). Maps, goat, food, clock and lines: the Chinese pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): the sky falls and leaves holes; colored stones patch them; set four pillars; clay figures calm goats.
 window.GOD = PACK.god({
-  id: "nuwa", figma: "Chinese/Nuwa", name: "Nuwa", pack: "Chinese", realm: "the world with a hole in its sky", next: {},
+  id: "nuwa", figma: "Chinese/Nuwa", name: "Nuwa", pack: "Chinese", realm: "the world with a hole in its sky", next: { href: "../sunwukong-v2/", name: "Sun Wukong" },
   land: { path: "dry-riverbed", slow: "mud", hedge: "meadow" }, page: "#3a4a3a",
   halves: [{ id: "quiet", bar: "#3a5a44", pill: "#1a3022", flash: "200,240,200" }, { id: "fall", bar: "#5a3a5e", pill: "#2e1a34", flash: "230,170,240", tint: "rgba(80,40,100,.14)" }],
   pieces: {

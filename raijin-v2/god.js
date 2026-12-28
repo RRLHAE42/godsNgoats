@@ -2,7 +2,7 @@
 // assumptions): thunder drums, Fujin's wind, the raiju that leaps where lightning lands; goats hide under the torii roofs.
 const roof = (K, q) => K.all("t").some(t => K.E.dist(t, q) < 1.9);
 window.GOD = PACK.god({
-  id: "raijin", figma: "Japanese/Raijin", name: "Raijin", pack: "Japanese", realm: "the rice terraces", next: {},
+  id: "raijin", figma: "Japanese/Raijin", name: "Raijin", pack: "Japanese", realm: "the rice terraces", next: { href: "../amaterasu-v2/", name: "Amaterasu" },
   land: { path: "grass-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#2c4452",
   halves: [{ id: "rain", bar: "#2f5560", pill: "#122e36", flash: "170,225,240" }, { id: "drums", bar: "#4a2a5e", pill: "#260f36", flash: "240,220,110", tint: "rgba(50,40,90,.18)" }],
   walls: { columns: ["rice-terraces", "../terrain/art/kit/boulder.png"] },

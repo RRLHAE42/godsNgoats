@@ -1,7 +1,7 @@
 // MOKOSH, version 2 (Slavic pack). Maps, goat, food, clock and lines: the Slavic pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): three spindles of fate; threads guide goats when it's dry and tangle them in rain; rain turns fields to mud; rusalki.
 window.GOD = PACK.god({
-  id: "mokosh", figma: "Slavic/Mokosh", name: "Mokosh", pack: "Slavic", realm: "Mokosh's spinning fields", next: {},
+  id: "mokosh", figma: "Slavic/Mokosh", name: "Mokosh", pack: "Slavic", realm: "Mokosh's spinning fields", next: { href: "../babayaga-v2/", name: "Baba Yaga" },
   land: { path: K => K.phase === "rain" ? "mud" : "grass-path", slow: "marsh-water", slowKind: "water-stagnant", hedge: "marsh" }, page: "#4a3a24", floorKind: K => K.phase === "rain" ? "mountain-path" : null,
   halves: [{ id: "dry", bar: "#6a5224", pill: "#3a2a0c", flash: "250,225,150" }, { id: "rain", bar: "#2a4a5e", pill: "#0f2836", flash: "150,205,240", tint: "rgba(40,70,100,.14)" }],
   pieces: {
