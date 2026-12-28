@@ -1,11 +1,13 @@
 // The Cloudflare upload, built from the SAME list of levels the iPhone app is built from, so the two can't drift (Dec 28).
 // Kelly (Dec 28): "we also want to make sure that the mobile and native apps are kept in sync."
 //   node tools/make-web.mjs <the live site's folder> <new folder to fill> <out.zip> [--list <file>] [--menu <commit>] [--name "text"]
+//        [--soon <id,id,...>]   gods named on the menu as Coming soon that don't open: no level of theirs, old or new, is in the upload
+// --menu takes one commit or several with commas: the menu words of the gods come from the first that has them
 // The list has the app's own form (iphone/gods.txt on branch iphone-app; read from origin/iphone-app when no --list is given):
 //   id | name on the button | a commit of this repository, or a folder that holds <id>/ or <id>-v2/, terrain/, nav.js and v2/
 // What it does, on a copy; the live folder, the levels and the app's branch are never changed:
 //   - every god on the list goes to play/<id>/ (an older level at that address goes; its folder and branch are kept elsewhere)
-//   - gods with the same ground set and engine share one set folder (play/v2/, then play/v2b/ ...) with their own terrain, engine
+//   - gods whose ground set and engine agree (every file they both have is the same) share one set folder (play/v2/, then play/v2b/ ...) with their own terrain, engine
 //     and Menu, so the levels that aren't on the list keep the live ground and rules, untouched
 //   - only the shell around a level is changed: thumb controls over the maze (v2/pad.js), help text, links, the Menu's list
 //   - the other levels stay as they are live, with the working notes hidden (Kelly said yes, Dec 25; ?notes=1 shows them)
@@ -21,6 +23,7 @@ if (!ZIP || !fs.existsSync(LIVE + "/play/nav.js")) stop("give the live site's fo
 if (fs.existsSync(OUT) || fs.existsSync(ZIP)) stop("the folder or the zip is already there; every build gets a new one");
 const git = (...a) => run("git", ["-C", REPO, ...a], { maxBuffer: 1 << 28 }), rd = f => fs.readFileSync(f, "utf8"), wr = (f, s) => fs.writeFileSync(f, s);
 const files = d => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter(e => e.isFile()).map(e => path.relative(d, path.join(e.parentPath, e.name))).sort();
+const sums = d => Object.fromEntries((fs.existsSync(d) ? files(d) : []).filter(f => !/\.md$|art\/brand\//.test(f)).map(f => [f, crypto.createHash("sha256").update(fs.readFileSync(path.join(d, f))).digest("hex")]));
 const hash = d => { const h = crypto.createHash("sha256"); for (const f of files(d)) if (!/\.md$|art\/brand\//.test(f)) h.update(f + "\0").update(fs.readFileSync(path.join(d, f))); return h.digest("hex").slice(0, 10); };
 const swap = (s, a, b, what) => { if (s.includes(b)) return s; if (!s.includes(a)) stop(what + ": this line changed: " + a.slice(0, 90)); return s.split(a).join(b); };
 const isText = f => /\.(js|html|css|svg)$/.test(f);
@@ -48,11 +51,13 @@ for (const g of list) {
   g.terrain = hash(d + "/terrain"); g.engine = fs.existsSync(d + "/v2/engine.js") ? hash(d + "/v2") : ""; g.level = hash(`${d}/${g.home}`);
 }
 // 2. the shared sets
-const sets = [];
+const sets = [], agree = (a, b) => Object.keys(a).every(f => !(f in b) || a[f] === b[f]);
 for (const g of [...list].sort((a, b) => !a.engine - !b.engine)) {
-  let s = sets.find(s => s.terrain === g.terrain && (!g.engine || s.engine === g.engine));
-  if (!s) sets.push(s = { dir: "v2" + (sets.length ? String.fromCharCode(97 + sets.length) : ""), terrain: g.terrain, engine: g.engine, from: g });
-  g.set = s.dir;
+  const t = sums(path.join(tmp, g.id, "terrain")), v = g.engine ? sums(path.join(tmp, g.id, "v2")) : {};
+  let s = sets.find(s => agree(t, s.t) && agree(v, s.v));
+  if (!s) sets.push(s = { dir: "v2" + (sets.length ? String.fromCharCode(97 + sets.length) : ""), t: {}, v: {}, from: [] });
+  if (Object.keys(t).some(f => !(f in s.t)) || Object.keys(v).some(f => !(f in s.v)) || !s.from.length) s.from.push(g);
+  Object.assign(s.t, t); Object.assign(s.v, v); g.set = s.dir;
 }
 const PHONE_OLD = "Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu.";
 const PHONE_NEW = "Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats.";
@@ -69,14 +74,14 @@ const names = s => s.replace(/Kelly/g, "the designer");   // notes in the code n
 const paths = (s, set) => s.replace(/\.\.\/terrain\/(?!art\/brand\/)/g, `../${set}/terrain/`).replace(/\.\.\/([a-z]+)-v2\//g, "../$1/").replace(/\.\.\/gods\//g, "../");
 
 // 3. the Menu and the first page
-const liveNav = rd(P + "/nav.js"), GODS = /const GODS = \[[\s\S]*?\n  \];/, ids = new Set(list.map(g => g.id));
-const menuFrom = opt.menu || "origin/greek-v2-batch2", repoMenu = git("show", menuFrom + ":gods/index.html").toString(), liveMenu = rd(P + "/index.html");
+const liveNav = rd(P + "/nav.js"), GODS = /const GODS = \[[\s\S]*?\n  \];/, ids = new Set(list.map(g => g.id)), soon = new Set((opt.soon || "").split(",").filter(Boolean)); for (const id of soon) if (ids.has(id)) stop(id + " is on the list and also marked --soon");
+const menuFrom = opt.menu || "origin/greek-v2-batch3,origin/packs-v2", liveMenu = rd(P + "/index.html");
 // the cards of a menu page, each with its pack (a card without one belongs to the pack above it); "version 2" is our word, not a player's
 const BLOCK = /const GODS = \[[\s\S]*?\n  \];/, cards = s => { let pack = "", note = ""; return Function(s.match(BLOCK)[0] + "return GODS;")().map(c => { if (c.pack) { pack = c.pack.replace(/, version 2$/, ""); note = c.note || ""; } return { ...c, pack, note }; }); };
-const repoCards = cards(repoMenu), liveCards = cards(liveMenu);
+const repoCards = menuFrom.split(",").flatMap(c => cards(git("show", c + ":gods/index.html").toString())), liveCards = cards(liveMenu);
 for (const g of list) { g.menu = repoCards.find(c => c.id === g.id + "-v2") || liveCards.find(c => c.id === g.id) || stop(`${g.name}: no words for the menu in ${menuFrom}`); g.art = g.menu.art && g.menu.art.replace(g.id + "-v2/", g.id + "/"); g.sketch = SKETCH.has(g.id) || !!g.menu.lofi; }
 const q = JSON.stringify, pic = g => { const m = (g.art || "").match(/^\w+\/art\/clean\/([\w-]+)\.png$/); return m ? m[1] : ""; };
-const oldRows = [...liveNav.match(GODS)[0].matchAll(/\["(\w+)", "[^\]]*\]/g)].filter(m => !ids.has(m[1])).map(m => m[0]);
+const oldRows = [...liveNav.match(GODS)[0].matchAll(/\["(\w+)", "[^\]]*\]/g)].filter(m => !ids.has(m[1]) && !soon.has(m[1])).map(m => m[0]);
 const rows = `const GODS = [\n    ${[...list.map(g => `[${q(g.id)}, ${q(g.name)}, ${q(pic(g))}${g.sketch ? ", 1" : ""}]`), ...oldRows].join(",\n    ")}\n  ];`;
 wr(P + "/nav.js", liveNav.replace(GODS, () => rows));
 {
@@ -85,17 +90,21 @@ wr(P + "/nav.js", liveNav.replace(GODS, () => rows));
   const at = p => { const i = ORDER.findIndex(o => p.startsWith(o)); return i < 0 ? 99 : i; };
   const all = [...list.map(g => ({ id: g.id, name: g.name, lofi: g.sketch, art: g.art, token: !g.art, text: g.menu.text, pack: g.menu.pack, note: "" })), ...liveCards.filter(c => !ids.has(c.id))].map((c, i) => ({ ...c, i })).sort((a, b) => at(a.pack) - at(b.pack) || a.i - b.i);
   const text = all.map((c, i) => { const mates = all.filter(x => x.pack === c.pack), o = {}; if (!i || all[i - 1].pack !== c.pack) { o.pack = c.pack; if (mates.every(x => x.lofi)) o.note = "coming soon: shapes stand in for the art"; }
-    Object.assign(o, { id: c.id, name: c.name }); if (c.lofi) o.lofi = true; if (c.art) o.art = c.art; else o.token = true; o.text = c.text; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " }"; });
+    if (!soon.has(c.id)) o.id = c.id; o.name = c.name; if (c.lofi) o.lofi = true; if (c.art) o.art = c.art; else o.token = true; o.text = c.text; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " }"; });
   wr(P + "/index.html", liveMenu.replace(BLOCK, () => `const GODS = [\n${text.join(",\n")}\n  ];`));
 }
 // 4. lay the sets and the levels in
+for (const id of soon) fs.rmSync(path.join(P, id), { recursive: true, force: true });
+if (![...fs.readdirSync(P)].some(d => fs.existsSync(`${P}/${d}/levels.js`) && !ids.has(d))) {   // no older level is left, so neither is what only they used: their engine and their ground (the brand pictures stay)
+  fs.rmSync(P + "/ph", { recursive: true, force: true }); for (const f of files(P + "/terrain")) if (!f.startsWith("art/brand/")) fs.rmSync(`${P}/terrain/${f}`);
+}
 for (const s of sets) {
-  const from = path.join(tmp, s.from.id), to = path.join(P, s.dir); fs.mkdirSync(to);
-  fs.cpSync(from + "/terrain", to + "/terrain", { recursive: true }); fs.rmSync(to + "/terrain/art/brand", { recursive: true, force: true });
+  const to = path.join(P, s.dir); fs.mkdirSync(to); const froms = s.from.map(g => path.join(tmp, g.id)), from = froms[0];
+  for (const f of froms) fs.cpSync(f + "/terrain", to + "/terrain", { recursive: true }); fs.rmSync(to + "/terrain/art/brand", { recursive: true, force: true });
   for (const f of files(to)) if (f.endsWith(".md")) fs.rmSync(path.join(to, f));
   wr(to + "/terrain/terrain.js", paths(names(rd(to + "/terrain/terrain.js")), s.dir));
   for (const f of files(to + "/terrain")) if (isText(f) && f !== "terrain.js") wr(`${to}/terrain/${f}`, paths(names(rd(`${to}/terrain/${f}`)), s.dir));
-  if (s.engine) for (const f of files(from + "/v2")) if (f.endsWith(".js")) wr(`${to}/${f}`, f === "engine.js" ? engineWords(paths(names(rd(`${from}/v2/${f}`)), s.dir), s.dir + "/engine.js") : paths(names(rd(`${from}/v2/${f}`)), s.dir));
+  for (const from of froms) if (fs.existsSync(from + "/v2")) for (const f of files(from + "/v2")) if (f.endsWith(".js")) wr(`${to}/${f}`, f === "engine.js" ? engineWords(paths(names(rd(`${from}/v2/${f}`)), s.dir), s.dir + "/engine.js") : paths(names(rd(`${from}/v2/${f}`)), s.dir));
   if (!fs.existsSync(to + "/pad.js")) wr(to + "/pad.js", names(rd(REPO + "/v2/pad.js")));
   wr(to + "/nav.js", swap(names(rd(from + "/nav.js")).replace(GODS, () => rows), 'const MENU = "../gods/";', 'const MENU = "../";', "nav.js: MENU"));
 }
@@ -103,6 +112,7 @@ list.forEach((g, i) => {
   const from = path.join(tmp, g.id, g.home), to = path.join(P, g.id), next = list[i + 1]; fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true });
   for (const f of files(to)) if (f.endsWith(".md")) fs.rmSync(path.join(to, f)); else if (isText(f)) wr(path.join(to, f), paths(names(rd(path.join(to, f))), g.set));
   if (fs.existsSync(to + "/game.js")) wr(to + "/game.js", engineWords(rd(to + "/game.js"), g.name));
+  if (fs.existsSync(to + "/god.js")) wr(to + "/god.js", rd(to + "/god.js").replace(/\bnext: \{ href: "[^"]*", name: "[^"]*" \}/, () => `next: { href: ${q(next ? `../${next.id}/` : "../")}, name: ${q(next ? next.name : "another god")} }`));   // the next god in this upload's list
   let s = rd(to + "/index.html");
   s = s.replace(/(<title>Gods N Goats: [^<]+?) level, version 2(<\/title>)/, "$1$2").replace(/walk out with a thumb stick or the arrow keys/, "walk out with on-screen arrows, a joystick or the arrow keys");
   s = swap(s, PHONE_OLD, PHONE_NEW, g.name + ": help text"); s = swap(s, 'src="../nav.js"', `src="../${g.set}/nav.js"`, g.name + ": nav.js"); s = s.replaceAll('src="../v2/', `src="../${g.set}/`);
@@ -122,5 +132,5 @@ const MOST = 950, all = files(OUT), big = all.filter(f => fs.statSync(path.join(
 if (all.length > MOST) stop(`${all.length} files; Cloudflare takes 1,000 by drag and drop, and this build stops at ${MOST}`); if (big.length) stop("over 24 MiB: " + big.join(", "));
 console.log(`files: ${all.length} of ${MOST}`); console.log(run("bash", [REPO + "/tools/make-zip.sh", OUT, ZIP]).toString().trim());
 const others = fs.readdirSync(P).filter(d => fs.existsSync(`${P}/${d}/levels.js`) && !ids.has(d)).sort();
-wr(path.join(path.dirname(ZIP), "levels.json"), JSON.stringify({ made: opt.name || path.basename(ZIP), list: list.map(({ id, name, source, set, sketch, level, terrain, engine }) => ({ id, name, source, set, sketch, level, terrain, engine })), others }, null, 1));
+wr(path.join(path.dirname(ZIP), "levels.json"), JSON.stringify({ made: opt.name || path.basename(ZIP), soon: [...soon], list: list.map(({ id, name, source, set, sketch, level, terrain, engine }) => ({ id, name, source, set, sketch, level, terrain, engine })), others }, null, 1));
 console.log(`${list.length} gods from the app's list, ${others.length} older levels kept as live; sets: ${sets.map(s => s.dir).join(", ")}`); fs.rmSync(tmp, { recursive: true });

@@ -11,7 +11,7 @@ const files = d => fs.readdirSync(d, { withFileTypes: true, recursive: true }).f
 // a picture by what it shows: copies saved in the shared folder carry an extra tag that changes the file but not the picture
 const md5 = f => { const b = fs.readFileSync(f), h = crypto.createHash("md5"); if (!f.endsWith(".png")) return h.update(b).digest("hex");
   for (let i = 8; i + 8 <= b.length;) { const n = b.readUInt32BE(i), t = b.toString("latin1", i + 4, i + 8); if (/^(IHDR|PLTE|tRNS|IDAT)$/.test(t)) h.update(b.subarray(i + 4, i + 8 + n)); i += 12 + n; } return h.digest("hex"); };
-const plain = s => s.replace(/<metadata>[\s\S]*?<\/metadata>\n?/g, "").replace(/ xmlns:c2pa="[^"]*"/g, "").replace(/\.\.\/v2[a-z]?\//g, "../").replace(/-v2\//g, "/").replace(/\.\.\/gods\//g, "../").replace(/ - \(window\.GNG_INSET \|\| 0\)/g, "");
+const plain = s => s.replace(/<metadata>[\s\S]*?<\/metadata>\n?/g, "").replace(/ xmlns:c2pa="[^"]*"/g, "").replace(/\.\.\/v2[a-z]?\//g, "../").replace(/-v2\//g, "/").replace(/\.\.\/gods\//g, "../").replace(/ - \(window\.GNG_INSET \|\| 0\)/g, "").replace(/\bnext: \{ href: "[^"]*", name: "[^"]*" \}/g, "next");   // which god comes next is each list's own
 const SHELL = /GNG_full|GNG_edge|GNG_cl|GNG_fill|GNG_INSET|humb stick|humb controls|Thumb: a stick|\["thumb"|arrows or the joystick|return \{ x: E && W|const clampView|availW = Math\.min|left half of the maze/;
 const lines = (a, b) => { const A = new Set(plain(a).split("\n")), B = new Set(plain(b).split("\n")); return [...[...A].filter(l => !B.has(l)), ...[...B].filter(l => !A.has(l))].filter(l => l.trim() && !SHELL.test(l)); };
 const gods = JSON.parse(rd(APP + "/gods.json")), out = {}, extra = []; let bad = 0;
