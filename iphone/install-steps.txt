@@ -10,4 +10,4 @@ Gods N Goats {n}: a separate app, beside your earlier ones
 The new icon has a yellow {n} on it, and its first screen says "{version}".
 If the iPhone says Untrusted Developer: Settings > General > VPN & Device Management > your Apple Account > Trust.
 With a free account each app stops opening after 7 days. Press Run again to renew it.
-A free account can have 3 apps like this on one iPhone at a time. To make room, delete an older one from the phone; its Xcode project can put it back.
+A free account can have 3 apps like this on one iPhone at a time. To make room, delete the one with the lowest number from the phone; its Xcode project can put it back.
