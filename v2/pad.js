@@ -48,7 +48,9 @@ body.phone.playing:not(.rot) .wrap{position:relative;min-height:100vh;min-height
 #padAsk h2{font:700 24px/1.15 Inter,system-ui,sans-serif;margin:0 0 6px}
 #padAsk p{margin:0 0 14px;font-size:15px}
 @media(max-height:420px){#padAsk .box{padding:12px 16px}#padAsk h2{font-size:20px}#padAsk p{margin-bottom:8px;font-size:14px}.padpick button{min-height:52px}}
-#nav .padpick{flex-basis:100%}`;
+#nav .padpick{flex-basis:100%}
+@media(min-width:560px){.padpick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.phone.playing .tvtip{display:none!important}`;
   document.head.append(css);
   const icon = ([k, s]) => {   // a tiny phone held sideways, with the control on its side
     const x = s === "left" ? 16 : 42, b = s === "left" ? 46 : 12;
