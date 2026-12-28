@@ -75,7 +75,7 @@ final class JoystickView: UIView {
     static func vector(_ dx: CGFloat, _ dy: CGFloat, running: Bool) -> CGVector {
         let d = hypot(dx, dy), push = d / ring
         guard push > still else { return .zero }
-        let size = running ? 1 : 0.35 + 0.57 * min(1, (push - still) / (1 - still))
+        let size = running ? 1 : 0.35 + 0.5 * min(1, (push - still) / (1 - still))
         return CGVector(dx: dx / d * size, dy: dy / d * size)
     }
 

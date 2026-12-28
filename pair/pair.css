@@ -1,29 +1,21 @@
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--green:#2c5424;--deep:#1d3b18;--cream:#fbf6e6;--gold:#f2c230;--line:#0b0805;--ink:#1d1b18}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--cream);font:17px/1.45 Inter,system-ui,sans-serif}
-main{position:fixed;inset:0}
-h1,h2{font:400 clamp(30px,5vw,52px)/1.05 Marcellus,Georgia,serif;margin:0 0 10px;text-wrap:balance}
-p{margin:0 0 12px}
-button{font:700 18px/1.2 Inter,system-ui,sans-serif;min-height:52px;padding:10px 26px;border:3px solid var(--line);border-radius:999px;background:var(--cream);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button.main{background:var(--gold)}
-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-
-/* the big screen */
-#frameBox{position:absolute;inset:0;overflow:hidden}
-#frameBox iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:var(--deep)}
-#call{position:absolute;inset:0;display:grid;place-items:center;background:rgba(12,26,10,.96);padding:24px;text-align:center;z-index:2}
-#call>div{max-width:640px}
-#call p{font-size:clamp(17px,2vw,24px)}
-#callNote{color:var(--gold);font-weight:700}
-#corner{position:absolute;right:20px;bottom:18px;z-index:1;display:flex;gap:12px;align-items:center;transition:opacity .4s}
-#corner.quiet{opacity:0;pointer-events:none}
-#corner button{min-height:44px;font-size:16px;padding:6px 18px}
-#cornerNote:not(:empty){padding:8px 16px;border-radius:999px;background:rgba(11,8,5,.8)}
-
-/* the phone */
-#stick{background:var(--green);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* The link between two screens. Everything sits in #pair, over the level's own page. */
+[data-screen=stick],[data-screen=stick] body{overflow:hidden!important;overscroll-behavior:none;height:100%}
+[data-screen=stick] .wrap,[data-screen=""] .wrap{display:none!important}
+#pair{--green:#2c5424;--cream:#fbf6e6;--gold:#f2c230;--line:#0b0805;--ink:#1d1b18;color:var(--cream);font:17px/1.45 Inter,system-ui,sans-serif}
+#pair *{box-sizing:border-box;min-width:0}
+#pair [hidden]{display:none!important}
+#pair h2{font:400 clamp(30px,5vw,50px)/1.08 Marcellus,Georgia,serif;margin:0;text-wrap:balance}
+#pair p{margin:0}
+#pair button{font:700 18px/1.2 Inter,system-ui,sans-serif;min-height:52px;padding:10px 26px;border:3px solid var(--line);border-radius:999px;background:var(--cream);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#pair button.main{background:var(--gold)}
+#pair button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#sheet{position:fixed;inset:0;z-index:60;overflow:auto;background:rgba(24,46,20,.97);display:grid;place-items:center;padding:24px;text-align:center}
+#sheetIn{width:min(100%,560px);display:grid;gap:14px}
+#sheet .say{font-weight:700;color:var(--gold)}
+#pair #sheet .small{font-size:14px;color:inherit;opacity:.8}
+#useStick{margin:4px 0 12px;font-size:15px;background:#fff;padding:8px 18px}
+#sheet .bad{font-weight:700;padding:10px 14px;border:2px solid #ff8fa6;border-radius:14px}
+#stick{position:fixed;inset:0;z-index:50;background:var(--green);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #pad{position:absolute;inset:0;touch-action:none;overflow:hidden}
 #ring,#knob{position:absolute;top:0;left:0;pointer-events:none;will-change:transform}
 #ring{width:176px;height:176px;margin:-88px 0 0 -88px;border:4px solid rgba(251,246,230,.45);border-radius:50%;background:rgba(0,0,0,.22)}
@@ -31,15 +23,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .run #ring{border-color:#ff5a7d;border-width:7px}
 #knob{width:80px;height:80px;margin:-40px 0 0 -40px;border:4px solid var(--line);border-radius:50%;background:var(--gold);display:grid;place-items:center}
 #knob img{height:58px;width:auto;pointer-events:none}
-#hint{position:absolute;left:24px;right:24px;bottom:22px;margin:0;text-align:center;opacity:.9;pointer-events:none;font-size:16px}
+#hint{position:absolute;left:24px;right:24px;bottom:22px;text-align:center;opacity:.9;pointer-events:none;font-size:16px}
 .held #hint{opacity:0}
-#bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;pointer-events:none}
-#bar button{pointer-events:auto;min-height:46px;font-size:17px;padding:6px 22px}
+#pbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;pointer-events:none}
+#pair #pbar button{pointer-events:auto;min-height:46px;font-size:17px;padding:6px 22px}
 #score{font-weight:600}
-#tapper{position:absolute;inset:0;width:100%;border:0;border-radius:0;background:var(--green);color:var(--cream);font-size:26px;white-space:pre-line}
-#panel{position:absolute;inset:0;overflow:auto;background:var(--green);padding:24px;display:grid;place-items:center;text-align:center}
-#panel>div{width:min(100%,420px);display:grid;gap:12px}
-#panel p{margin:0}
-#panel .pick{font-weight:700}
-#panel .small{font-size:15px;opacity:.9}
+#pair #tapper{position:absolute;inset:0;width:100%;border:0;border-radius:0;background:var(--green);color:var(--cream);font-size:26px;white-space:pre-line}
+#corner{position:fixed;right:20px;bottom:18px;z-index:55;display:flex;gap:12px;align-items:center;transition:opacity .4s}
+#corner.quiet{opacity:0;pointer-events:none}
+#pair #corner button{min-height:44px;font-size:16px;padding:6px 18px}
+#cornerNote:not(:empty){padding:8px 16px;border-radius:999px;background:rgba(11,8,5,.8)}
 @media(prefers-reduced-motion:reduce){#corner{transition:none}}

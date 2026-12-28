@@ -3,13 +3,14 @@
 //                   GNG_APP.next()       skip the opening, close a pause     GNG_APP.pause(on) GNG_APP.restart()
 //                   GNG_APP.tv(on, sharp) the maze is on a TV, and how many screen dots a page dot covers there
 //   maze -> phone:  one small message whenever something changed (see report())
-// No level file is edited for this. If a level offers its own stick (window.GNG_stick), that is used; otherwise
+// No level file is edited for this. If a level has its own way in (window.GNG.setStick), that is used; otherwise
 // the stick is fed in as a finger dragging far outside the picture, so no stick is drawn on the TV.
 (() => {
   if (window.GNG_APP) return;
   const root = document.documentElement, inApp = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.goats),
-    send = m => { try { if (inApp) webkit.messageHandlers.goats.postMessage(m); else if (parent !== window) parent.postMessage({ gng: m }, "*"); } catch (_) { /* alone in a tab */ } };
-  let tv = false, sharp = 0, paused = false;
+    send = m => { try { if (inApp) webkit.messageHandlers.goats.postMessage(m); else if (window.GNG_HOST) window.GNG_HOST(m); } catch (_) { /* alone in a tab */ } };
+  let tv = false, sharp = 0, big = 1, paused = false;
+  const v2 = () => window.GNG && typeof window.GNG.setStick === "function" ? window.GNG : null;   // Persephone version 2 has its own way in (levels.js)
   root.classList.add("gng-app");
 
   // On a TV the page is not a phone's page: no upright card, no turned maze.
@@ -21,6 +22,11 @@
   };
   const ownRatio = window.devicePixelRatio || 1;
   Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => tv && sharp ? sharp : ownRatio });
+  // big: how many times larger than its own layout the page is drawn on the TV (pair/ scales it; the app zooms the web view instead)
+  for (const side of ["innerWidth", "innerHeight"]) {
+    const d = Object.getOwnPropertyDescriptor(window, side); if (!d || !d.get) continue;
+    Object.defineProperty(window, side, { configurable: true, get: () => d.get.call(window) / (tv ? big : 1) + (tv && side === "innerHeight" && v2() ? 70 : 0), set: d.set });   // version 2 keeps 70 dots free under the maze on a computer; on a TV it fills the picture
+  }
   document.addEventListener("DOMContentLoaded", () => {   // the maze fills the TV the way it fills a phone (app/app.js)
     const was = window.GNG_full || (() => false);
     window.GNG_full = () => (tv && !cardUp()) || was();
@@ -32,9 +38,9 @@
   css.textContent = `
 .gng-app .tvmode,.gng-app .tvtip,.gng-app #nav .grid,.gng-app #nav a.main,.gng-app #nav h2{display:none!important}
 .gng-tv,.gng-tv body{overflow:hidden!important;background:#1d3b18}
-.gng-tv .wrap{position:fixed;inset:0;max-width:none;margin:0;padding:0;overflow:hidden}
-.gng-tv header,.gng-tv .note,.gng-tv details,.gng-tv .card .small{display:none!important}
-.gng-tv #stage{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;align-items:center}
+.gng-tv .wrap{position:fixed;top:0;left:0;width:calc(100vw / var(--big,1));height:calc(100vh / var(--big,1));transform:scale(var(--big,1));transform-origin:0 0;max-width:none;margin:0;padding:0;overflow:hidden}
+.gng-tv #navOpen,.gng-tv.gng-v2 .hud,.gng-tv.gng-v2 #msg,.gng-tv header,.gng-tv .note,.gng-tv details,.gng-tv .card .small{display:none!important}
+.gng-tv #stage{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;align-items:center;background:#1d3b18}
 .gng-tv canvas{border-radius:0}
 .gng-tv .hud{position:absolute;z-index:2;top:22px;left:32px;right:30%;margin:0;pointer-events:none}
 .gng-tv .chip{font-size:20px;padding:4px 16px;opacity:.95}
@@ -43,8 +49,9 @@
 .gng-tv #overlay{border-radius:0;padding:24px}
 .gng-tv #overlay .card{max-width:820px;gap:28px;padding:26px 32px}
 .gng-tv .card img.who{width:220px}
+.gng-tv .card .brandmark,.gng-tv .card .icons{display:none}
 .gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
-#gngPause{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
+#gngPause{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
 #gngPause[hidden]{display:none}`;
   document.addEventListener("DOMContentLoaded", () => document.head.append(css));
 
@@ -65,7 +72,7 @@
   function stick(x, y) {
     const on = (x || y) && mode() === "play" && !window.levelPaused;
     if (!on) x = y = 0;
-    if (typeof window.GNG_stick === "function") { window.GNG_stick(x, y); return; }
+    const g = v2(); if (g) { if (on) g.setStick(x, y); else g.releaseStick(); finger = !!on; return; }
     if (on && !finger) { finger = true; far("pointerdown", 0, 0); }
     if (on) far("pointermove", x, y); else if (finger) { finger = false; far("pointerup", 0, 0); }
   }
@@ -99,18 +106,19 @@
   setInterval(report, 100);
 
   window.GNG_APP = {
-    stick, pause, next() { key("Enter"); report(); }, restart() { pause(false); key("r"); report(); },
+    stick, pause, next() { const g = v2(); if (g) g.tap(); else key("Enter"); report(); }, restart() { pause(false); key("r"); report(); },
     press(i) { const b = cardButtons()[i]; if (b) b.click(); report(); },
     again() { last = ""; report(); },
-    tv(on, dots) {
-      tv = !!on; sharp = dots || 0; root.classList.toggle("gng-tv", tv); loud();
+    // another map, straight from a pause: the level's own Easy, Medium and Hard buttons
+    maps: () => [...document.querySelectorAll("[data-level]")].map(b => b.textContent.trim()),
+    map(i) { const b = document.querySelectorAll("[data-level]")[i]; if (!b) return; pause(false); b.click(); report(); },
+    tv(on, dots, times) {
+      tv = !!on; sharp = dots || 0; big = times || 1; root.style.setProperty("--big", tv ? big : 1); root.classList.toggle("gng-tv", tv); loud(); if (v2()) v2().showStick(!tv); root.classList.toggle("gng-v2", !!v2());
       if (sign) sign.hidden = !paused || !tv;
       if (document.readyState !== "loading") relayout();
       setTimeout(relayout, 250);
     },
     peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: g.hero && [g.hero.x, g.hero.y], canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
   };
-  // the browser version (pair/) has the maze in a frame and asks by message instead
-  addEventListener("message", e => { const d = e.data; if (e.source === parent && parent !== window && d && typeof d.gngDo === "string" && Object.hasOwn(GNG_APP, d.gngDo)) GNG_APP[d.gngDo](...(Array.isArray(d.a) ? d.a : [])); });
   document.addEventListener("DOMContentLoaded", () => send({ ready: true }));
 })();
