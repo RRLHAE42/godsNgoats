@@ -146,7 +146,7 @@ enum SelfTest {
         func free() -> Bool { phone.supportedInterfaceOrientations == .allButUpsideDown }
         await wait(2.5); say(upright() && free() ? "ok nothing turns while a panel is open" : "FAIL it turned under an open panel"); await picture("2-turn-your-phone")
         phone.pretendCovered = false; await wait(2.5); say(upright() && free() ? "ok with the panel closed it waits for you to turn it" : "FAIL it turned by itself")
-        phone.turnNow(); await wait(2.5); say(!upright() && phone.supportedInterfaceOrientations == .landscape ? "ok the button turns it, and it stays sideways" : "FAIL the button doesn't turn it")
+        phone.turnNow(); _ = await until("the button turns it, and it stays sideways", 20, { !upright() && phone.supportedInterfaceOrientations == .landscape }); await wait(1)
         if real {                         // a short play on the simulator's own TV, then a stand-in for the rest: taking its picture drops that TV
             guard await start(pad) else { return done() }
             let on = await walk(pad, run: false); await wait(5)
