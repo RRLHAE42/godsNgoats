@@ -63,3 +63,7 @@ when a gate opens or shuts.
 Themis (seated, standing, ringing the bell), Python (coiling, 2 frames; asleep on a pan; moving over), the LaMancha goat,
 Balance gate, Stone rail and its corner, Small, Medium and Big weight, Tripod bowl, Rule tablet, Scale pan, Court floor,
 Oracle tripod.
+
+## The ground
+
+- The ground (Dec 28): Kelly's new floor pack, ../terrain/art/floors/ (Kelly: "I love your new floor packs. Use them throughout."): Sand path (the Agora stone under each scale pan), with Mud A on the mud squares and round edges (the floor picks are AI assumptions). `mud.png` here and the meadow path are no longer drawn. Before that: the shared Meadow path.

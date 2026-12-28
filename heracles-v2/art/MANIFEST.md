@@ -15,7 +15,8 @@ Borrowed from Kelly's other art, as the design says:
 - `mud.png`: Shared / Mud (7:24552), the same file as athena-v2/art/mud.png.
 - `pen.png`: Persephone / Pen, summer (7:24979), the same file as persephone/art/pen.png.
 - `clean/shep-*.png`: Kelly's shepherd, copied from hades-v2/art/clean/ (originally persephone/art/clean/).
-- The ground: the shared Meadow path (../terrain/art/meadow-path-1 to 3), as the design's maps show until Dry path is drawn.
+- The ground (Dec 28): Kelly's new floor pack, ../terrain/art/floors/ (Kelly: "I love your new floor packs. Use them throughout."): Orchard path, with Mud A on the mud squares and round edges (the floor picks are AI assumptions). `mud.png` here and the meadow path are no longer drawn. Before that:
+  The ground: the shared Meadow path (../terrain/art/meadow-path-1 to 3), as the design's maps show until Dry path is drawn.
 
 ## The design's labeled placeholders (`standin/`, `push/`), until Kelly draws them
 
