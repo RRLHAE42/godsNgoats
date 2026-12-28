@@ -87,11 +87,18 @@ function makePush() {
   L.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "I") PUSHW.add(y * W + x, "floor"); }));
 }
 // this level's side of the pushable walls: who stands on tiles, what may open later, where a wall may slide (AI assumption)
-const pushBodies = () => [siren, per && !per.gone && per].filter(o => o && o.x != null).map(o => ({ x: o.x, y: o.y, r: .32 }));
+// Dec 28 (Kelly: "you should be able to walk past monsters"): the Siren doesn't hold a pushed wall up; she steps out of its way
+const pushBodies = () => [per && !per.gone && per].filter(o => o && o.x != null).map(o => ({ x: o.x, y: o.y, r: .32 }));
 const pushMaybeOpen = i => grid[i] === "pond";   // the pond freezes over in winter
 const pushFloorOK = i => ["floor", "mud"].includes(grid[i]);
 const pushFieldGroup = i => null;
-const pushMoved = (a, b) => {};
+const pushMoved = (a, b) => {
+  if (!siren || (idx(siren.x, siren.y) !== b && siren.ty * W + siren.tx !== b)) return;
+  const bx = b % W, by = (b / W) | 0, on = [bx - a % W, by - ((a / W) | 0)];   // straight on first, then to the sides, then back
+  for (const [dx, dy] of [on, [on[1], on[0]], [-on[1], -on[0]], [-on[0], -on[1]]]) if (sirenWalks(tileAt(bx + dx, by + dy)) || by * W + bx + dy * W + dx === a) {
+    siren.eatT = 0; siren.px = bx; siren.py = by; siren.tx = bx + dx; siren.ty = by + dy; return;
+  }
+};
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
@@ -293,15 +300,15 @@ if (onClaude) try { Promise.resolve(window.claude.use("permissions")).then(p => 
 
 // the plain lines (AI assumption wording)
 const WHY = {
-  app: "Tilt needs Safari. Open this game in Safari to steer by tilting. The thumb stick still steers.",
-  denied: "Tilt wasn't allowed, so the thumb stick still steers. To ask again, reload this game (or close and reopen Safari) and pick Tilt.",
+  app: "Tilt needs Safari. Open this game in Safari to steer by tilting. Your thumb controls still steer.",
+  denied: "Tilt wasn't allowed, so your thumb controls still steer. To ask again, reload this game (or close and reopen Safari) and pick Tilt.",
   blocked: "Motion is blocked for this game. Allow motion in its Permissions menu on claude.ai, then pick Tilt again.",
-  silent: "No tilt is coming through in this browser, so the thumb stick still steers. Tilt needs Safari on an iPhone.",
+  silent: "No tilt is coming through in this browser, so your thumb controls still steer. Tilt needs Safari on an iPhone.",
   again: "Motion is allowed. Pick Tilt once more to turn it on.",
   play: "Motion is allowed. Tilt turns on when you tap a map to start.",
   asking: "Asking this phone for tilt…",
   wait: "Still checking this phone for tilt. Pick Tilt again in a moment.",
-  tvThumb: "On a TV, the thumb stick is still steering. To fly by tilting, pick Tilt above."
+  tvThumb: "On a TV, your thumb controls are still steering. To fly by tilting, pick Tilt above."
 };
 function failTilt(why) {
   tiltBusy = false; keepSteer("thumb"); input.tx = input.ty = 0;
@@ -476,12 +483,12 @@ function syncSteerUI() {
   document.head.append(st);
   const f = document.createElement("div"); f.className = "steer"; f.setAttribute("role", "radiogroup"); f.setAttribute("aria-label", "Steer");
   const t = document.createElement("span"); t.textContent = "Steer:"; f.append(t);
-  for (const [v, name] of [["thumb", "Thumb"], ["tilt", "Tilt"]]) {
+  for (const [v, name] of [["thumb", "Thumb controls"], ["tilt", "Tilt"]]) {
     const l = document.createElement("label"), i = document.createElement("input"); i.type = "radio"; i.name = "gngsteer"; i.value = v;
     // click, not change: a second tap on Tilt (after "Pick Tilt once more") must ask again
     i.addEventListener("click", () => setSteer(v)); l.append(i, document.createTextNode(name)); f.append(l); steerUI.push(i);
   }
-  const s = document.createElement("small"); s.textContent = "Thumb: a stick appears where you put your thumb on the left half. Tilt: tilt the phone to roll the shepherd (on a TV, turn on Playing on a TV)."; f.append(s);
+  const s = document.createElement("small"); s.textContent = "Thumb controls: pick arrows or a joystick, on the left or the right, below. Tilt: tilt the phone to roll the shepherd (on a TV, turn on Playing on a TV)."; f.append(s);
   steerWhy = document.createElement("p"); steerWhy.className = "why"; steerWhy.setAttribute("role", "status"); steerWhy.hidden = true; f.append(steerWhy);
   const tv = nav.querySelector(".tvmode"), top = nav.querySelector(".top");
   if (tv) tv.before(f); else if (top) top.after(f); else nav.prepend(f);
@@ -496,8 +503,8 @@ function steerNote() {
   const n = $("controlsNote"); if (!n) return;
   const tilt = steerMode() === "tilt" && isPhone();
   n.textContent = tilt && tiltLive() ? (TERRAIN.steer ? TERRAIN.steer.how() : "Tilt phone to steer.")
-    : tilt ? "Tilt is picked. It turns on when you tap a map to start; if no tilt comes through, the thumb stick steers."
-    : isPhone() ? "Put your thumb down on the left half of the maze and push to walk. Push to the edge to run. Tilt is in the Menu."
+    : tilt ? "Tilt is picked. It turns on when you tap a map to start; if no tilt comes through, your thumb controls steer."
+    : isPhone() ? "The arrows or the joystick walk. Hold Run to hurry: running scares the goats. Change your controls in the Menu."
     : "Arrow keys or WASD to move, Shift to run. R restarts.";
 }
 // ---------- always landscape on phones ----------
@@ -717,7 +724,8 @@ function endOpen() {
   speak("goal", null);
 }
 function skipOpen() { if (state === "open") endOpen(); }
-const clampView = (o) => { const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v)); return { x: cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };
+const clampView = (o) => { const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v)); const E = window.GNG_edge, wide = v => Math.max(VW / 2 - E.l, Math.min(W * T - VW / 2 + E.r, v));   // Dec 28, web: with thumb controls over the maze (v2/pad.js) the view may slide past its two ends
+  return { x: E && W * T > VW ? wide(o.x * T) : cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };
 const openView = () => {
   const t = opn ? opn.t : 0, pen = { x: penBox.x + penBox.w * .5 + .5, y: penBox.y + penBox.h * .5 };
   if (t < OPEN.run[0]) return clampView(pen);
@@ -892,8 +900,7 @@ function step(dt) {
       if (n) { for (const g of [...flock]) { g.st = "lured"; g.grace = 0; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "♪"); }
         say(`You walked into the Siren's song and ${n} goat${n === 1 ? "" : "s"} left you for her! Get out of her circle, then touch them to pull them back.`); }
     }
-    const hd = dist(siren, hero);
-    if (hd < .8) { hero.vx += (hero.x - siren.x) / hd * 6; hero.vy += (hero.y - siren.y) / hd * 6; }
+    // Dec 28 (Kelly: "I should be able to walk past her, but the goats can't"): she no longer pushes the shepherd away
   }
 
   // Persephone strolls the paths in summer; goats in her circle multiply
