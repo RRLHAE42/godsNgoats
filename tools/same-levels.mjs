@@ -3,7 +3,10 @@
 // Compares, god by god: the maps, the god's rules, the picture list, every picture, the ground rules and the engine.
 // Only the shell may differ: addresses, the thumb controls' words, and the lines that fit the maze to a phone's screen.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
-const [WEB, APP] = process.argv.slice(2), rd = f => fs.readFileSync(f, "utf8"), has = f => fs.existsSync(f);
+import os from "node:os"; import { unpack } from "./pack-pictures.mjs";
+const [WEB0, APP] = process.argv.slice(2), WEB = fs.mkdtempSync(path.join(os.tmpdir(), "same-")); fs.cpSync(WEB0, WEB, { recursive: true }); for (const d of fs.readdirSync(WEB)) if (fs.statSync(path.join(WEB, d)).isDirectory()) unpack(path.join(WEB, d));   // the pictures back out of their packs, on a copy
+process.on("exit", () => fs.rmSync(WEB, { recursive: true, force: true }));
+const rd = f => fs.readFileSync(f, "utf8"), has = f => fs.existsSync(f);
 const files = d => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter(e => e.isFile()).map(e => path.relative(d, path.join(e.parentPath, e.name))).sort();
 // a picture by what it shows: copies saved in the shared folder carry an extra tag that changes the file but not the picture
 const md5 = f => { const b = fs.readFileSync(f), h = crypto.createHash("md5"); if (!f.endsWith(".png")) return h.update(b).digest("hex");

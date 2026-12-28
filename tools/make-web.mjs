@@ -9,9 +9,11 @@
 //     and Menu, so the levels that aren't on the list keep the live ground and rules, untouched
 //   - only the shell around a level is changed: thumb controls over the maze (v2/pad.js), help text, links, the Menu's list
 //   - the other levels stay as they are live, with the working notes hidden (Kelly said yes, Dec 25; ?notes=1 shows them)
+//   - each level's own pictures go into one file (tools/pack-pictures.mjs), and the build stops above Cloudflare's file limit
 //   - tools/make-app.mjs runs last (home screen layer), then tools/make-zip.sh
 //   - what went in is written to <out.zip's folder>/levels.json, for tools/same-levels.mjs and the alignment list
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { execFileSync as run } from "node:child_process"; import { fileURLToPath } from "node:url";
+import { pack } from "./pack-pictures.mjs";
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), args = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < args.length; i++) if (args[i].startsWith("--")) opt[args[i].slice(2)] = args[++i]; else pos.push(args[i]);
 const [LIVE, OUT, ZIP] = pos.map(p => path.resolve(p)), stop = m => { console.error("STOPPED: " + m); process.exit(1); };
@@ -109,7 +111,12 @@ list.forEach((g, i) => {
 const repoNav = rd(REPO + "/nav.js"), i0 = repoNav.indexOf("// Player mode (Dec 26)"), i1 = repoNav.indexOf("\n})();\n", i0); if (i0 < 0 || i1 < 0) stop("nav.js: the notes block");
 if (!liveNav.includes("GNG_PLAYER")) wr(P + "/nav.js", repoNav.slice(i0, i1 + 7) + "\n" + rd(P + "/nav.js"));
 
-console.log(run("node", [REPO + "/tools/make-app.mjs", P]).toString()); console.log(run("bash", [REPO + "/tools/make-zip.sh", OUT, ZIP]).toString().trim());
+const packed = pack(P); console.log(`${packed.pics} pictures of ${packed.packs} levels travel in ${packed.packs} files`);
+console.log(run("node", [REPO + "/tools/make-app.mjs", P]).toString());
+// Cloudflare, by drag and drop: 1,000 files, 25 MiB each (developers.cloudflare.com/pages/get-started/direct-upload/, read Dec 28). Stop a little before.
+const MOST = 950, all = files(OUT), big = all.filter(f => fs.statSync(path.join(OUT, f)).size > 24 * 1048576);
+if (all.length > MOST) stop(`${all.length} files; Cloudflare takes 1,000 by drag and drop, and this build stops at ${MOST}`); if (big.length) stop("over 24 MiB: " + big.join(", "));
+console.log(`files: ${all.length} of ${MOST}`); console.log(run("bash", [REPO + "/tools/make-zip.sh", OUT, ZIP]).toString().trim());
 const others = fs.readdirSync(P).filter(d => fs.existsSync(`${P}/${d}/levels.js`) && !ids.has(d)).sort();
 wr(path.join(path.dirname(ZIP), "levels.json"), JSON.stringify({ made: opt.name || path.basename(ZIP), list: list.map(({ id, name, source, set, sketch, level, terrain, engine }) => ({ id, name, source, set, sketch, level, terrain, engine })), others }, null, 1));
 console.log(`${list.length} gods from the app's list, ${others.length} older levels kept as live; sets: ${sets.map(s => s.dir).join(", ")}`); fs.rmSync(tmp, { recursive: true });
