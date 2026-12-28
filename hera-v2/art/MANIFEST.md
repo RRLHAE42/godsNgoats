@@ -40,11 +40,30 @@ square"); see ../assets.js. A slide keeps its picture when it moves.
 - From the shared terrain pack: `../terrain/art/meadow-path-1/2/3.png` (the design's maps use the Meadow path) and
   `../terrain/art/mud.png`.
 
+## Kelly's golden apples and giant eye (saved Dec 28)
+
+From `greek-v2-for-app/hera-pieces/` (Kelly's Hera page in the Persephone Figma file, cut out, nothing redrawn). They replace
+what the level drew in code.
+
+- `apples/`: all nine of her golden apples, copied as they are. Where they show (AI assumption):
+  - `apple-pile.png`: the heap of golden apples by Hera in the opening.
+  - `apple-whole.png` and `apple-core.png`: the apples-left count under a tree once goats have eaten from it (a whole apple
+    for each one left, a core for each eaten). Was: gold and gray dots.
+  - Not used yet: apple-bitten, apple-cursed, apple-glowing, apple-half-green, apple-rotten, apple-with-ribbon (there's no
+    gold-goat apple icon in this level to put one on).
+- `eye/giant-eye-shut.png`, `giant-eye-opening.png`, `giant-eye-open.png`: the eye from her peacock power strip, about 200 px
+  wide. Its glow was cut flat at the bottom where the peacock's crest began, so these copies fade the bottom quarter or so to
+  clear (an eased fade, starting just under the lower lid); the originals in hera-pieces are unchanged. The eye opens shut ->
+  opening -> open and shuts the same way back (AI assumption on the timing: a quarter second each side of opening), at one
+  scale for all three, and fades in and out. Was: an eye drawn in code. It no longer looks toward the shepherd (her picture
+  has a fixed pupil).
+
 ## Still to make (a labeled stand-in shows; design: "use the labeled placeholder until then")
 
 - `stand-ins/gold-railing.png`: the design's labeled stand-in for the Gold railing (Hera / Gold railing, 7:54531; its label
   reads "Fence").
 - `stand-ins/shrine.png`: the design's labeled stand-in for Hera's Shrine (Hera / Shrine, 7:54741).
 - Orchard path: not drawn yet; the Meadow path is used, as on the design's maps.
-- Drawn in code until there is a picture: the giant eye, the golden apples in the opening, the gold glow under gold goats.
+- Drawn in code until there is a picture: the gold glow under gold goats. (The giant eye and the golden apples are Kelly's
+  pictures since Dec 28, below.)
 - Not used: Gold railing, corner (no railing corners on these maps), Fountain (the design's version 2 uses the columns).

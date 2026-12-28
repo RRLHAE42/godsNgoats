@@ -36,10 +36,15 @@ goat-walk-b.png, goat-scared.png, goat-faint.png.
 `meadow-path-1/2/3.png` (the ground; "Shared / Meadow path" on the Pieces page is meadow-path-1), `mud.png`,
 `kit/push-wall.png` (the shared push-wall sign).
 
+## Kelly's honey jar (saved Dec 28)
+
+`honey-jar.png`: Kelly's honey jar, made for Circe (Figma "Greece", Circe · Pieces), from `greek-v2-for-app/pan-pieces/`,
+177 x 200, unchanged. It is the honey pot by Pan in the opening (AI assumption to use Circe's jar here); the bee still flies
+round it in code. Was: a honey pot drawn in code.
+
 ## Still to make (a labeled stand-in shows)
 
 - Dance floor (design: "Pictures still to make, use the labeled placeholder until then: Dance floor"):
   `dance-floor-standin.png` is the labeled placeholder "Pan / Dance floor" (17:178387) from the Pieces page.
-- The honey pot in the opening (drawn in code).
 - Not used: Pan / Wall (the old outside edge; the goat wall makes the edge now), Your first floor, Fence corner (not on
   these maps), Large pond (no 6 x 3 pond on these maps), the beehive, haystack and mushroom stump (extras now, per the design).

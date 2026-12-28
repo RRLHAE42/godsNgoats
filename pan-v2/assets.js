@@ -23,6 +23,7 @@
   const shared = {
     land: "meadow", floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
     mud: "../terrain/art/mud.png", fence: "art/fence.png", pen: "art/pen.png", shrine: "art/shrine.png",
+    honey: "art/honey-jar.png",   // Kelly's honey jar (made for Circe, saved Dec 28); for the honey pot in the opening (AI assumption)
     pond: { small: "art/pond-small.png", medium: "art/pond-medium.png", large: "art/pond-large.png" }, walls
   };
   window.ASSETS = {

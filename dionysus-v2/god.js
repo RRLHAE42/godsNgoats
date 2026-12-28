@@ -25,7 +25,8 @@
 //  the next harvest; a drunk goat wobbles (it still follows you) and stays calm; Kitty only goes after goats once you've met
 //  him (the one stop), like Cerberus; his ring (1.6 squares) is how close he must get to pounce and how far a pounce startles
 //  goats; walk within 1.3 of him to shoo him; the wine spreads to up to 2 path squares beside a barrel, as in version 1
-//  (Kelly then: "it should flood the map a little"); the scene's timings (about 3.4 s); the code-drawn grape column.
+//  (Kelly then: "it should flood the map a little"); the scene's timings (about 3.4 s). (Dec 28: the grape column and dolphin edge are
+//  Kelly's pictures now; the code-drawn ones below are only a fallback.)
 // ============================================================
 window.GOD = (() => {
   let E = null, L = null, dio = null, kitty = null, dioHome = new Set(), vines = [], vineAt = new Set(), wine = new Map(), kinds = new Map();
@@ -413,7 +414,7 @@ window.GOD = (() => {
       const im = w.src && E.art(w.src);
       E.shadow(px + T / 2, py + T * .86, T * .42);
       if (im) { E.drawFit(im, px - T * .03, py - T * .06, T * 1.06, T * 1.06); return; }
-      // the grape column, drawn in code until Kelly's drawing is exported (AI assumption): a pale stone column, grapes on top
+      // fallback only (Kelly's grape column is art/pieces/col-grape.png): a pale stone column, grapes on top, if it fails to load
       const lw = Math.max(1.5, T / 26); ctx.save(); ctx.lineWidth = lw; ctx.strokeStyle = "#0b0805";
       ctx.fillStyle = "#e9dcc2"; ctx.beginPath(); ctx.roundRect(px + T * .3, py + T * .22, T * .4, T * .62, T * .04); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "rgba(11,8,5,.35)"; for (const f of [.4, .5, .6]) { ctx.beginPath(); ctx.moveTo(px + T * f, py + T * .26); ctx.lineTo(px + T * f, py + T * .8); ctx.stroke(); }

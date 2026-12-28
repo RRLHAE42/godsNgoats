@@ -18,8 +18,8 @@
 //  can't be caught again for a moment (1.5 s) so it doesn't bounce straight back; a small count shows over a caught goat; the
 //  satyr catches goats only once you've met her (the one stop), as Cerberus does in Hades version 2; the heap lasts 1 s and
 //  the heaped goats stay in your herd; the herd's 1.5 times is the goats' own catch-up, scatter and follow speeds (the
-//  shepherd's pace is his own, except on the dance floor); the scene lasts 2.8 s; the honey pot is drawn in code until Kelly
-//  draws one; the pipe and stamp sounds.
+//  shepherd's pace is his own, except on the dance floor); the scene lasts 2.8 s; the honey pot is Kelly's honey jar made for
+//  Circe (Dec 28); the pipe and stamp sounds.
 // ============================================================
 window.GOD = (() => {
   let E = null, L = null, pan = null, satyr = null, thieves = [], scene = null, met = false, jigT = 0, wallArt = [], ponds = [];
@@ -200,12 +200,14 @@ window.GOD = (() => {
       at: (id, goats) => id === "sniff" ? goats[0] : id === "hello" ? pan : null,
       food: () => pan ? { x: pan.x + .62, y: pan.y + .22 } : null,
       scent: "rgba(230,170,40,.6)",
-      drawFood(f, t) {   // a honey pot (AI assumption: drawn in code until Kelly draws one), with a drip and a bee
-        const ctx = E.ctx, T = E.T, x = f.x * T, y = f.y * T, r = T * .22;
+      drawFood(f, t) {   // Kelly's honey jar (made for Circe; AI assumption to use it here), with a bee; drawn in code if it's missing
+        const ctx = E.ctx, T = E.T, x = f.x * T, y = f.y * T, r = T * .22, jar = E.art(E.assets.honey);
         ctx.save(); ctx.lineWidth = Math.max(1.2, T / 30); ctx.strokeStyle = "#0b0805";
+        if (jar) E.drawFit(jar, x - T * .29, y - T * .4, T * .58, T * .62);
+        else {
         ctx.fillStyle = "#c98a3a"; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.05, 0, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#e9b23a"; ctx.beginPath(); ctx.ellipse(x, y - r * .95, r * .78, r * .28, 0, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#f6c94a"; ctx.beginPath(); ctx.moveTo(x - r * .55, y - r * .85); ctx.quadraticCurveTo(x - r * .5, y - r * .2, x - r * .35, y - r * .1 + Math.sin(t * 3) * r * .08); ctx.quadraticCurveTo(x - r * .25, y - r * .4, x - r * .2, y - r * .85); ctx.fill();
+        ctx.fillStyle = "#f6c94a"; ctx.beginPath(); ctx.moveTo(x - r * .55, y - r * .85); ctx.quadraticCurveTo(x - r * .5, y - r * .2, x - r * .35, y - r * .1 + Math.sin(t * 3) * r * .08); ctx.quadraticCurveTo(x - r * .25, y - r * .4, x - r * .2, y - r * .85); ctx.fill(); }
         ctx.fillStyle = "#fbf6e6"; ctx.font = `700 ${Math.max(8, T * .16)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         const bx = x + Math.cos(t * 2.4) * r * 1.6, by = y - r * 1.4 + Math.sin(t * 4.8) * r * .4;
         ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.ellipse(bx, by, r * .22, r * .15, 0, 0, 7); ctx.fill(); ctx.stroke();

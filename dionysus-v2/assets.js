@@ -12,11 +12,9 @@
 //   J:       0 Carved stone, 1 Grape crate, 2 Amphora in straw, 3 Vine trellis (they slide; the picture goes with the piece)
 //   I:       Cracked barrel
 //   v:       the vine on its stake, Kelly's growth strip (stage 2 leafy, 3 flowers, 4 green grapes, 5 purple, 6 withered)
-//  Stand-ins (the design's "Pictures still to make", and two of Kelly's walls this build could not export from Figma):
-//   - Dolphin wall (edge) and Grape column: Kelly's drawings are in Figma ("Shared / Dolphin wall" 17:178103 and "Dionysus /
-//     Grape column" 17:178377) but could not be downloaded here. Until they are saved as art/pieces/wall-dolphin.png and
-//     art/pieces/col-grape.png (then set edge and column below), the edge is Kelly's grapevine wall with a dark band and the
-//     grape column is drawn in code (AI assumption).
+//  Stand-ins (the design's "Pictures still to make"):
+//   - (Dec 28) Kelly's Dolphin wall (edge) and Grape column are now her own pictures, art/pieces/wall-dolphin.png and
+//     art/pieces/col-grape.png; the code-drawn column and the darkened grapevine edge stay in god.js only as a fallback.
 //   - Vineyard rail (the fence): the shared fence v2 (Persephone's look), as version 1 did.
 //   - Shrine: Kelly's Persephone shrine, as version 1 did.
 //  The ground is the shared terrain pack's vineyard (paths, mud and the wine puddle), as in version 1.
@@ -24,16 +22,16 @@
 (() => {
   const P = "art/pieces/";
   const walls = {
-    edge: null,                       // stand-in: Kelly's Dolphin wall still to export (see above); the grapevine wall with a band
+    edge: P + "wall-dolphin.png",     // Kelly's Dolphin wall ("Shared / Dolphin wall", saved Dec 28)
     inside: P + "grape-wall.png",
-    column: null,                     // stand-in: Kelly's Grape column still to export; drawn in code
+    column: P + "col-grape.png",      // Kelly's Grape column ("Dionysus / Grape column", saved Dec 28)
     vat: P + "vat.png",
     J: ["stone", "crate", "amphora", "trellis"].map(n => P + n + ".png"),
     I: P + "barrel-cracked.png"
   };
   const shared = { land: "vineyard", floor: ["../terrain/art/vineyard-path-1.png", "../terrain/art/vineyard-path-2.png"], mud: "../terrain/art/mud.png",
     wine: "../terrain/art/wine-puddle.png", fence: "art/fence-v2.png", fenceAlong: "art/fence-v2-along.png", pen: "art/pen.png", shrine: "art/shrine.png",
-    walls, wallList: [walls.inside, walls.vat, walls.I, ...walls.J] };
+    walls, wallList: [walls.edge, walls.inside, walls.column, walls.vat, walls.I, ...walls.J] };
   window.ASSETS = {
     leafy: Object.assign({}, shared, { icon: "art/clean/dionysus.png", tint: null }),
     harvest: Object.assign({}, shared, { icon: "art/clean/dionysus-power.png", tint: "rgba(120,30,110,0.06)" }),

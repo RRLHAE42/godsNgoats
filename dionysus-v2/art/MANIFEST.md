@@ -47,12 +47,14 @@ Pieces".
 - `shrine.png`: Kelly's Persephone shrine (the design: Shrine still to make).
 - `fence-v2.png`, `fence-v2-along.png`: the shared fence v2 (the design: Vineyard rail still to make).
 
-## Not here yet (could not be exported from Figma in this build)
+## Kelly's Dolphin wall and Grape column (saved Dec 28, `pieces/`)
 
-- Dolphin wall ("Shared / Dolphin wall", 17:178103), the outside edge: Kelly's grapevine wall with a dark wash stands in.
-  Save it as `pieces/wall-dolphin.png` and set `walls.edge` in `../assets.js`.
-- Grape column ("Dionysus / Grape column", 17:178377): drawn in code (a pale column with grapes) until it is saved as
-  `pieces/col-grape.png` and set as `walls.column` in `../assets.js`.
+Swapped in for the stand-ins (Dec 28), from `greek-v2-for-app/dionysus-pieces/` (cut out from the Greece Figma file, nothing
+redrawn), 160 x 160 each:
+- `pieces/wall-dolphin.png`: "Shared / Dolphin wall" (17:178103), the outside edge (`walls.edge`). Was: her grapevine wall with
+  a dark wash.
+- `pieces/col-grape.png`: "Dionysus / Grape column" (17:178377), the X columns, picture 0 (`walls.column`). Was: drawn in code.
+The old stand-ins stay in god.js only as a fallback if a picture fails to load.
 
 ## From the shared terrain pack (`../terrain/art`)
 

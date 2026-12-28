@@ -26,6 +26,11 @@
     floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
     mud: "../terrain/art/mud.png", fence: "art/stand-ins/gold-railing.png", shrine: "art/stand-ins/shrine.png", pen: "art/pen.png",
     tree: "art/apple-tree.png", walls,
+    // Kelly's golden apples and giant eye (Hera page, saved Dec 28; art/MANIFEST.md). Which apple shows where is an AI assumption:
+    // the heap in the opening = her apple pile; a tree's apples-left count = her whole apple, an eaten one = her apple core.
+    // The eye opens shut -> opening -> open (its cut bottom edge faded out in these copies).
+    applePile: "art/apples/apple-pile.png", appleWhole: "art/apples/apple-whole.png", appleCore: "art/apples/apple-core.png",
+    eyeArt: ["art/eye/giant-eye-shut.png", "art/eye/giant-eye-opening.png", "art/eye/giant-eye-open.png"],
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };
   window.ASSETS = {

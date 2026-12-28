@@ -19,7 +19,7 @@
 //   peacock balks and runs back 4 squares; gold goats are brave (nothing scares them); a scare that would make a fainting goat
 //   faint (running, a thud) makes a Boer goat bolt 4 squares instead; a goat that follows you within 1.5 squares of a tree eats
 //   one of its 3 apples; Hera strolls 3 steps around where she starts; the first eye's scene shows Hera, then the peacock
-//   (about 3.4 s; later ones show only the peacock, 2 s); the giant eye, its look and the golden apples in the opening are
+//   (about 3.4 s; later ones show only the peacock, 2 s); the giant eye and the golden apples in the opening are now Kelly's pictures (Dec 28); before that they were
 //   drawn in code.
 // ============================================================
 window.GOD = (() => {
@@ -192,14 +192,12 @@ window.GOD = (() => {
       at: (id, goats) => id === "sniff" ? goats[0] : id === "hello" ? hera : null,
       food: () => hera ? { x: hera.x + .7, y: hera.y + .18 } : null,
       scent: "rgba(232,184,48,.65)",
-      drawFood(f, t) {   // golden apples in a little heap (AI assumption: drawn in code), with a glint
-        const ctx = E.ctx, T = E.T, x = f.x * T, y = f.y * T, r = T * .1;
-        ctx.save(); ctx.lineWidth = Math.max(1, T / 36); ctx.strokeStyle = "#0b0805";
-        for (const [a, b] of [[-1, .4], [1, .4], [0, -.5], [-2, .9], [2, .9]]) {
-          ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.arc(x + a * r * 1.05, y + b * r * 1.5, r, 0, 7); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#3e7a32"; ctx.beginPath(); ctx.ellipse(x + a * r * 1.05 + r * .3, y + b * r * 1.5 - r * .95, r * .35, r * .18, -.5, 0, 7); ctx.fill();
-        }
-        ctx.globalAlpha = .5 + .5 * Math.sin(t * 6); ctx.fillStyle = "#fffbe6"; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .9, r * .28, 0, 7); ctx.fill();
+      drawFood(f, t) {   // Kelly's apple pile (AI assumption: her pile for the heap), with a glint
+        const ctx = E.ctx, T = E.T, x = f.x * T, y = f.y * T, r = T * .1, im = E.art(E.assets.applePile);
+        ctx.save();
+        if (im) E.drawFit(im, x - T * .3, y - T * .38, T * .6, T * .6);
+        else { ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.arc(x, y, r * 1.6, 0, 7); ctx.fill(); }
+        ctx.globalAlpha = .5 + .5 * Math.sin(t * 6); ctx.fillStyle = "#fffbe6"; ctx.beginPath(); ctx.arc(x - r * .9, y - r * 1.5, r * .28, 0, 7); ctx.fill();
         ctx.restore();
       }
     },
@@ -242,8 +240,11 @@ window.GOD = (() => {
           if (im) E.drawFit(im, px - T * .12, py - T * .22, T * 1.24, T * 1.24); else { ctx.fillStyle = "#4f7f34"; ctx.beginPath(); ctx.arc(px + T / 2, py + T / 2, T * .45, 0, 7); ctx.fill(); }
           if (t && t.apples < L.apples.per) {   // apples left: a little count; a picked-bare tree is dimmed
             if (!t.apples) { ctx.fillStyle = "rgba(60,50,30,.35)"; ctx.beginPath(); ctx.arc(px + T / 2, py + T * .42, T * .5, 0, 7); ctx.fill(); }
-            for (let k2 = 0; k2 < L.apples.per; k2++) { ctx.fillStyle = k2 < t.apples ? "#f2c230" : "rgba(11,8,5,.35)"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1;
-              ctx.beginPath(); ctx.arc(px + T * (.3 + k2 * .2), py + T * .95, T * .07, 0, 7); ctx.fill(); ctx.stroke(); }
+            // Kelly's whole apple for each one left, her apple core for each eaten (AI assumption)
+            const whole = E.art(A.appleWhole), core = E.art(A.appleCore);
+            for (let k2 = 0; k2 < L.apples.per; k2++) { const ai = k2 < t.apples ? whole : core, cx = px + T * (.3 + k2 * .2), cy = py + T * .93;
+              if (ai) E.drawFit(ai, cx - T * .1, cy - T * .11, T * .2, T * .2);
+              else { ctx.fillStyle = k2 < t.apples ? "#f2c230" : "rgba(11,8,5,.35)"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, T * .07, 0, 7); ctx.fill(); ctx.stroke(); } }
           }
         } else { const im = E.art(w.src); if (im) ctx.drawImage(im, px, py, T + .5, T + .5); else { ctx.fillStyle = "#4e6a32"; ctx.fillRect(px, py, T + .5, T + .5); } }
       }
@@ -264,23 +265,20 @@ window.GOD = (() => {
       if (pk) out.push({ y: pk.y + .05, d: drawPeacock });
       return out;
     },
-    drawOver() {   // the giant eye, over the orchard while it is open (drawn in code: no picture of it yet)
+    drawOver() {   // Kelly's giant eye over the orchard while it is open: shut -> opening -> open, and back as it shuts
       const showing = eyeOpen() ? Math.min(1, eyeT / .35, (L.eye - eyeT) / .35 + .0001) : scene && pk.scream > 0 ? Math.min(1, (1.4 - pk.scream) / .5) * .6 : 0;
       if (showing <= 0) return;
-      const { ctx, T, W } = E, x = Math.max(2, Math.min(W - 2, eyeOpen() ? eyeX : (scene ? pk.x + 2 : E.hero.x))) * T, y = T * .95, w = T * 1.7, h = T * .78 * showing;
-      ctx.save(); ctx.globalAlpha = .95;
-      const glow = ctx.createRadialGradient(x, y, T * .2, x, y, T * 2.2); if (glow) { glow.addColorStop(0, "rgba(242,194,48,.35)"); glow.addColorStop(1, "rgba(242,194,48,0)");
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, T * 2.2, 0, 7); ctx.fill(); }
-      ctx.lineWidth = Math.max(2, T / 12); ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#2f8a6a";
-      ctx.beginPath(); ctx.moveTo(x - w * 1.15, y); ctx.quadraticCurveTo(x, y - h * 2.4, x + w * 1.15, y); ctx.quadraticCurveTo(x, y + h * 2.4, x - w * 1.15, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fbf6e6"; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x, y - h * 2, x + w, y); ctx.quadraticCurveTo(x, y + h * 2, x - w, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.save(); ctx.clip();
-      const look = Math.max(-1, Math.min(1, (E.hero.x * T - x) / (T * 6))) * T * .45;
-      ctx.fillStyle = "#1a4fa0"; ctx.beginPath(); ctx.arc(x + look, y, T * .5, 0, 7); ctx.fill();
-      ctx.fillStyle = "#e8b830"; ctx.beginPath(); ctx.arc(x + look, y, T * .32, 0, 7); ctx.fill();
-      ctx.fillStyle = "#0b0805"; ctx.beginPath(); ctx.arc(x + look, y, T * .17, 0, 7); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + look - T * .08, y - T * .08, T * .06, 0, 7); ctx.fill();
-      ctx.restore(); ctx.restore();
+      const { ctx, T, W } = E, x = Math.max(2, Math.min(W - 2, eyeOpen() ? eyeX : (scene ? pk.x + 2 : E.hero.x))) * T, y = T * .95;
+      // which picture (AI assumption on the timing): while the peacock screams it is shut, then opening; once open, shut for
+      // the first quarter second, opening to 0.6 s, open, and the same in reverse over its last 0.6 s
+      const left = eyeOpen() ? Math.min(eyeT, L.eye - eyeT) : -1;
+      const stage = eyeOpen() ? (left < .25 ? 0 : left < .6 ? 1 : 2) : (showing < .35 ? 0 : 1);
+      const im = E.art(E.assets.eyeArt[stage]);
+      if (!im) return;
+      const k = T * 3.6 / 194, w = im.width * k, h = im.height * k;   // one scale for all three, so the eye keeps its size
+      ctx.save(); ctx.globalAlpha = .95 * Math.min(1, showing * 1.6);
+      ctx.drawImage(im, x - w / 2, y - h * .45, w, h);
+      ctx.restore();
     },
     // the autopilot check (/home/user/scripts/forkbot2.js) asks these: lead plain goats to a tree with apples first; a goat
     // set on a shrine to check it is made gold
