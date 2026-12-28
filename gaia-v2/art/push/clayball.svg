@@ -1,0 +1,8 @@
+<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="6" y="6" width="148" height="148" rx="12" fill="#EFE6F8"/>
+<rect x="6" y="6" width="148" height="148" rx="12" stroke="#6B3FA0" stroke-width="4" stroke-dasharray="12 8"/>
+<path d="M45.1556 19.9556H114.844V89.6445H45.1556V19.9556Z" fill="#DDD0B2" stroke-width="5.97333" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M80 36.2827C70.7413 45.5414 66.112 53.2569 66.112 59.4294C67.1407 68.688 71.7701 73.3174 80 73.3174C88.2299 73.3174 92.8593 68.688 93.888 59.4294C93.888 53.2569 89.2587 45.5414 80 36.2827Z" fill="#DDD0B2" stroke-width="4.62933" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M75.3707 48.6277H75.525M84.6293 56.3432H84.7836M75.3707 64.0588H75.525" stroke-width="4.62933" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<text fill="#6B3FA0" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="44.6138" y="116.182">Clay ball</tspan></text>
+</svg>
