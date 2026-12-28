@@ -206,6 +206,7 @@ final class PhoneViewController: UIViewController {
         if asking {
             add("How do you want to steer on the TV?", 28, .bold); add("You can change it any time in the Menu.", 17)
             for c in Controls.all { panel.addArrangedSubview(Look.button(c.name, main: c == Controls.now) { [weak self] in self?.use(c) }) }
+            add(God.version, 14)
             return
         }
         if noGod {
