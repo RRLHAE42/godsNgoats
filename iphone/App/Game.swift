@@ -29,6 +29,8 @@ struct God: Decodable, Equatable {
     let id: String, name: String, page: String, pack: String
     /// Named in the list as Coming soon; its level isn't in the app.
     var soon: Bool { page.isEmpty }
+    /// What the controller's second button is called while you play, for a god with a trick of its own (bridge.js, next()).
+    var trick: String? { ["psyche": "Lamp", "aeolus": "Wind", "gaia": "Stamp", "heracles": "Call", "themis": "Park"][id] }
 
     static let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
     static let listed: [God] = (try? JSONDecoder().decode([God].self, from: Data(contentsOf: folder.appendingPathComponent("gods.json")))) ?? []
@@ -115,6 +117,7 @@ final class Game: NSObject {
         let wasPlaying = moment.mode == .play
         if wasPlaying { pause(true) }
         self.place = place
+        watchTV()
         web.removeFromSuperview()
         web.frame = home.bounds
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -122,6 +125,33 @@ final class Game: NSObject {
         home.insertSubview(web, at: 0)
         tellPlace()
         moved?()
+    }
+
+    /// iOS doesn't always say that the TV went away (seen on a simulated iOS 27), and then the phone would stay a controller
+    /// with nothing to look at. So while the maze is on the TV, this looks once a second whether the TV is still there; two
+    /// misses in a row bring the maze back to the phone.
+    private var watch: Timer?, misses = 0
+    private func watchTV() {
+        watch?.invalidate(); watch = nil; misses = 0
+        guard place == .tv else { return }
+        watch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.lookForTV() } }
+    }
+    private func lookForTV() {
+        guard place == .tv else { return watchTV() }
+        let gone = whyGone
+        misses = gone == nil ? 0 : misses + 1
+        guard let gone, misses >= 2 else { return }
+        #if DEBUG
+        print("SELFTEST NOTE the TV went away without a word: \(gone)"); fflush(stdout)
+        #endif
+        leaveTV()
+    }
+    private var whyGone: String? {
+        guard let scene = web.window?.windowScene else { return "no window" }
+        if scene.activationState == .unattached { return "its scene is unattached" }
+        if !UIApplication.shared.connectedScenes.contains(scene) { return "its scene is not connected" }
+        if !UIScreen.screens.contains(scene.screen) { return "its screen is not there" }
+        return nil
     }
 
     func leaveTV() {

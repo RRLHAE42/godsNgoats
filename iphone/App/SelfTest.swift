@@ -105,6 +105,10 @@ enum SelfTest {
         await wait(0.5); let walked = await walk(pad, run: false); await goOn(pad); let ran = await walk(pad, run: true); await goOn(pad)
         say(String(format: "%@ \(god.name): walks %.2f, runs %.2f tiles", walked > 0.5 && ran > walked ? "ok" : "FAIL", walked, ran))
         await picture("god-\(god.id)-maze"); await goOn(pad)
+        if let trick = god.trick {
+            await goOn(pad); await tap(pad, .second); await picture("god-\(god.id)-trick"); await goOn(pad)
+            say(game.moment.mode == .play ? "ok \(god.name): \(trick) pressed" : "FAIL \(god.name): \(trick), now \(game.moment.mode)")
+        }
         guard all else { return true }
         await tap(pad, .pause); let paused = game.moment.mode == .paused; await tap(pad, .pause); await wait(0.3); await goOn(pad)
         say(paused && game.moment.mode == .play ? "ok \(god.name): pauses and goes on" : "FAIL \(god.name): pause, now \(game.moment.mode)")

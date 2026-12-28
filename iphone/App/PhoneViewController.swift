@@ -152,7 +152,7 @@ final class PhoneViewController: UIViewController {
         let choosing = !rows.isEmpty
         switch m.mode {
         case _ where choosing: pad.name(.main, "Choose"); pad.name(.second, over != .nothing || (m.mode == .paused && !noGod) || (noGod && pack != nil) ? "Back" : "")
-        case .play: pad.name(.main, "Run"); pad.name(.second, "Skip")
+        case .play: pad.name(.main, "Run"); pad.name(.second, game.god?.trick ?? "Skip")
         case .open, .note: pad.name(.main, "Keep going"); pad.name(.second, "Skip")
         default: pad.name(.main, ""); pad.name(.second, "")
         }
@@ -176,7 +176,7 @@ final class PhoneViewController: UIViewController {
         if rows.indices.contains(next) { at = next; refresh() }
     }
 
-    /// The arrows or the stick walk; with the big button held it runs. Skip finishes a line of talking.
+    /// The arrows or the stick walk; with the big button held it runs. Skip finishes a line of talking, and does the god's own trick where there is one.
     private func drive(again: Bool = false) {
         guard rows.isEmpty, game.moment.mode == .play, game.place == .tv else { return game.steer(.zero) }
         var v = pad.push; let d = hypot(v.dx, v.dy)

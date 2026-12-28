@@ -110,7 +110,8 @@
   setInterval(report, 100);
 
   window.GNG_APP = {
-    stick, pause, next() { const g = v2(); if (g) g.tap(); else key("Enter"); report(); }, restart() { pause(false); key("r"); report(); },
+    stick, pause, // in play it is also the god's own trick: Heracles comes when called, Gaia's hill rises, and a tap does the others'
+    next() { const g = v2(), on = mode() === "play"; if (!g) key("Enter"); else if (on && g.stamp) g.stamp(); else { g.tap(); if (on && g.call) g.call(); } report(); }, restart() { pause(false); key("r"); report(); },
     press(i) { const b = cardButtons()[i]; if (b) b.click(); report(); },
     point(i) { at = i; mark(); },
     // which gods the app has: the card's "Next" link is offered only if it leads to one of them (or to the list)
