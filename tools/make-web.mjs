@@ -71,18 +71,22 @@ const paths = (s, set) => s.replace(/\.\.\/terrain\/(?!art\/brand\/)/g, `../${se
 // 3. the Menu and the first page
 const liveNav = rd(P + "/nav.js"), GODS = /const GODS = \[[\s\S]*?\n  \];/, ids = new Set(list.map(g => g.id));
 const menuFrom = opt.menu || "origin/greek-v2-batch2", repoMenu = git("show", menuFrom + ":gods/index.html").toString(), liveMenu = rd(P + "/index.html");
-const entry = (s, id) => { const m = s.match(new RegExp(`\\{[^{}]*\\bid: "${id}"[^{}]*\\}`)); return m && Function("return " + m[0])(); };
-for (const g of list) { g.menu = entry(repoMenu, g.id + "-v2") || entry(liveMenu, g.id) || stop(`${g.name}: no words for the menu in ${menuFrom}`); g.art = g.menu.art && g.menu.art.replace(g.id + "-v2/", g.id + "/"); g.sketch = SKETCH.has(g.id); }
+// the cards of a menu page, each with its pack (a card without one belongs to the pack above it); "version 2" is our word, not a player's
+const BLOCK = /const GODS = \[[\s\S]*?\n  \];/, cards = s => { let pack = "", note = ""; return Function(s.match(BLOCK)[0] + "return GODS;")().map(c => { if (c.pack) { pack = c.pack.replace(/, version 2$/, ""); note = c.note || ""; } return { ...c, pack, note }; }); };
+const repoCards = cards(repoMenu), liveCards = cards(liveMenu);
+for (const g of list) { g.menu = repoCards.find(c => c.id === g.id + "-v2") || liveCards.find(c => c.id === g.id) || stop(`${g.name}: no words for the menu in ${menuFrom}`); g.art = g.menu.art && g.menu.art.replace(g.id + "-v2/", g.id + "/"); g.sketch = SKETCH.has(g.id) || !!g.menu.lofi; }
 const q = JSON.stringify, pic = g => { const m = (g.art || "").match(/^\w+\/art\/clean\/([\w-]+)\.png$/); return m ? m[1] : ""; };
 const oldRows = [...liveNav.match(GODS)[0].matchAll(/\["(\w+)", "[^\]]*\]/g)].filter(m => !ids.has(m[1])).map(m => m[0]);
 const rows = `const GODS = [\n    ${[...list.map(g => `[${q(g.id)}, ${q(g.name)}, ${q(pic(g))}${g.sketch ? ", 1" : ""}]`), ...oldRows].join(",\n    ")}\n  ];`;
 wr(P + "/nav.js", liveNav.replace(GODS, () => rows));
 {
-  let first = true, s = liveMenu;
-  const lines = s.split("\n"), a = lines.findIndex(l => /pack: "Greek pack"/.test(l)), b = lines.findIndex(l => /pack: "More realms"/.test(l)); if (a < 0 || b < a) stop("the menu's Greek pack");
-  const card = g => { const o = { ...(first ? { pack: "Greek pack" } : {}), id: g.id, name: g.name, ...(g.sketch ? { lofi: true } : {}), art: g.art, text: g.menu.text }; first = false; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " },"; };
-  const rest = lines.slice(a, b).filter(l => { const m = l.match(/\bid: "(\w+)"/); return m && !ids.has(m[1]); });
-  lines.splice(a, b - a, ...list.map(card), ...rest); wr(P + "/index.html", lines.join("\n"));
+  // packs in the order Kelly set on Dec 26; a heading's note stays only while every god in the pack is unfinished
+  const ORDER = ["Greek", "More realms", "Egyptian", "Mesopotamian", "Celtic", "Finnic", "Norse", "Slavic", "Hindu", "Andean", "Mesoamerican", "Japanese", "Chinese", "Polynesian", "Persian", "Steppe", "West African", "Arctic", "Archangels", "Hermetic"];
+  const at = p => { const i = ORDER.findIndex(o => p.startsWith(o)); return i < 0 ? 99 : i; };
+  const all = [...list.map(g => ({ id: g.id, name: g.name, lofi: g.sketch, art: g.art, token: !g.art, text: g.menu.text, pack: g.menu.pack, note: "" })), ...liveCards.filter(c => !ids.has(c.id))].map((c, i) => ({ ...c, i })).sort((a, b) => at(a.pack) - at(b.pack) || a.i - b.i);
+  const text = all.map((c, i) => { const mates = all.filter(x => x.pack === c.pack), o = {}; if (!i || all[i - 1].pack !== c.pack) { o.pack = c.pack; if (mates.every(x => x.lofi)) o.note = "coming soon: shapes stand in for the art"; }
+    Object.assign(o, { id: c.id, name: c.name }); if (c.lofi) o.lofi = true; if (c.art) o.art = c.art; else o.token = true; o.text = c.text; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " }"; });
+  wr(P + "/index.html", liveMenu.replace(BLOCK, () => `const GODS = [\n${text.join(",\n")}\n  ];`));
 }
 // 4. lay the sets and the levels in
 for (const s of sets) {
