@@ -34,6 +34,8 @@
 //    pushBodies(), pushMaybeOpen(i), pushFloorOK(i), mapChanged()
 //    open           the opening: { lines: [[start, id, end]], at(id, goats), food(), drawFood(f, t), scent }; god() the god
 //    afterOpen(), endCard(o) { img, text };  sound(kind, AC, n) a voice the engine doesn't have (return true);  peek()
+//    diagonalSkipsPush  true: a near-diagonal stick push (the app's 8-way pad) whose main way is a pushable wall goes the open
+//                   way it leans instead (Dec 28, Pan; off by default)
 //  THE ENGINE, E (window.GNGV2): L, grid, W, H, T, hero, goats, flock, time, state, phaseId, phaseT, and idx, tileAt, dist,
 //    canHear, say, pop, popBig, puff, speak, kill, faint, art, sprite, drawFeet, drawFit, shadow, drawKit, homeAround,
 //    pickStep, stroll, spotNear, distField, downhill, scatterSpot, nearestOpen, nextPhase, shake, heroBlocks, goatBlocks.
@@ -428,6 +430,10 @@ function lineUp(x, y) {
   const lean = (horiz ? Math.abs(y) : Math.abs(x)) / (Math.hypot(x, y) || 1);
   const ahead = d => { const i = idx(Math.floor(hero.x) + .5 + d[0], Math.floor(hero.y) + .5 + d[1]); return { open: !heroBlocks(tileAt(Math.floor(hero.x) + .5 + d[0], Math.floor(hero.y) + .5 + d[1])), push: PUSHW && PUSHW.has(i) }; };
   const a = ahead(main);
+  // Dec 28, Pan (optional, GOD.diagonalSkipsPush): a near-diagonal push (lean 0.6 or more, as the app's 8-way pad sends) whose
+  // main way is a pushable wall takes the open way it leans instead, so a diagonal at a corner never wedges you on a wall that
+  // can't slide. A straight push still pushes. Without the flag nothing changes.
+  if (!a.open && a.push && GOD.diagonalSkipsPush && lean >= .6 && (other[0] || other[1]) && ahead(other).open) return [other[0] * m, other[1] * m, m];
   if (a.open || a.push) return [main[0] * m, main[1] * m, m];
   if (lean > .26 && (other[0] || other[1]) && ahead(other).open) return [other[0] * m, other[1] * m, m];
   return [main[0] * m, main[1] * m, m];
