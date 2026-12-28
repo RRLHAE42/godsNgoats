@@ -54,7 +54,7 @@ const EDITS = [
   ["view edges", "Math.max(view / 2, Math.min(world - view / 2, v))", "(window.GNG_cl ? GNG_cl(v, view, world, view === VW) : Math.max(view / 2, Math.min(world - view / 2, v)))", "every"],
   ["little map", "mx = VW - mw - 8, my = 8", "mx = VW - mw - 8 - (window.GNG_INSET || 0), my = 8"]
 ];
-const engines = ["ph/engine.js", ...levels.map(l => l + "/game.js")].filter(f => fs.existsSync(path.join(PLAY, f)));
+const engines = ["ph/engine.js", "v2/engine.js", ...levels.map(l => l + "/game.js")].filter(f => fs.existsSync(path.join(PLAY, f)));   // v2/engine.js: the shared version 2 engine (Hades version 2 on, Dec 28)
 for (const f of engines) {
   let s = read(f);
   for (const [what, from, to, every] of EDITS) {
