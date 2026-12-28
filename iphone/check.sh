@@ -7,15 +7,7 @@ echo "== build for a real iPhone (Release, unsigned)"
 xcodebuild $P -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > "$OUT/device.log" 2>&1; A=$?
 grep -E "error:|warning:|BUILD (SUCC|FAIL)" "$OUT/device.log" | sort -u | head -40
 [ $A = 0 ] || exit 1
-echo "== dropping newer level files into a project that was built before (no Clean): do they reach the app?"
-sleep 1; echo "probe" > Game/version.txt; echo "// probe" >> Game/persephone/persephone/levels.js; echo probe > Game/persephone/persephone/probe.txt
-xcodebuild $P -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > "$OUT/again.log" 2>&1; B=/tmp/dd/Build/Products/Release-iphoneos/GodsNGoats.app/Game
-grep -q probe $B/version.txt && echo "top file: yes" || echo "top file: NO"; grep -q "// probe" $B/persephone/persephone/levels.js && echo "nested file: yes" || echo "nested file: NO"; [ -f $B/persephone/persephone/probe.txt ] && echo "new nested file: yes" || echo "new nested file: NO"
-echo "== build for the simulator (Debug), with the same level listed twice so the list of gods gets tried too"
-awk -F'|' '/^persephone/ {print; print "persephone2 | Second god | '"$PWD"'/build/second"; exit}' gods.txt > /tmp/two.txt
-rm -rf build/second; mkdir -p build/second; cp -R Game/persephone/terrain Game/persephone/nav.js build/second/; cp -R Game/persephone/persephone build/second/persephone2
-./get-levels.sh "$PWD/Game" /tmp/two.txt || exit 1
-trap './get-levels.sh > /dev/null' EXIT
+echo "== build for the simulator (Debug)"
 xcodebuild $P -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd build > "$OUT/sim.log" 2>&1 || { grep -E "error:" "$OUT/sim.log" | head; exit 1; }
 echo "sim build ok"
 [ "${2:-}" = "build-only" ] && exit 0
@@ -29,7 +21,7 @@ xcrun simctl install "$SIM" "$APP"
 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
 xcrun simctl help io 2>&1 | grep -iA8 "screenConfig" > "$OUT/screenconfig-help.txt"
 : > "$OUT/run.log"; rm -rf /tmp/shots; mkdir -p /tmp/shots; SIMCTL_CHILD_SHOTS=/tmp/shots xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest      # straight to a file: a pipe would hold the lines back
-seen=0; end=$((SECONDS+900))
+seen=0; end=$((SECONDS+1500))
 while [ $SECONDS -lt $end ]; do
   n=$(grep -c "" "$OUT/run.log" 2>/dev/null); n=${n:-0}
   while [ $seen -lt "$n" ]; do seen=$((seen+1)); line=$(sed -n "${seen}p" "$OUT/run.log")

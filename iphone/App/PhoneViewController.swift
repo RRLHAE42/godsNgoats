@@ -143,7 +143,7 @@ final class PhoneViewController: UIViewController {
         switch m.mode {
         case _ where choosing: pad.status.text = rows[at].name
         case .play: pad.status.text = "\(m.saved) of \(m.total) in the pen" + (m.follow > 0 ? "\n\(m.follow) following you" : "")
-        case .open: pad.status.text = (Controls.now.kind == .arrows ? "The arrows walk.\nHold Run to hurry." : "The stick walks.\nPush past the ring, or hold Run, to hurry.") + "\nRunning scares the goats."
+        case .open: pad.status.text = (Controls.now.kind == .arrows ? "The arrows walk.\nHold Run to hurry." : "The stick walks.\nHold Run to hurry.") + "\nRunning scares the goats."
         case .note: pad.status.text = "Look at the TV."
         default: pad.status.text = "The maze is loading on the TV."
         }

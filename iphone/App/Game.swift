@@ -159,17 +159,24 @@ final class Game: NSObject {
 extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
-        if body["ready"] != nil { sent = .zero; stick = .zero; tellPlace(); return }
+        if body["ready"] != nil {
+            sent = .zero; stick = .zero; tellPlace()
+            run("window.GNG_APP&&GNG_APP.gods([" + God.all.map { "\"\($0.id)\"" }.joined(separator: ",") + "])")       // so a level only offers a next god that is here
+            return
+        }
         let old = moment; moment = Moment(body)
         if moment != old { changed?(old, moment) }
     }
 
-    // Only the chosen god's own page opens: no website, no link to another level.
+    // Only the chosen god's own page opens, never a website. A level's "Next" button picks the next god from the app's list.
     func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         let ok = action.request.url.map { url in
-            url.absoluteString == "about:blank" || (url.isFileURL && god.map { url.path.contains("/Game/\($0.id)/") } ?? false)
+            url.absoluteString == "about:blank" || (url.isFileURL && god.map { url.path.hasSuffix("/Game/" + $0.page) } ?? false)
         } ?? false
         decisionHandler(ok ? .allow : .cancel)
+        guard !ok, let url = action.request.url, url.isFileURL, god != nil else { return }
+        let to = url.lastPathComponent.replacingOccurrences(of: "-v2", with: "")
+        if let next = God.all.first(where: { $0.id == to }) { choose(next) } else if to == "gods" { choose(nil) }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
 

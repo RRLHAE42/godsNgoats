@@ -50,10 +50,11 @@ final class ControllerView: UIView {
     private var jobs: [ObjectIdentifier: Job] = [:]
     private var padAt = CGPoint.zero, padR: CGFloat = 90
     private var places: [Key: CGRect] = [:]
-    // the joystick: the ring lands under the thumb; pushing past the ring runs
+    // the joystick: the ring lands under the thumb. A push walks, never more than a full walk: only the Run button runs,
+    // because running scares the goats (the same rule as the arrows)
     private let ring = CAShapeLayer(), knob = CAShapeLayer()
-    private var stickAt = CGPoint.zero, ringR: CGFloat = 80, hurrying = false
-    private static let runAt: CGFloat = 1.18, trail: CGFloat = 1.45, still: CGFloat = 0.14
+    private var stickAt = CGPoint.zero, ringR: CGFloat = 80
+    private static let trail: CGFloat = 1.45, still: CGFloat = 0.14
     private let bump = UIImpactFeedbackGenerator(style: .light)
 
     override init(frame: CGRect) {
@@ -139,7 +140,7 @@ final class ControllerView: UIView {
         let stick = controls.kind == .joystick
         for l in [pad, hub] + arrows.map(\.1) { l.isHidden = stick }
         ring.isHidden = !stick; knob.isHidden = !stick
-        ring.strokeColor = (hurrying ? UIColor(red: 0.91, green: 0.2, blue: 0.37, alpha: 1) : Look.cream).cgColor
+        ring.strokeColor = Look.cream.cgColor
         for (d, a) in arrows { a.fillColor = ((d.x != 0 && d.x == way.x) || (d.y != 0 && d.y == way.y) ? Look.gold : Look.cream).cgColor }
         for (k, v) in keys {
             let off = (v.label.text ?? "").isEmpty, down = held.contains(k)
@@ -189,7 +190,7 @@ final class ControllerView: UIView {
     }
     func steer(_ p: CGPoint) { if controls.kind == .joystick { slide(p) } else { arrow(p) } }
     func rest() {
-        hurrying = false; set(.none)
+        set(.none)
         if controls.kind == .joystick { push = .zero; stickAt = padAt; place(padAt); paint(); pushChanged?() }
     }
 
@@ -201,11 +202,9 @@ final class ControllerView: UIView {
             stickAt.x += dx * (1 - most / d); stickAt.y += dy * (1 - most / d)
             dx = p.x - stickAt.x; dy = p.y - stickAt.y; d = most
         }
-        let far = d / ringR, run = far >= (hurrying ? 1.05 : Self.runAt)
-        if run != hurrying { hurrying = run; bump.impactOccurred(intensity: run ? 1 : 0.5); bump.prepare(); paint() }
-        let k = d > 0 ? min(1, ringR * Self.runAt / d) : 0
+        let far = d / ringR, k = d > 0 ? min(1, ringR / d) : 0
         place(CGPoint(x: stickAt.x + dx * k, y: stickAt.y + dy * k))
-        let size: CGFloat = far <= Self.still ? 0 : run ? 1 : 0.35 + 0.5 * min(1, (far - Self.still) / (1 - Self.still))
+        let size: CGFloat = far <= Self.still ? 0 : 0.35 + 0.5 * min(1, (far - Self.still) / (1 - Self.still))
         push = size == 0 ? .zero : CGVector(dx: dx / d * size, dy: dy / d * size)
         // in a list, a clear push is one step
         let ax = abs(dx), ay = abs(dy)

@@ -67,6 +67,33 @@ enum SelfTest {
         return await until("playing", 15, { Game.shared.moment.mode == .play })
     }
 
+    private static func goOn(_ pad: ControllerView) async { for _ in 0..<4 where Game.shared.moment.mode == .note { await tap(pad, .main) } }
+
+    /// From one god's maze to another's, all from the controller: menu, god list, map, walking, pause, controls.
+    private static func visit(_ pad: ControllerView, _ i: Int) async -> Bool {
+        let game = Game.shared, god = God.all[i]
+        await tap(pad, .menu); await wait(0.3)
+        guard let to = game.tvMenu?.rows.firstIndex(of: "Another god") else { say("FAIL no way to another god: \(game.tvMenu?.rows ?? [])"); return false }
+        for _ in 0..<to { await tap(pad, 0, 1) }; await tap(pad, .main)
+        guard await until("the god list", 10, { game.god == nil }) else { return false }
+        await wait(1); for _ in 0..<i { await tap(pad, 0, 1) }
+        if i == 1 { await shot("6-tv-gods") }
+        await tap(pad, .main)
+        guard await until("\(god.name): card", 60, { game.god == god && game.moment.mode == .card }) else { return false }
+        await wait(1.5); say("\(god.name): maps \(game.moment.choices.map(\.label))"); await shot("god-\(god.id)-card")
+        guard await start(pad) else { say("FAIL \(god.name) doesn't start"); return false }
+        await wait(0.5); let walked = await walk(pad, run: false); await goOn(pad); let ran = await walk(pad, run: true); await goOn(pad)
+        say(String(format: "%@ \(god.name): walks %.2f, runs %.2f tiles", walked > 0.5 && ran > walked ? "ok" : "FAIL", walked, ran))
+        await shot("god-\(god.id)-maze"); await goOn(pad)
+        await tap(pad, .pause); let paused = game.moment.mode == .paused; await tap(pad, .pause); await wait(0.3); await goOn(pad)
+        say(paused && game.moment.mode == .play ? "ok \(god.name): pauses and goes on" : "FAIL \(god.name): pause, now \(game.moment.mode)")
+        await tap(pad, .menu); for _ in 0..<3 { await tap(pad, 0, 1) }; await tap(pad, .main); let four = game.tvMenu?.rows == Controls.all.map(\.name)
+        await tap(pad, 0, 1); await tap(pad, .main); let changed = Controls.now == Controls.all[1]
+        (pad.window?.rootViewController as? PhoneViewController)?.use(Controls()); await tap(pad, .second); await wait(0.3); await goOn(pad)
+        say(four && changed && game.moment.mode == .play ? "ok \(god.name): controls change from its menu" : "FAIL \(god.name): controls \(four) \(changed) \(game.moment.mode)")
+        return true
+    }
+
     private static func run(_ pad: ControllerView) async {
         let game = Game.shared
         guard let phone = pad.window?.rootViewController as? PhoneViewController else { say("FAIL no phone screen"); return done() }
@@ -109,8 +136,8 @@ enum SelfTest {
         say(hypot(b.x - a.x, b.y - a.y) < 0.05 ? "ok lets go, stands still" : "FAIL keeps moving after letting go")
         phone.use(Controls(kind: .joystick, side: .right)); await wait(0.4); say("controls: \(Controls.now.name), stick at \(pad.spots["pad"] ?? .zero), Run at \(pad.spots["main"] ?? .zero), screen \(pad.bounds.width) wide")
         let c = pad.spots["pad"] ?? .zero, half = await push(pad, c, 34), full = await push(pad, c, 72), past = await push(pad, c, 110)
-        say(String(format: "stick: half %.2f, full %.2f, past the ring %.2f tiles", half, full, past))
-        say(half > 0.2 && full > half && past > full ? "ok the joystick has speeds" : "FAIL the joystick's speeds"); if game.moment.mode == .note { await tap(pad, .main) }
+        say(String(format: "stick: half %.2f, full %.2f, pushed too far %.2f tiles", half, full, past))
+        say(half > 0.2 && full > half && abs(past - full) < 0.6 ? "ok the joystick has speeds, and never runs by itself" : "FAIL the joystick's speeds"); if game.moment.mode == .note { await tap(pad, .main) }
         pad.land(c); pad.steer(CGPoint(x: c.x + 40, y: c.y - 40)); await shot("3-joystick-right"); pad.rest(); if game.moment.mode == .note { await tap(pad, .main) }
         phone.use(Controls()); await wait(0.3)
         await shot("3-tv-playing"); if game.moment.mode == .note { await tap(pad, .main) }
@@ -121,15 +148,7 @@ enum SelfTest {
         await tap(pad, .menu); await tap(pad, 0, 1); say("menu \(game.tvMenu?.rows ?? []) at \(game.tvMenu?.at ?? -1)"); await shot("5-menu")
         await tap(pad, .second)
         guard await until("playing again", 5, { game.moment.mode == .play }) else { return done() }
-        if God.all.count > 1 {            // the check gives the app a second god to try the list with
-            await tap(pad, .menu); for _ in 0..<3 { await tap(pad, 0, 1) }; await tap(pad, .main); say("list \(game.tvMenu?.rows ?? []) at \(game.tvMenu?.at ?? -1)"); await shot("5-controls")
-            await tap(pad, 0, 1); await tap(pad, .main); say(Controls.now == Controls(kind: .arrows, side: .right) ? "ok controls changed from the TV's menu" : "FAIL controls are \(Controls.now.name)")
-            phone.use(Controls()); await wait(0.6); for _ in 0..<4 { await tap(pad, 0, 1) }; say("on \(pad.status.text ?? "")"); await tap(pad, .main)
-            guard await until("back on the list of gods", 5, { game.god == nil }) else { return done() }
-            await wait(1); await tap(pad, 0, 1); await shot("6-tv-gods"); await tap(pad, .main)
-            guard await until("second god's card", 60, { game.god == God.all[1] && game.moment.mode == .card }) else { return done() }
-            await wait(1); guard await start(pad) else { return done() }
-        }
+        for i in God.all.indices.dropFirst() { guard await visit(pad, i) else { return done() } }
         phone.pretendCovered = true          // stopping the mirroring happens in that same panel
         say("TVOFF"); if standIn != nil { game.leaveTV(); standIn?.isHidden = true; standIn = nil }
         guard await until("maze back on the phone", 30, { game.place == .phone }) else { return done() }
@@ -137,6 +156,11 @@ enum SelfTest {
         await wait(1.5); say(!upright() && !free() ? "ok nothing turns back while a panel is open" : "FAIL it turned back under an open panel")
         phone.pretendCovered = false; await wait(2.5); say(free() ? "ok free to turn again" : "FAIL still held sideways")
         await shot("7-tv-gone"); game.pause(false); await wait(1.5); say("phone page \(await peek())"); await shot("8-phone-playing")
+        for god in God.all {              // and each one from the phone's own list, with no TV
+            game.choose(nil); await wait(0.8); game.choose(god)
+            guard await until("\(god.name): card on the phone alone", 60, { game.god == god && game.moment.mode == .card && game.place == .phone }) else { return done() }
+            await wait(1); await picture("phone-\(god.id)")
+        }
         done()
     }
     private static func done() { say("DONE") }

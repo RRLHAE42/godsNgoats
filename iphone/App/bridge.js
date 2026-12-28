@@ -38,7 +38,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.gng-app .card .next,.gng-app .tvmode,.gng-app #nav .steer,.gng-app .tvtip,.gng-app #nav .grid,.gng-app #nav a.main,.gng-app #nav h2{display:none!important}
+.gng-app .card .next.gng-out,.gng-app .tvmode,.gng-app #nav .steer,.gng-app .tvtip,.gng-app #nav .grid,.gng-app #nav a.main,.gng-app #nav h2{display:none!important}
 .gng-tv,.gng-tv body{overflow:hidden!important;background:#1d3b18}
 .gng-tv .wrap{position:fixed;top:0;left:0;width:calc(100vw / var(--big,1));height:calc(100vh / var(--big,1));transform:scale(var(--big,1));transform-origin:0 0;max-width:none;margin:0;padding:0;overflow:hidden}
 .gng-tv #navOpen,.gng-tv.gng-v2 .hud,.gng-tv.gng-v2 #msg,.gng-tv header,.gng-tv .note,.gng-tv details,.gng-tv .card .small{display:none!important}
@@ -52,7 +52,7 @@
 .gng-tv #overlay .card{max-width:820px;gap:28px;padding:26px 32px}
 .gng-tv .card img.who{width:220px}
 .gng-tv .card .brandmark,.gng-tv .card .icons{display:none}
-.gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv .card button{background:#fff!important}.gng-tv .card button.gng-at{background:#f2c230!important;outline:6px solid #e8335f;outline-offset:3px}
+.gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv .card button,.gng-tv .card a.next{background:#fff!important}.gng-tv .card button.gng-at,.gng-tv .card a.next.gng-at{background:#f2c230!important;outline:6px solid #e8335f;outline-offset:3px}
 .gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
 #gngPause{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
 #gngPause[hidden]{display:none}`;
@@ -60,7 +60,7 @@
 
   const $ = id => document.getElementById(id), G = () => window.GAME || {};
   const cardUp = () => { const o = $("overlay"); return !!o && !o.hidden; };
-  const cardButtons = () => cardUp() ? [...document.querySelectorAll("#overlay button")].filter(b => !b.disabled && b.getClientRects().length) : [];
+  const cardButtons = () => cardUp() ? [...document.querySelectorAll("#overlay button,#overlay a.next:not(.gng-out)")].filter(b => !b.disabled && b.getClientRects().length) : [];
   const mode = () => cardUp() ? "card" : G().state === "open" ? "open" : paused ? "paused" : G().pauseCard ? "note" : G().state === "play" ? "play" : "wait";
   const text = id => { const e = $(id); return e && !e.hidden ? e.textContent.trim() : ""; };
 
@@ -113,6 +113,8 @@
     stick, pause, next() { const g = v2(); if (g) g.tap(); else key("Enter"); report(); }, restart() { pause(false); key("r"); report(); },
     press(i) { const b = cardButtons()[i]; if (b) b.click(); report(); },
     point(i) { at = i; mark(); },
+    // which gods the app has: the card's "Next" link is offered only if it leads to one of them (or to the list)
+    gods(ids) { const a = $("nextGod"); if (a) { const to = (a.getAttribute("href") || "").replace(/\/+$/, "").split("/").pop().replace(/-v2$/, ""); if (to === "gods" || ids.includes(to)) a.classList.remove("gng-out"); } report(); },
     again() { last = ""; report(); },
     // another map, straight from a pause: the level's own Easy, Medium and Hard buttons
     maps: () => [...document.querySelectorAll("[data-level]")].map(b => b.textContent.trim()),
@@ -125,5 +127,5 @@
     },
     peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: g.hero && [g.hero.x, g.hero.y], canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
   };
-  document.addEventListener("DOMContentLoaded", () => send({ ready: true }));
+  document.addEventListener("DOMContentLoaded", () => { const a = $("nextGod"); if (a) a.classList.add("gng-out"); send({ ready: true }); });
 })();
