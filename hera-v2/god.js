@@ -70,7 +70,7 @@ window.GOD = (() => {
 
   return {
     letters: { A: "wall", E: "floor", M: "floor" },
-    next: { href: "../gods/", name: "another god" },
+    next: { href: "../circe-v2/", name: "Circe" },
     shepFace: ["art/clean/shep-front.png", .25, 0, .5, .5],
     stopShade: "rgba(18,30,58,.42)",
     phases: Lv => [
