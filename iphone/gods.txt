@@ -3,9 +3,14 @@
 # greek-v2-for-app/. Either way it holds <id>/ or <id>-v2/ (the level), terrain/ and nav.js, and v2/ (the shared engine) if the
 # level uses it; and the level answers to window.GNG (setStick, releaseStick, showStick, tap).
 # Nothing else in the app changes when a line is added. Levels whose terrain is the same share one copy of it.
-persephone | Persephone | cb7191e82988273c6f3394a224ec6a6db2ecf72b
-hades | Hades | 405e3cbc04bd05d726d374d089750acac2bfed80
-pan | Pan | 405e3cbc04bd05d726d374d089750acac2bfed80
-dionysus | Dionysus | 405e3cbc04bd05d726d374d089750acac2bfed80
-athena | Athena | 405e3cbc04bd05d726d374d089750acac2bfed80
-hera | Hera | 405e3cbc04bd05d726d374d089750acac2bfed80
+persephone | Persephone | 52723b378af46eb4350abb4d01a030d208366320
+hades | Hades | 52723b378af46eb4350abb4d01a030d208366320
+pan | Pan | 52723b378af46eb4350abb4d01a030d208366320
+dionysus | Dionysus | 52723b378af46eb4350abb4d01a030d208366320
+athena | Athena | 52723b378af46eb4350abb4d01a030d208366320
+hera | Hera | 52723b378af46eb4350abb4d01a030d208366320
+circe | Circe | 52723b378af46eb4350abb4d01a030d208366320
+phanes | Phanes | 52723b378af46eb4350abb4d01a030d208366320
+amalthea | Amalthea | 52723b378af46eb4350abb4d01a030d208366320
+nike | Nike | 52723b378af46eb4350abb4d01a030d208366320
+selene | Selene | 52723b378af46eb4350abb4d01a030d208366320

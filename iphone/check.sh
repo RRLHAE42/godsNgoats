@@ -21,7 +21,7 @@ xcrun simctl install "$SIM" "$APP"
 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
 xcrun simctl help io 2>&1 | grep -iA8 "screenConfig" > "$OUT/screenconfig-help.txt"
 : > "$OUT/run.log"; rm -rf /tmp/shots; mkdir -p /tmp/shots; SIMCTL_CHILD_SHOTS=/tmp/shots xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest      # straight to a file: a pipe would hold the lines back
-seen=0; end=$((SECONDS+1500))
+seen=0; end=$((SECONDS+2700))
 while [ $SECONDS -lt $end ]; do
   n=$(grep -c "" "$OUT/run.log" 2>/dev/null); n=${n:-0}
   while [ $seen -lt "$n" ]; do seen=$((seen+1)); line=$(sed -n "${seen}p" "$OUT/run.log")

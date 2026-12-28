@@ -13,7 +13,7 @@ final class PhoneViewController: UIViewController {
     // what the controller can choose from right now: the gods, a card's buttons, or the pause menu
     private var rows: [(name: String, go: () -> Void)] = [], at = 0, rowsKey = "", rowsSince = Date.distantPast
     private var tvRegistration: AnyObject?
-    private var toEdge = NSLayoutConstraint(), toButtons = NSLayoutConstraint()
+    private var toEdge: [NSLayoutConstraint] = [], toButtons: [NSLayoutConstraint] = []
     /// A list that opens over whatever is on: the small menu of a card or the god list, or the choice of controls.
     private enum Over { case nothing, menu, controls }
     private var over = Controls.asked ? Over.nothing : .controls
@@ -33,10 +33,11 @@ final class PhoneViewController: UIViewController {
                 v.leadingAnchor.constraint(equalTo: g?.leadingAnchor ?? view.leadingAnchor), v.trailingAnchor.constraint(equalTo: g?.trailingAnchor ?? view.trailingAnchor)])
         }
         fill(pad)
-        toEdge = mazeHome.bottomAnchor.constraint(equalTo: safe.bottomAnchor); toButtons = mazeHome.bottomAnchor.constraint(equalTo: bottom.topAnchor, constant: -8)
-        NSLayoutConstraint.activate([mazeHome.topAnchor.constraint(equalTo: safe.topAnchor), mazeHome.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
-                                     mazeHome.trailingAnchor.constraint(equalTo: safe.trailingAnchor), toEdge])
-        fill(shade); fill(scroll, safe)
+        for v in [mazeHome, scroll] {
+            toEdge.append(v.bottomAnchor.constraint(equalTo: safe.bottomAnchor)); toButtons.append(v.bottomAnchor.constraint(equalTo: bottom.topAnchor, constant: -8))
+            NSLayoutConstraint.activate([v.topAnchor.constraint(equalTo: safe.topAnchor), v.leadingAnchor.constraint(equalTo: safe.leadingAnchor), v.trailingAnchor.constraint(equalTo: safe.trailingAnchor)])
+        }
+        NSLayoutConstraint.activate(toEdge); fill(shade)
         shade.backgroundColor = UIColor.black.withAlphaComponent(0.6)
         pad.wayChanged = { [weak self] in self?.padMoved($0) }
         pad.keyChanged = { [weak self] in self?.pressed($0, $1) }
@@ -94,8 +95,8 @@ final class PhoneViewController: UIViewController {
         pad.isHidden = !ready; turn.isHidden = !tv || ready
         tvButton.isHidden = tv || over == .controls || !(noGod || m.mode == .card)
         godsButton.isHidden = tv || noGod || God.all.count < 2 || m.mode != .card
-        let above = !tvButton.isHidden      // a level's card ends above the two buttons, so they never cover its words
-        if above != toButtons.isActive { (above ? toEdge : toButtons).isActive = false; (above ? toButtons : toEdge).isActive = true }
+        let above = !tvButton.isHidden      // a level's card and the list of gods end above the buttons, so they never cover a word
+        if above != toButtons[0].isActive { NSLayoutConstraint.deactivate(above ? toEdge : toButtons); NSLayoutConstraint.activate(above ? toButtons : toEdge) }
         if m.mode == .play { justMoved = false }
         fillPanel(m, tv)
         controller(m, tv, noGod)
@@ -161,7 +162,8 @@ final class PhoneViewController: UIViewController {
     private func padMoved(_ way: ControllerView.Way) {
         guard !rows.isEmpty, way != .none, rows.count > 1 else { return }
         let across = game.tvMenu.map { $0.columns } ?? 1       // a card's buttons sit in a row: any direction goes to the next one
-        let next = at + way.x + way.y * across
+        var next = at + way.x + way.y * across
+        if way.y > 0 && next >= rows.count && at / across < (rows.count - 1) / across { next = rows.count - 1 }     // down onto a short last line
         if rows.indices.contains(next) { at = next; refresh() }
     }
 
@@ -213,10 +215,18 @@ final class PhoneViewController: UIViewController {
         }
         if noGod {
             add("Gods N Goats", 32, .bold); add(God.all.isEmpty ? "The levels are missing from this copy of the app." : "Pick a god.", 18)
-            for g in God.all { panel.addArrangedSubview(Look.button(g.name, main: true) { [weak self] in self?.game.choose(g) }) }
+            let across = God.all.count > 6 ? 2 : 1       // a long list goes two by two, so it fits an upright phone
+            for from in stride(from: 0, to: God.all.count, by: across) {
+                let line = UIStackView(); line.spacing = 14; line.distribution = .fillEqually; panel.addArrangedSubview(line)
+                for g in God.all[from..<min(from + across, God.all.count)] {
+                    let b = Look.button(g.name, main: true) { [weak self] in self?.game.choose(g) }
+                    if across > 1 { b.configuration?.contentInsets.leading = 8; b.configuration?.contentInsets.trailing = 8 }      // room for "Persephone" on a small phone
+                    line.addArrangedSubview(b)
+                }
+                while line.arrangedSubviews.count < across { line.addArrangedSubview(UIView()) }
+            }
             panel.addArrangedSubview(Look.button("TV controls: " + Controls.now.name.lowercased(), main: false) { [weak self] in self?.open(.controls) })
             add(God.version, 14)
-            add(" ", 40)                       // keeps the last line clear of the TV button
         }
         if paused {
             add(justMoved ? "The TV is gone" : "Paused", 32, .bold)

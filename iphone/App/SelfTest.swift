@@ -76,8 +76,9 @@ enum SelfTest {
         guard let to = game.tvMenu?.rows.firstIndex(of: "Another god") else { say("FAIL no way to another god: \(game.tvMenu?.rows ?? [])"); return false }
         for _ in 0..<to { await tap(pad, 0, 1) }; await tap(pad, .main)
         guard await until("the god list", 10, { game.god == nil }) else { return false }
-        await wait(1); for _ in 0..<i { await tap(pad, 0, 1) }
-        if i == 1 { await shot("6-tv-gods") }
+        await wait(1); let across = game.tvMenu?.columns ?? 1      // the list stands in columns: down first, then across
+        for _ in 0..<(i / across) { await tap(pad, 0, 1) }; for _ in 0..<(i % across) { await tap(pad, 1, 0) }
+        if i == 1 || i == God.all.count - 1 { await shot(i == 1 ? "6-tv-gods" : "6-tv-gods-last") }
         await tap(pad, .main)
         guard await until("\(god.name): card", 60, { game.god == god && game.moment.mode == .card }) else { return false }
         await wait(1.5); say("\(god.name): maps \(game.moment.choices.map(\.label))"); await shot("god-\(god.id)-card")
