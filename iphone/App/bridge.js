@@ -12,6 +12,7 @@
   let tv = false, sharp = 0, big = 1, paused = false;
   const v2 = () => window.GNG && typeof window.GNG.setStick === "function" ? window.GNG : null;   // Persephone version 2 has its own way in (levels.js)
   root.classList.add("gng-app");
+  try { localStorage.removeItem("gngSteer"); } catch (_) { /* nothing kept */ }   // thumb only here: tilt can't work in this page, so it isn't offered
 
   // On a TV the page is not a phone's page: no upright card, no turned maze.
   const realMatch = window.matchMedia.bind(window);
@@ -36,7 +37,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.gng-app .tvmode,.gng-app .tvtip,.gng-app #nav .grid,.gng-app #nav a.main,.gng-app #nav h2{display:none!important}
+.gng-app .tvmode,.gng-app #nav .steer,.gng-app .tvtip,.gng-app #nav .grid,.gng-app #nav a.main,.gng-app #nav h2{display:none!important}
 .gng-tv,.gng-tv body{overflow:hidden!important;background:#1d3b18}
 .gng-tv .wrap{position:fixed;top:0;left:0;width:calc(100vw / var(--big,1));height:calc(100vh / var(--big,1));transform:scale(var(--big,1));transform-origin:0 0;max-width:none;margin:0;padding:0;overflow:hidden}
 .gng-tv #navOpen,.gng-tv.gng-v2 .hud,.gng-tv.gng-v2 #msg,.gng-tv header,.gng-tv .note,.gng-tv details,.gng-tv .card .small{display:none!important}

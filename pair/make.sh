@@ -13,8 +13,9 @@ node - "$OUT" "$HERE/ui.html" <<'N'
 const fs = require("fs"), path = require("path"), [, , out, ui] = process.argv, rd = f => fs.readFileSync(path.join(out, f), "utf8"), wr = (f, s) => fs.writeFileSync(path.join(out, f), s);
 // the level's files sit at the top now, so "../terrain/" is "terrain/"
 for (const f of fs.readdirSync(out).filter(f => /\.(js|html|css)$/.test(f) && !/^(pair|bridge)\./.test(f)).concat("terrain/terrain.js")) wr(f, rd(f).replace(/\.\.\/(terrain|app|nav\.js)/g, "$1"));
+if (fs.existsSync(path.join(out, "game.js"))) wr("game.js", rd("game.js").replace(/ Tilt is in the Menu\./g, ""));   // tilt can't work in this page (bridge.js hides the choice)
 wr("nav.js", rd("nav.js").replace("if (pic) {", "if (false) {"));   // only Persephone is here, so the hidden god menu asks for no pictures
-let s = rd("index.html");
+let s = rd("index.html").replace(/ Tilt is in the Menu\./g, "");
 s = s.replace(/<title>[^<]*<\/title>/, "<title>Gods N Goats: phone joystick</title>")
   .replace(/<meta name="claude:search"[^>]*>/, '<meta name="claude:search" content="A two-screen test of one level of Gods N Goats, a cartoon maze game about herding fainting goats through the garden of Persephone. Open the page on a computer or TV and it shows the maze; open the same page on a phone and the whole phone becomes the joystick. It also plays on one screen. Similar to a console party game that uses phones as controllers.">')
   .replace(/<link rel="(?:manifest|apple-touch-startup-image|icon|apple-touch-icon)"[^>]*>\n?/g, "").replace(/<meta (?:property="og:|name="twitter:|name="(?:apple-)?mobile-web-app)[^>]*>\n?/g, "")
