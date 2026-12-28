@@ -198,7 +198,7 @@ window.GOD = (() => {
     letters: { T: "pan", D: "shut", E: "floor", M: "floor" },
     pushPlain: "T",   // a weight may be pushed onto a scale pan
     kindOf: k => k === "shut" ? "wall" : k === "gate" || k === "pan" ? "floor" : k,
-    next: { href: "../gods/", name: "another god" },
+    next: { href: "../thanatos-v2/", name: "Thanatos" },
     shepFace: ["art/clean/shep-front.png", .25, 0, .5, .5],
     stopShade: "rgba(24,40,18,.42)",
     rules: RULES,
