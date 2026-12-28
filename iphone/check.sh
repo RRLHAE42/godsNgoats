@@ -24,7 +24,7 @@ xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b | tail -1
 xcrun simctl install "$SIM" "$APP"
 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
 xcrun simctl help io 2>&1 | grep -iA8 "screenConfig" > "$OUT/screenconfig-help.txt"
-( xcrun simctl launch --console-pty "$SIM" $ID -selftest 2>&1 | tr -d '\r' ) > "$OUT/run.log" &
+: > "$OUT/run.log"; xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest      # straight to a file: a pipe would hold the lines back
 seen=0; end=$((SECONDS+420))
 while [ $SECONDS -lt $end ]; do
   n=$(grep -c "" "$OUT/run.log" 2>/dev/null); n=${n:-0}
@@ -33,13 +33,16 @@ while [ $SECONDS -lt $end ]; do
       "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"; sleep 1
         xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
         xcrun simctl io "$SIM" screenshot --display=2 "$OUT/$s-tv.png" >/dev/null 2>&1 || true ;;
-      "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 power on; xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080 ;;
+      "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 power on; xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; sleep 3; xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1 ;;
       "SELFTEST TVOFF") xcrun simctl io "$SIM" screenConfig --display=2 power off ;;
       "SELFTEST DONE") end=0 ;;
     esac
   done; sleep 0.5
 done
 echo "== self test"; grep -E "SELFTEST|error" "$OUT/run.log" | cut -c1-600 | head -80
-( cd "$OUT"; for f in *.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null; done; rm -f *.png; ls )
+echo "== other lines"; grep -v SELFTEST "$OUT/run.log" | head -10 | cut -c1-300; tail -15 "$OUT/err.log" | cut -c1-300; head -40 "$OUT/displays.txt"; cat "$OUT/screenconfig-help.txt" | head -20
+( cd "$OUT"; for f in *.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null; done; rm -f *.png; ls
+  # the pictures again, small, as text in the log
+  [ -n "${CI:-}" ] && for f in *.jpg; do [ -f "$f" ] && sips -Z 720 -s formatOptions 45 "$f" --out /tmp/small.jpg >/dev/null && echo "PIC $f $(base64 -i /tmp/small.jpg | tr -d '\n')"; done )
 xcrun simctl shutdown "$SIM"
 ! grep -q "SELFTEST FAIL" "$OUT/run.log" && grep -q "SELFTEST DONE" "$OUT/run.log"
