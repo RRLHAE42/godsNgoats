@@ -1,0 +1,7 @@
+<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="6" y="6" width="148" height="148" rx="12" fill="#EFE6F8"/>
+<rect x="6" y="6" width="148" height="148" rx="12" stroke="#6B3FA0" stroke-width="4" stroke-dasharray="12 8"/>
+<path d="M67.5556 34.8889C54.2815 48.163 53.4519 64.7556 65.0667 84.6667H94.9333C106.548 64.7556 105.719 48.163 92.4445 34.8889H67.5556Z" fill="#DDD0B2" stroke-width="4.97778" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M57.6 57.2888C72.5333 63.9258 87.4667 63.9258 102.4 57.2888M65.0667 27.4221H94.9333V34.8888H65.0667V27.4221Z" stroke-width="4.97778" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<text fill="#6B3FA0" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="48.8555" y="116.182">Clay jar</tspan></text>
+</svg>

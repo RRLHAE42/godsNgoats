@@ -1,0 +1,13 @@
+<svg width="250" height="254" viewBox="0 0 250 254" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="125" cy="125" r="113" fill="white" stroke-width="8" stroke="#6B3FA0"/>
+<path d="M67.67 171.259H69.7547M182.33 171.259H180.245M77.0513 171.259H81.2207M88.5173 171.259H92.6867M99.9833 171.259H104.153M111.449 171.259H115.619M122.915 171.259H127.085M134.381 171.259H138.551M145.847 171.259H150.017M157.313 171.259H161.483M168.779 171.259H172.949" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M106.572 114.953C118.857 109.493 131.142 109.493 143.427 114.953L149.57 147.713H100.43L106.572 114.953Z" fill="#DDD0B2" stroke-width="4.095" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M57.4325 170.235C64.2575 151.125 77.225 142.935 96.335 145.665C115.445 138.84 134.555 138.84 153.665 145.665C172.775 142.935 185.742 151.125 192.567 170.235H57.4325Z" fill="#DDD0B2" stroke-width="3.276" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M125 113.929C133.481 113.929 140.356 107.054 140.356 98.5726C140.356 90.0915 133.481 83.2163 125 83.2163C116.519 83.2163 109.644 90.0915 109.644 98.5726C109.644 107.054 116.519 113.929 125 113.929Z" fill="#DDD0B2" stroke-width="4.60688" stroke="#3B342A"/>
+<path d="M131.142 98.1118C132.584 98.1118 133.753 96.943 133.753 95.5012C133.753 94.0594 132.584 92.8906 131.142 92.8906C129.701 92.8906 128.532 94.0594 128.532 95.5012C128.532 96.943 129.701 98.1118 131.142 98.1118Z" fill="#3B342A"/>
+<path d="M129.607 107.786H137.285" stroke-width="3.07125" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M108.108 89.3587C104.013 81.1687 106.061 77.5856 114.251 78.6093C115.274 71.4431 118.857 70.4193 125 75.5381C131.142 70.4193 134.726 71.4431 135.749 78.6093C143.939 77.5856 145.987 81.1687 141.892 89.3587H108.108Z" fill="#DDD0B2" stroke-width="3.6855" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M106.572 121.095C91.5575 122.46 82.0025 130.65 77.9075 145.665M143.427 121.095C158.442 122.46 167.997 130.65 172.092 145.665" stroke-width="6.1425" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<rect x="91" y="220" width="68" height="34" rx="10" fill="#6B3FA0"/>
+<text fill="white" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="20" font-weight="600" letter-spacing="0em"><tspan x="103" y="244.273">Gaia</tspan></text>
+</svg>

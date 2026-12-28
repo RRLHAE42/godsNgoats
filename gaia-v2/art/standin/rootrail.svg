@@ -1,0 +1,7 @@
+<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="6" y="6" width="148" height="148" rx="12" fill="#EFE6F8"/>
+<rect x="6" y="6" width="148" height="148" rx="12" stroke="#6B3FA0" stroke-width="4" stroke-dasharray="12 8"/>
+<path d="M40.1778 42.3555H119.822M40.1778 64.7555H119.822" stroke-width="6.47111" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M45.1556 27.4221V84.6666M80 27.4221V84.6666M114.844 27.4221V84.6666" stroke-width="7.46667" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<text fill="#6B3FA0" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="54.9316" y="116.182">Fence</tspan></text>
+</svg>
