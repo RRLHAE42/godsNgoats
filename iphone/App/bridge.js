@@ -7,7 +7,8 @@
 // the stick is fed in as a finger dragging far outside the picture, so no stick is drawn on the TV.
 (() => {
   if (window.GNG_APP) return;
-  const root = document.documentElement, send = m => { try { webkit.messageHandlers.goats.postMessage(m); } catch (_) { /* not in the app */ } };
+  const root = document.documentElement, inApp = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.goats),
+    send = m => { try { if (inApp) webkit.messageHandlers.goats.postMessage(m); else if (parent !== window) parent.postMessage({ gng: m }, "*"); } catch (_) { /* alone in a tab */ } };
   let tv = false, sharp = 0, paused = false;
   root.classList.add("gng-app");
 
@@ -42,8 +43,7 @@
 .gng-tv #overlay{border-radius:0;padding:24px}
 .gng-tv #overlay .card{max-width:820px;gap:28px;padding:26px 32px}
 .gng-tv .card img.who{width:220px}
-.gng-tv .card h2{font-size:38px}.gng-tv .card p{font-size:20px}
-.gng-tv .card .levels{pointer-events:none}
+.gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
 #gngPause{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
 #gngPause[hidden]{display:none}`;
   document.addEventListener("DOMContentLoaded", () => document.head.append(css));
@@ -91,6 +91,7 @@
     const m = { mode: mode(), title: text("ovTitle"), text: text("ovText"), pick: text("pickLabel"),
       buttons: cardButtons().map(b => ({ label: b.textContent.trim(), on: b.classList.contains("on") })),
       saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || "") };
+    root.classList.toggle("gng-card", m.mode === "card");
     if (m.mode !== "card") { m.title = m.text = m.pick = ""; }
     if (m.mode !== "play" && finger) stick(0, 0);
     const s = JSON.stringify(m); if (s !== last) { last = s; send(m); }
@@ -109,5 +110,7 @@
     },
     peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: g.hero && [g.hero.x, g.hero.y], canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
   };
+  // the browser version (pair/) has the maze in a frame and asks by message instead
+  addEventListener("message", e => { const d = e.data; if (e.source === parent && parent !== window && d && typeof d.gngDo === "string" && Object.hasOwn(GNG_APP, d.gngDo)) GNG_APP[d.gngDo](...(Array.isArray(d.a) ? d.a : [])); });
   document.addEventListener("DOMContentLoaded", () => send({ ready: true }));
 })();

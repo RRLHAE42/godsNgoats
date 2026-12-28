@@ -1,11 +1,12 @@
 #!/bin/bash
 # Copies the newest Persephone into the app (iphone/Game), the way the website's upload folder is made.
-# Run from anywhere, with node installed:  iphone/get-level.sh        No level file is changed.
+# Run from anywhere, with node installed:  iphone/get-level.sh [folder to fill] [folder that holds persephone/, terrain/ and nav.js]
+# No level file is changed.
 set -euo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(dirname "$HERE")"; OUT="$HERE/Game"
+HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(dirname "$HERE")"; OUT="${1:-$HERE/Game}"; SRC="${2:-$REPO}"
 LEVEL=persephone
 WORK="$(mktemp -d)"; PLAY="$WORK/play"; mkdir -p "$PLAY"
-cp -R "$REPO/$LEVEL" "$REPO/terrain" "$REPO/nav.js" "$PLAY/"
+cp -R "$SRC/$LEVEL" "$SRC/terrain" "$SRC/nav.js" "$PLAY/"
 cp "$REPO/gods/index.html" "$PLAY/index.html"
 # the full-screen look and the local fonts come from the same script as the website (tools/make-app.mjs)
 node "$REPO/tools/make-app.mjs" "$PLAY" > "$WORK/log.txt" 2>&1 || true
