@@ -26,10 +26,18 @@ struct Moment: Equatable {
 
 /// One god's level inside the app. The list is Game/gods.json, which get-levels.sh writes from gods.txt.
 struct God: Decodable, Equatable {
-    let id: String, name: String, page: String, knob: String
+    let id: String, name: String, page: String
 
     static let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
     static let all: [God] = (try? JSONDecoder().decode([God].self, from: Data(contentsOf: folder.appendingPathComponent("gods.json")))) ?? []
+    /// Which build is on the phone, for the first screen (Game/version.txt).
+    static let version = ((try? String(contentsOf: folder.appendingPathComponent("version.txt"), encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+/// A list on the TV that the controller chooses from. A long list goes side by side.
+struct TVMenu: Equatable {
+    var title: String, text: String, rows: [String], at: Int
+    var columns: Int { rows.count <= 6 ? 1 : rows.count <= 12 ? 2 : 3 }
 }
 
 /// The game itself: the level's own page in one web view, which moves between the phone and the TV, so a maze carries on where it was.
@@ -40,11 +48,13 @@ final class Game: NSObject {
 
     private(set) var place = Place.phone
     private(set) var moment = Moment()
-    /// The god being played. None while the phone shows the list of gods; with only one god in the app there is no list.
-    private(set) var god: God? = God.all.count == 1 ? God.all.first : nil
+    /// The god being played. None while the list of gods is up, which is where the app starts.
+    private(set) var god: God?
     /// Called with the old and the new moment, and whenever the maze moves between the phone and the TV.
     var changed: ((Moment, Moment) -> Void)?
     var moved: (() -> Void)?
+    var tvMenu: TVMenu? { didSet { if tvMenu != oldValue { tvMenuChanged?() } } }
+    var tvMenuChanged: (() -> Void)?
 
     let web: WKWebView
     private weak var phoneHome: UIView?
@@ -97,7 +107,7 @@ final class Game: NSObject {
         web.frame = home.bounds
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.scrollView.isScrollEnabled = place == .phone
-        home.addSubview(web)
+        home.insertSubview(web, at: 0)
         tellPlace()
         moved?()
     }
@@ -121,7 +131,10 @@ final class Game: NSObject {
     // MARK: What the phone tells the maze
 
     /// The stick, -1 to 1 each way. Sent one at a time, always the newest, so a slow moment never builds up a queue.
-    func steer(_ v: CGVector) { stick = v; pump() }
+    /// again: say it even if it hasn't changed, because the maze let go of the stick itself (a pause, or the Siren's stop).
+    func steer(_ v: CGVector, again: Bool = false) { stick = v; if again { sent = CGVector(dx: 9, dy: 9) }; pump() }
+    /// Which button on the level's card the controller is on.
+    func point(at i: Int) { run("window.GNG_APP&&GNG_APP.point(\(i))") }
     private func pump() {
         guard !sending, stick != sent else { return }
         sending = true; sent = stick
@@ -154,7 +167,7 @@ extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     // Only the chosen god's own page opens: no website, no link to another level.
     func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         let ok = action.request.url.map { url in
-            url.absoluteString == "about:blank" || (url.isFileURL && god.map { url.path.contains("/Game/\($0.id)/\($0.id)/") } ?? false)
+            url.absoluteString == "about:blank" || (url.isFileURL && god.map { url.path.contains("/Game/\($0.id)/") } ?? false)
         } ?? false
         decisionHandler(ok ? .allow : .cancel)
     }

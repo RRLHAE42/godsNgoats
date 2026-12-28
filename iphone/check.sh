@@ -7,6 +7,10 @@ echo "== build for a real iPhone (Release, unsigned)"
 xcodebuild $P -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > "$OUT/device.log" 2>&1; A=$?
 grep -E "error:|warning:|BUILD (SUCC|FAIL)" "$OUT/device.log" | sort -u | head -40
 [ $A = 0 ] || exit 1
+echo "== dropping newer level files into a project that was built before (no Clean): do they reach the app?"
+sleep 1; echo "probe" > Game/version.txt; echo "// probe" >> Game/persephone/persephone/levels.js; echo probe > Game/persephone/persephone/probe.txt
+xcodebuild $P -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > "$OUT/again.log" 2>&1; B=/tmp/dd/Build/Products/Release-iphoneos/GodsNGoats.app/Game
+grep -q probe $B/version.txt && echo "top file: yes" || echo "top file: NO"; grep -q "// probe" $B/persephone/persephone/levels.js && echo "nested file: yes" || echo "nested file: NO"; [ -f $B/persephone/persephone/probe.txt ] && echo "new nested file: yes" || echo "new nested file: NO"
 echo "== build for the simulator (Debug), with the same level listed twice so the list of gods gets tried too"
 awk -F'|' '/^persephone/ {print; print "persephone2 | Second god | '"$PWD"'/build/second"; exit}' gods.txt > /tmp/two.txt
 rm -rf build/second; mkdir -p build/second; cp -R Game/persephone/terrain Game/persephone/nav.js build/second/; cp -R Game/persephone/persephone build/second/persephone2

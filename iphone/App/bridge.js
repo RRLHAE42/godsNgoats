@@ -2,6 +2,7 @@
 //   phone -> maze:  GNG_APP.stick(x, y)  -1..1 each way, length 1 = run      GNG_APP.press(i)  a button on the maze's card
 //                   GNG_APP.next()       skip the opening, close a pause     GNG_APP.pause(on) GNG_APP.restart()
 //                   GNG_APP.tv(on, sharp) the maze is on a TV, and how many screen dots a page dot covers there
+//                   GNG_APP.point(i)     which of the card's buttons the controller is on (gold, with a ring)
 //   maze -> phone:  one small message whenever something changed (see report())
 // No level file is edited for this. If a level has its own way in (window.GNG.setStick), that is used; otherwise
 // the stick is fed in as a finger dragging far outside the picture, so no stick is drawn on the TV.
@@ -9,7 +10,7 @@
   if (window.GNG_APP) return;
   const root = document.documentElement, inApp = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.goats),
     send = m => { try { if (inApp) webkit.messageHandlers.goats.postMessage(m); else if (window.GNG_HOST) window.GNG_HOST(m); } catch (_) { /* alone in a tab */ } };
-  let tv = false, sharp = 0, big = 1, paused = false;
+  let tv = false, sharp = 0, big = 1, paused = false, at = -1;
   const v2 = () => window.GNG && typeof window.GNG.setStick === "function" ? window.GNG : null;   // Persephone version 2 has its own way in (levels.js)
   root.classList.add("gng-app");
   try { localStorage.removeItem("gngSteer"); } catch (_) { /* nothing kept */ }   // thumb only here: tilt can't work in this page, so it isn't offered
@@ -51,7 +52,8 @@
 .gng-tv #overlay .card{max-width:820px;gap:28px;padding:26px 32px}
 .gng-tv .card img.who{width:220px}
 .gng-tv .card .brandmark,.gng-tv .card .icons{display:none}
-.gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
+.gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv .card button{background:#fff!important}.gng-tv .card button.gng-at{background:#f2c230!important;outline:6px solid #e8335f;outline-offset:3px}
+.gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
 #gngPause{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
 #gngPause[hidden]{display:none}`;
   document.addEventListener("DOMContentLoaded", () => document.head.append(css));
@@ -84,7 +86,7 @@
     if (on === paused) return;
     stick(0, 0); paused = on; window.levelPaused = on;
     if (!sign) { sign = document.createElement("div"); sign.id = "gngPause"; sign.textContent = "Paused"; document.body.append(sign); }
-    sign.hidden = !on || !tv;
+    sign.hidden = !on || !tv || inApp;   // the app draws its own pause menu on the TV
     if (!on) window.dispatchEvent(new Event("levelresume"));
     report();
   }
@@ -94,12 +96,13 @@
 
   // ---------- what the phone is told ----------
   let last = "";
+  const mark = () => { if (tv && at >= 0) cardButtons().forEach((b, i) => b.classList.toggle("gng-at", i === at)); };
   function report() {
     const goats = G().goats || [], n = s => goats.filter(g => g.st === s).length;
     const m = { mode: mode(), title: text("ovTitle"), text: text("ovText"), pick: text("pickLabel"),
       buttons: cardButtons().map(b => ({ label: b.textContent.trim(), on: b.classList.contains("on") })),
       saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || "") };
-    root.classList.toggle("gng-card", m.mode === "card");
+    root.classList.toggle("gng-card", m.mode === "card"); mark();
     if (m.mode !== "card") { m.title = m.text = m.pick = ""; }
     if (m.mode !== "play" && finger) stick(0, 0);
     const s = JSON.stringify(m); if (s !== last) { last = s; send(m); }
@@ -109,13 +112,14 @@
   window.GNG_APP = {
     stick, pause, next() { const g = v2(); if (g) g.tap(); else key("Enter"); report(); }, restart() { pause(false); key("r"); report(); },
     press(i) { const b = cardButtons()[i]; if (b) b.click(); report(); },
+    point(i) { at = i; mark(); },
     again() { last = ""; report(); },
     // another map, straight from a pause: the level's own Easy, Medium and Hard buttons
     maps: () => [...document.querySelectorAll("[data-level]")].map(b => b.textContent.trim()),
     map(i) { const b = document.querySelectorAll("[data-level]")[i]; if (!b) return; pause(false); b.click(); report(); },
     tv(on, dots, times) {
       tv = !!on; sharp = dots || 0; big = times || 1; root.style.setProperty("--big", tv ? big : 1); root.classList.toggle("gng-tv", tv); loud(); if (v2()) v2().showStick(!tv); root.classList.toggle("gng-v2", !!v2());
-      if (sign) sign.hidden = !paused || !tv;
+      if (sign) sign.hidden = !paused || !tv || inApp;
       if (document.readyState !== "loading") relayout();
       setTimeout(relayout, 250);
     },

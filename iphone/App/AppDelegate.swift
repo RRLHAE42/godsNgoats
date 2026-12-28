@@ -48,14 +48,19 @@ final class TVScene: UIResponder, UIWindowSceneDelegate {
 }
 
 final class TVViewController: UIViewController {
+    private let shade = UIView(), box = UIStackView()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Look.deep
-        let pick = Look.label(54, .bold)          // seen only while no god is picked: the maze covers it otherwise
-        pick.text = "Gods N Goats\nPick a god on your phone"
-        pick.frame = view.bounds; pick.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(pick)
+        shade.frame = view.bounds; shade.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        box.axis = .vertical; box.alignment = .center; box.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(shade); view.addSubview(box)
+        NSLayoutConstraint.activate([box.centerXAnchor.constraint(equalTo: view.centerXAnchor), box.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+                                     box.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, multiplier: 0.9)])
+        Game.shared.tvMenuChanged = { [weak self] in self?.drawMenu() }
         Game.shared.show(in: view, place: .tv)
+        drawMenu()
     }
 
     // The TV's true size can arrive after the maze does.
@@ -63,6 +68,35 @@ final class TVViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         guard view.bounds.size != laidOut, Game.shared.place == .tv else { return }
-        laidOut = view.bounds.size; Game.shared.tellPlace()
+        laidOut = view.bounds.size; Game.shared.tellPlace(); drawMenu()
+    }
+
+    /// The pause menu or the list of gods, big enough to read from a couch. Gold is the one you're on.
+    private func drawMenu() {
+        box.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let menu = Game.shared.tvMenu, k = max(0.5, view.bounds.width / 1280)
+        shade.isHidden = menu == nil; box.isHidden = menu == nil
+        guard let menu else { return }
+        shade.backgroundColor = Game.shared.god == nil ? Look.deep : UIColor.black.withAlphaComponent(0.6)
+        box.spacing = 14 * k
+        let title = Look.label(56 * k, .bold); title.text = menu.title; box.addArrangedSubview(title)
+        if !menu.text.isEmpty { let t = Look.label(26 * k); t.text = menu.text; box.addArrangedSubview(t); box.setCustomSpacing(26 * k, after: t) }
+        var line: UIStackView?
+        for (i, name) in menu.rows.enumerated() {
+            if i % menu.columns == 0 { let l = UIStackView(); l.spacing = 18 * k; box.addArrangedSubview(l); line = l }
+            let on = i == menu.at, label = Look.label(30 * k, .bold)
+            label.text = name; label.textColor = Look.line; label.adjustsFontSizeToFitWidth = true
+            label.backgroundColor = on ? Look.gold : Look.cream
+            label.layer.cornerRadius = 30 * k; label.layer.masksToBounds = true
+            label.layer.borderColor = (on ? UIColor.white : Look.line).cgColor; label.layer.borderWidth = (on ? 6 : 3) * k
+            label.heightAnchor.constraint(equalToConstant: 60 * k).isActive = true
+            label.widthAnchor.constraint(equalToConstant: (menu.columns == 1 ? 420 : 320) * k).isActive = true
+            line?.addArrangedSubview(label)
+        }
+        if let last = line, menu.columns > 1 {       // a short last line keeps its columns
+            for _ in last.arrangedSubviews.count..<menu.columns {
+                let v = UIView(); v.widthAnchor.constraint(equalToConstant: 320 * k).isActive = true; last.addArrangedSubview(v)
+            }
+        }
     }
 }

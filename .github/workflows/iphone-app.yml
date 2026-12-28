@@ -7,7 +7,7 @@ on:
     paths: ["iphone/**", ".github/workflows/iphone-app.yml"]
 permissions:
   contents: read
-concurrency: { group: iphone-app, cancel-in-progress: true }
+concurrency: { group: iphone-app, cancel-in-progress: false }
 jobs:
   check:
     strategy:
