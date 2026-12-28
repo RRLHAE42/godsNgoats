@@ -22,7 +22,7 @@ while IFS='|' read -r id name from pack || [ -n "$id" ]; do
     set="t$(git -C "$REPO" rev-parse "$from:terrain" | cut -c1-7)"; parts=(terrain nav.js)
     for d in "$id-v2" v2; do git -C "$REPO" cat-file -e "$from:$d" 2>/dev/null && parts+=("$d"); done
     git -C "$REPO" cat-file -e "$from:$id-v2" 2>/dev/null || parts+=("$id")
-    git -C "$REPO" archive "$from" "${parts[@]}" | tar -x -C "$got"
+    git -C "$REPO" archive -o "$WORK/one.tar" "$from" "${parts[@]}"; tar -xf "$WORK/one.tar" -C "$got"      # not through a pipe: a Mac's tar can hang up before git is done
   fi
   grep -rqs "setStick" "$got" || { echo "STOPPED: $name has no joystick way in (window.GNG.setStick)"; exit 1; }
   # notes in the code name people; the app's copy doesn't (the same swap everywhere, so the level's own note filter still matches)
