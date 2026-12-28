@@ -54,7 +54,8 @@ const EDITS = [
   ["view edges", "Math.max(view / 2, Math.min(world - view / 2, v))", "(window.GNG_cl ? GNG_cl(v, view, world, view === VW) : Math.max(view / 2, Math.min(world - view / 2, v)))", "every"],
   ["little map", "mx = VW - mw - 8, my = 8", "mx = VW - mw - 8 - (window.GNG_INSET || 0), my = 8"]
 ];
-const engines = ["ph/engine.js", "v2/engine.js", ...levels.map(l => l + "/game.js")].filter(f => fs.existsSync(path.join(PLAY, f)));   // v2/engine.js: the shared version 2 engine (Hades version 2 on, Dec 28)
+const sets = fs.readdirSync(PLAY).filter(d => /^v2[a-z]?$/.test(d));   // the shared version 2 sets (tools/make-web.mjs)
+const engines = ["ph/engine.js", ...sets.map(d => d + "/engine.js"), ...levels.map(l => l + "/game.js")].filter(f => fs.existsSync(path.join(PLAY, f)));   // v2/engine.js: the shared version 2 engine (Hades version 2 on, Dec 28)
 for (const f of engines) {
   let s = read(f);
   for (const [what, from, to, every] of EDITS) {
@@ -83,11 +84,12 @@ const base = f => path.posix.basename(f).replace(/\.\w+$/, "");
 function group(l) {
   const html = read(l + "/index.html"), out = new Set([l + "/index.html"]);
   for (const m of html.matchAll(/(?:src|href)="([^"?#:]+)"/g)) { const p = path.posix.normalize(l + "/" + m[1]); if (byName.has(p)) out.add(p); }
+  const own = sets.find(d => out.has(d + "/terrain/terrain.js")) ? sets.find(d => out.has(d + "/terrain/terrain.js")) + "/" : "";   // a set brings its own ground pictures
   const words = [...out].map(text).join("\n"), usesPh = [...out].some(f => f.startsWith("ph/"));
   const prefixes = [...words.matchAll(/art\/(?:clean\/)?([\w-]+-)(?:\$\{|" *\+)/g)].map(m => m[1]);
   for (const f of all) {
     if (!/\.(png|svg|jpe?g|webp)$/.test(f)) continue;
-    const mine = f.startsWith(l + "/art/") || (usesPh && f.startsWith("ph/art/")), ground = f.startsWith("terrain/art/") && !f.startsWith("terrain/art/brand/");
+    const mine = f.startsWith(l + "/art/") || (usesPh && f.startsWith("ph/art/")), ground = f.startsWith(own + "terrain/art/") && !f.startsWith("terrain/art/brand/");
     if (!mine && !ground) continue;
     const name = path.posix.basename(f);
     if (f.includes("/clean/") || !byName.has(f.replace("/art/", "/art/clean/"))) if (new RegExp(`(^|[^\\w-])${base(f)}($|[^\\w-])`).test(words) || prefixes.some(p => name.startsWith(p))) out.add(f);

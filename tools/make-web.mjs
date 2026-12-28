@@ -1,0 +1,114 @@
+// The Cloudflare upload, built from the SAME list of levels the iPhone app is built from, so the two can't drift (Dec 28).
+// Kelly (Dec 28): "we also want to make sure that the mobile and native apps are kept in sync."
+//   node tools/make-web.mjs <the live site's folder> <new folder to fill> <out.zip> [--list <file>] [--menu <commit>] [--name "text"]
+// The list has the app's own form (iphone/gods.txt on branch iphone-app; read from origin/iphone-app when no --list is given):
+//   id | name on the button | a commit of this repository, or a folder that holds <id>/ or <id>-v2/, terrain/, nav.js and v2/
+// What it does, on a copy; the live folder, the levels and the app's branch are never changed:
+//   - every god on the list goes to play/<id>/ (an older level at that address goes; its folder and branch are kept elsewhere)
+//   - gods with the same ground set and engine share one set folder (play/v2/, then play/v2b/ ...) with their own terrain, engine
+//     and Menu, so the levels that aren't on the list keep the live ground and rules, untouched
+//   - only the shell around a level is changed: thumb controls over the maze (v2/pad.js), help text, links, the Menu's list
+//   - the other levels stay as they are live, with the working notes hidden (Kelly said yes, Dec 25; ?notes=1 shows them)
+//   - tools/make-app.mjs runs last (home screen layer), then tools/make-zip.sh
+//   - what went in is written to <out.zip's folder>/levels.json, for tools/same-levels.mjs and the alignment list
+import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { execFileSync as run } from "node:child_process"; import { fileURLToPath } from "node:url";
+const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), args = process.argv.slice(2), opt = {}, pos = [];
+for (let i = 0; i < args.length; i++) if (args[i].startsWith("--")) opt[args[i].slice(2)] = args[++i]; else pos.push(args[i]);
+const [LIVE, OUT, ZIP] = pos.map(p => path.resolve(p)), stop = m => { console.error("STOPPED: " + m); process.exit(1); };
+if (!ZIP || !fs.existsSync(LIVE + "/play/nav.js")) stop("give the live site's folder, a new folder and a zip name");
+if (fs.existsSync(OUT) || fs.existsSync(ZIP)) stop("the folder or the zip is already there; every build gets a new one");
+const git = (...a) => run("git", ["-C", REPO, ...a], { maxBuffer: 1 << 28 }), rd = f => fs.readFileSync(f, "utf8"), wr = (f, s) => fs.writeFileSync(f, s);
+const files = d => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter(e => e.isFile()).map(e => path.relative(d, path.join(e.parentPath, e.name))).sort();
+const hash = d => { const h = crypto.createHash("sha256"); for (const f of files(d)) if (!/\.md$|art\/brand\//.test(f)) h.update(f + "\0").update(fs.readFileSync(path.join(d, f))); return h.digest("hex").slice(0, 10); };
+const swap = (s, a, b, what) => { if (s.includes(b)) return s; if (!s.includes(a)) stop(what + ": this line changed: " + a.slice(0, 90)); return s.split(a).join(b); };
+const isText = f => /\.(js|html|css|svg)$/.test(f);
+
+// gods whose own picture is still the design's sketch: marked like the other unfinished levels (Kelly's rule of Dec 23: Coming soon, open in low fidelity)
+const SKETCH = new Set(["circe", "phanes", "amalthea", "nike", "selene", "psyche", "aeolus", "gaia", "heracles", "themis", "thanatos", "eris", "hephaestus", "hecate"]);
+
+const listText = opt.list ? rd(opt.list) : git("show", "origin/iphone-app:iphone/gods.txt").toString();
+const list = listText.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => { const [id, name, from] = l.split("|").map(x => x.trim()); return { id, name, from }; });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "web-"));
+fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.cpSync(LIVE, OUT, { recursive: true }); const P = path.join(OUT, "play");
+
+// 1. fetch each god
+for (const g of list) {
+  const d = path.join(tmp, g.id); fs.mkdirSync(d);
+  if (fs.existsSync(g.from)) { let from = g.from; if (!fs.existsSync(from + "/nav.js")) from = path.join(from, g.id); fs.cpSync(from, d, { recursive: true }); g.source = path.basename(path.dirname(from)) + "/" + path.basename(from); }
+  else {
+    const has = p => { try { git("cat-file", "-e", `${g.from}:${p}`); return true; } catch (_) { return false; } };
+    const parts = ["terrain", "nav.js", ...["v2", g.id + "-v2"].filter(has)]; if (!parts.includes(g.id + "-v2")) parts.push(g.id);
+    fs.writeFileSync(d + ".tar", git("archive", g.from, ...parts)); run("tar", ["-xf", d + ".tar", "-C", d]);
+    g.source = git("rev-parse", "--short=7", g.from).toString().trim();
+  }
+  g.home = fs.existsSync(`${d}/${g.id}-v2/index.html`) ? g.id + "-v2" : g.id;
+  if (!fs.existsSync(`${d}/${g.home}/levels.js`)) stop(g.name + " has no level in " + g.from);
+  g.terrain = hash(d + "/terrain"); g.engine = fs.existsSync(d + "/v2/engine.js") ? hash(d + "/v2") : ""; g.level = hash(`${d}/${g.home}`);
+}
+// 2. the shared sets
+const sets = [];
+for (const g of [...list].sort((a, b) => !a.engine - !b.engine)) {
+  let s = sets.find(s => s.terrain === g.terrain && (!g.engine || s.engine === g.engine));
+  if (!s) sets.push(s = { dir: "v2" + (sets.length ? String.fromCharCode(97 + sets.length) : ""), terrain: g.terrain, engine: g.engine, from: g });
+  g.set = s.dir;
+}
+const PHONE_OLD = "Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu.";
+const PHONE_NEW = "Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats.";
+const THUMB = [   // the engine's words about its older stick, and the view that may slide past the maze's ends (the pad covers a corner)
+  ["The thumb stick still steers.", "Your thumb controls still steer."], ["so the thumb stick still steers. To ask", "so your thumb controls still steer. To ask"],
+  ["so the thumb stick still steers. Tilt needs", "so your thumb controls still steer. Tilt needs"], ["On a TV, the thumb stick is still steering.", "On a TV, your thumb controls are still steering."],
+  ['["thumb", "Thumb"]', '["thumb", "Thumb controls"]'], ["Thumb: a stick appears where you put your thumb on the left half.", "Thumb controls: pick arrows or a joystick, on the left or the right, below."],
+  ["if no tilt comes through, the thumb stick steers.", "if no tilt comes through, your thumb controls steer."],
+  ["Put your thumb down on the left half of the maze and push to walk. Push to the edge to run. Tilt is in the Menu.", "The arrows or the joystick walk. Hold Run to hurry: running scares the goats. Change your controls in the Menu."],
+  ["return { x: cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };", "const E = window.GNG_edge, wide = v => Math.max(VW / 2 - E.l, Math.min(W * T - VW / 2 + E.r, v));   // web: with thumb controls over the maze (v2/pad.js) the view may slide past its two ends\n  return { x: E && W * T > VW ? wide(o.x * T) : cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };"]
+];
+const engineWords = (s, what) => THUMB.reduce((t, [a, b]) => swap(t, a, b, what), s);
+const names = s => s.replace(/Kelly/g, "the designer");   // notes in the code name people; the app's copies don't either (the same swap)
+const paths = (s, set) => s.replace(/\.\.\/terrain\/(?!art\/brand\/)/g, `../${set}/terrain/`).replace(/\.\.\/([a-z]+)-v2\//g, "../$1/").replace(/\.\.\/gods\//g, "../");
+
+// 3. the Menu and the first page
+const liveNav = rd(P + "/nav.js"), GODS = /const GODS = \[[\s\S]*?\n  \];/, ids = new Set(list.map(g => g.id));
+const menuFrom = opt.menu || "origin/greek-v2-batch2", repoMenu = git("show", menuFrom + ":gods/index.html").toString(), liveMenu = rd(P + "/index.html");
+const entry = (s, id) => { const m = s.match(new RegExp(`\\{[^{}]*\\bid: "${id}"[^{}]*\\}`)); return m && Function("return " + m[0])(); };
+for (const g of list) { g.menu = entry(repoMenu, g.id + "-v2") || entry(liveMenu, g.id) || stop(`${g.name}: no words for the menu in ${menuFrom}`); g.art = g.menu.art && g.menu.art.replace(g.id + "-v2/", g.id + "/"); g.sketch = SKETCH.has(g.id); }
+const q = JSON.stringify, pic = g => { const m = (g.art || "").match(/^\w+\/art\/clean\/([\w-]+)\.png$/); return m ? m[1] : ""; };
+const oldRows = [...liveNav.match(GODS)[0].matchAll(/\["(\w+)", "[^\]]*\]/g)].filter(m => !ids.has(m[1])).map(m => m[0]);
+const rows = `const GODS = [\n    ${[...list.map(g => `[${q(g.id)}, ${q(g.name)}, ${q(pic(g))}${g.sketch ? ", 1" : ""}]`), ...oldRows].join(",\n    ")}\n  ];`;
+wr(P + "/nav.js", liveNav.replace(GODS, () => rows));
+{
+  let first = true, s = liveMenu;
+  const lines = s.split("\n"), a = lines.findIndex(l => /pack: "Greek pack"/.test(l)), b = lines.findIndex(l => /pack: "More realms"/.test(l)); if (a < 0 || b < a) stop("the menu's Greek pack");
+  const card = g => { const o = { ...(first ? { pack: "Greek pack" } : {}), id: g.id, name: g.name, ...(g.sketch ? { lofi: true } : {}), art: g.art, text: g.menu.text }; first = false; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " },"; };
+  const rest = lines.slice(a, b).filter(l => { const m = l.match(/\bid: "(\w+)"/); return m && !ids.has(m[1]); });
+  lines.splice(a, b - a, ...list.map(card), ...rest); wr(P + "/index.html", lines.join("\n"));
+}
+// 4. lay the sets and the levels in
+for (const s of sets) {
+  const from = path.join(tmp, s.from.id), to = path.join(P, s.dir); fs.mkdirSync(to);
+  fs.cpSync(from + "/terrain", to + "/terrain", { recursive: true }); fs.rmSync(to + "/terrain/art/brand", { recursive: true, force: true });
+  wr(to + "/terrain/terrain.js", paths(names(rd(to + "/terrain/terrain.js")), s.dir));
+  for (const f of files(to + "/terrain")) if (isText(f) && f !== "terrain.js") wr(`${to}/terrain/${f}`, paths(names(rd(`${to}/terrain/${f}`)), s.dir));
+  if (s.engine) for (const f of files(from + "/v2")) if (f.endsWith(".js")) wr(`${to}/${f}`, f === "engine.js" ? engineWords(paths(names(rd(`${from}/v2/${f}`)), s.dir), s.dir + "/engine.js") : paths(names(rd(`${from}/v2/${f}`)), s.dir));
+  wr(to + "/pad.js", names(rd(REPO + "/v2/pad.js")));
+  wr(to + "/nav.js", swap(names(rd(from + "/nav.js")).replace(GODS, () => rows), 'const MENU = "../gods/";', 'const MENU = "../";', "nav.js: MENU"));
+}
+list.forEach((g, i) => {
+  const from = path.join(tmp, g.id, g.home), to = path.join(P, g.id), next = list[i + 1]; fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true });
+  for (const f of files(to)) if (f.endsWith(".md")) fs.rmSync(path.join(to, f)); else if (isText(f)) wr(path.join(to, f), paths(names(rd(path.join(to, f))), g.set));
+  if (!g.engine) wr(to + "/game.js", engineWords(rd(to + "/game.js"), g.name));
+  let s = rd(to + "/index.html");
+  s = s.replace(/(<title>Gods N Goats: [^<]+?) level, version 2(<\/title>)/, "$1$2").replace(/walk out with a thumb stick or the arrow keys/, "walk out with on-screen arrows, a joystick or the arrow keys");
+  s = swap(s, PHONE_OLD, PHONE_NEW, g.name + ": help text"); s = swap(s, 'src="../nav.js"', `src="../${g.set}/nav.js"`, g.name + ": nav.js"); s = s.replaceAll('src="../v2/', `src="../${g.set}/`);
+  if (!/id="nextGod" href="[^"]*" hidden>[^<]*</.test(s)) stop(g.name + ": the Next link");
+  s = s.replace(/id="nextGod" href="[^"]*" hidden>[^<]*</, next ? `id="nextGod" href="../${next.id}/" hidden>Next: ${next.name}<` : 'id="nextGod" href="../" hidden>Next: pick another god<');
+  if (!s.includes("/pad.js")) s = swap(s, "</script>\n</body>", `</script>\n<script src="../${g.set}/pad.js"></script>\n</body>`, g.name + ": page end");
+  if (/-v2\//.test(s)) stop(g.name + ": a link to a version 2 folder is left"); wr(to + "/index.html", s);
+});
+// 5. the levels not on the list: only the notes hidden, the block word for word from the repo's nav.js
+const repoNav = rd(REPO + "/nav.js"), i0 = repoNav.indexOf("// Player mode (Dec 26)"), i1 = repoNav.indexOf("\n})();\n", i0); if (i0 < 0 || i1 < 0) stop("nav.js: the notes block");
+if (!liveNav.includes("GNG_PLAYER")) wr(P + "/nav.js", repoNav.slice(i0, i1 + 7) + "\n" + rd(P + "/nav.js"));
+
+console.log(run("node", [REPO + "/tools/make-app.mjs", P]).toString()); console.log(run("bash", [REPO + "/tools/make-zip.sh", OUT, ZIP]).toString().trim());
+const others = fs.readdirSync(P).filter(d => fs.existsSync(`${P}/${d}/levels.js`) && !ids.has(d)).sort();
+wr(path.join(path.dirname(ZIP), "levels.json"), JSON.stringify({ made: opt.name || path.basename(ZIP), list: list.map(({ id, name, source, set, sketch, level, terrain, engine }) => ({ id, name, source, set, sketch, level, terrain, engine })), others }, null, 1));
+console.log(`${list.length} gods from the app's list, ${others.length} older levels kept as live; sets: ${sets.map(s => s.dir).join(", ")}`); fs.rmSync(tmp, { recursive: true });
