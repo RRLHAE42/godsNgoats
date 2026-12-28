@@ -36,7 +36,7 @@ for (const g of list) {
   const d = path.join(tmp, g.id); fs.mkdirSync(d);
   if (fs.existsSync(g.from)) { let from = g.from; if (!fs.existsSync(from + "/nav.js")) from = path.join(from, g.id); fs.cpSync(from, d, { recursive: true }); g.source = path.basename(path.dirname(from)) + "/" + path.basename(from); }
   else {
-    const has = p => { try { git("cat-file", "-e", `${g.from}:${p}`); return true; } catch (_) { return false; } };
+    const has = p => { try { return git("ls-tree", "--name-only", g.from, p).length > 0; } catch (_) { return false; } };
     const parts = ["terrain", "nav.js", ...["v2", g.id + "-v2"].filter(has)]; if (!parts.includes(g.id + "-v2")) parts.push(g.id);
     fs.writeFileSync(d + ".tar", git("archive", g.from, ...parts)); run("tar", ["-xf", d + ".tar", "-C", d]);
     g.source = git("rev-parse", "--short=7", g.from).toString().trim();
@@ -62,7 +62,7 @@ const THUMB = [   // the engine's words about its older stick, and the view that
   ["Put your thumb down on the left half of the maze and push to walk. Push to the edge to run. Tilt is in the Menu.", "The arrows or the joystick walk. Hold Run to hurry: running scares the goats. Change your controls in the Menu."],
   ["return { x: cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };", "const E = window.GNG_edge, wide = v => Math.max(VW / 2 - E.l, Math.min(W * T - VW / 2 + E.r, v));   // web: with thumb controls over the maze (v2/pad.js) the view may slide past its two ends\n  return { x: E && W * T > VW ? wide(o.x * T) : cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };"]
 ];
-const engineWords = (s, what) => THUMB.reduce((t, [a, b]) => swap(t, a, b, what), s);
+const engineWords = (s, what) => THUMB.reduce((t, [a, b]) => /GNG_edge/.test(b) && /GNG_edge/.test(t) ? t : swap(t, a, b, what), s);
 const names = s => s.replace(/Kelly/g, "the designer");   // notes in the code name people; the app's copies don't either (the same swap)
 const paths = (s, set) => s.replace(/\.\.\/terrain\/(?!art\/brand\/)/g, `../${set}/terrain/`).replace(/\.\.\/([a-z]+)-v2\//g, "../$1/").replace(/\.\.\/gods\//g, "../");
 
@@ -86,16 +86,17 @@ wr(P + "/nav.js", liveNav.replace(GODS, () => rows));
 for (const s of sets) {
   const from = path.join(tmp, s.from.id), to = path.join(P, s.dir); fs.mkdirSync(to);
   fs.cpSync(from + "/terrain", to + "/terrain", { recursive: true }); fs.rmSync(to + "/terrain/art/brand", { recursive: true, force: true });
+  for (const f of files(to)) if (f.endsWith(".md")) fs.rmSync(path.join(to, f));
   wr(to + "/terrain/terrain.js", paths(names(rd(to + "/terrain/terrain.js")), s.dir));
   for (const f of files(to + "/terrain")) if (isText(f) && f !== "terrain.js") wr(`${to}/terrain/${f}`, paths(names(rd(`${to}/terrain/${f}`)), s.dir));
   if (s.engine) for (const f of files(from + "/v2")) if (f.endsWith(".js")) wr(`${to}/${f}`, f === "engine.js" ? engineWords(paths(names(rd(`${from}/v2/${f}`)), s.dir), s.dir + "/engine.js") : paths(names(rd(`${from}/v2/${f}`)), s.dir));
-  wr(to + "/pad.js", names(rd(REPO + "/v2/pad.js")));
+  if (!fs.existsSync(to + "/pad.js")) wr(to + "/pad.js", names(rd(REPO + "/v2/pad.js")));
   wr(to + "/nav.js", swap(names(rd(from + "/nav.js")).replace(GODS, () => rows), 'const MENU = "../gods/";', 'const MENU = "../";', "nav.js: MENU"));
 }
 list.forEach((g, i) => {
   const from = path.join(tmp, g.id, g.home), to = path.join(P, g.id), next = list[i + 1]; fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true });
   for (const f of files(to)) if (f.endsWith(".md")) fs.rmSync(path.join(to, f)); else if (isText(f)) wr(path.join(to, f), paths(names(rd(path.join(to, f))), g.set));
-  if (!g.engine) wr(to + "/game.js", engineWords(rd(to + "/game.js"), g.name));
+  if (fs.existsSync(to + "/game.js")) wr(to + "/game.js", engineWords(rd(to + "/game.js"), g.name));
   let s = rd(to + "/index.html");
   s = s.replace(/(<title>Gods N Goats: [^<]+?) level, version 2(<\/title>)/, "$1$2").replace(/walk out with a thumb stick or the arrow keys/, "walk out with on-screen arrows, a joystick or the arrow keys");
   s = swap(s, PHONE_OLD, PHONE_NEW, g.name + ": help text"); s = swap(s, 'src="../nav.js"', `src="../${g.set}/nav.js"`, g.name + ": nav.js"); s = s.replaceAll('src="../v2/', `src="../${g.set}/`);
