@@ -28,7 +28,6 @@ while [ $SECONDS -lt $end ]; do
     case "$line" in
       "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"
         xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
-        grep -q "simulator's TV arrived" "$OUT/run.log" && xcrun simctl io "$SIM" screenshot --display=2 "$OUT/$s-tv.png" >/dev/null 2>&1
         touch "/tmp/shots/$s.done" ;;
       "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; xcrun simctl io "$SIM" screenConfig --display=2 power on; sleep 3;   # the size first: changing it later drops the TV again
         xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1 ;;

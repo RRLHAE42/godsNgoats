@@ -116,7 +116,15 @@ enum SelfTest {
         await wait(2.5); say(upright() && free() ? "ok nothing turns while a panel is open" : "FAIL it turned under an open panel"); await picture("2-turn-your-phone")
         phone.pretendCovered = false; await wait(2.5); say(upright() && free() ? "ok with the panel closed it waits for you to turn it" : "FAIL it turned by itself")
         phone.turnNow(); await wait(2.5); say(!upright() && phone.supportedInterfaceOrientations == .landscape ? "ok the button turns it, and it stays sideways" : "FAIL the button doesn't turn it")
-        if !real, let scene = pad.window?.windowScene {
+        if real {                         // a short play on the simulator's own TV, then a stand-in for the rest: taking its picture drops that TV
+            guard await start(pad) else { return done() }
+            let on = await walk(pad, run: false); await wait(5)
+            say(on > 0.5 && game.place == .tv ? "ok plays on the simulator's own TV" : "FAIL on the simulator's own TV: \(on), \(game.place)")
+            say("TVOFF"); guard await until("that TV is off", 30, { game.place == .phone }) else { return done() }
+            game.choose(God.all.first); guard await until("card again", 60, { game.moment.mode == .card }) else { return done() }
+            await wait(1); game.show(in: pad, place: .tv); await wait(2); phone.turnNow(); await wait(2.5)
+        }
+        if let scene = pad.window?.windowScene {
             let b = scene.coordinateSpace.bounds, h = min(b.height, b.width * 9 / 16), tv = UIWindow(windowScene: scene)
             tv.frame = CGRect(x: (b.width - h * 16 / 9) / 2, y: (b.height - h) / 2, width: h * 16 / 9, height: h)
             tv.windowLevel = .normal + 1; tv.rootViewController = TVViewController(); tv.isHidden = false; standIn = tv
