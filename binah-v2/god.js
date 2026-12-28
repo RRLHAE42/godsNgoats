@@ -1,7 +1,7 @@
 // BINAH, version 2 (Hermetic pack): Demeter in mourning, the third sphere. Maps, goat, food, clock and lines: the Hermetic pack's
 // Figma file. Rules from its lo-fi spec (AI assumptions): silence raises paths, noise brings the tide; quiet groups to the corners.
 window.GOD = PACK.god({
-  id: "binah", figma: "Hermetic/Demeter", name: "Binah", pack: "Hermetic", realm: "Binah, Demeter's dark sea", next: {},
+  id: "binah", figma: "Hermetic/Demeter", name: "Binah", pack: "Hermetic", realm: "Binah, Demeter's dark sea", next: { href: "../chesed-v2/", name: "Chesed" },
   land: { path: "ash-path", slow: "marsh-water", slowKind: "water-stagnant", hedge: "night" }, page: "#1c2030",
   halves: [{ id: "silence", bar: "#2a3048", pill: "#101424", flash: "190,200,230" }, { id: "high", bar: "#1c4a5a", pill: "#08262f", flash: "140,215,235", tint: "rgba(10,40,60,.18)" }],
   pieces: {

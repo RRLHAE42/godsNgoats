@@ -3,7 +3,7 @@
 const road = K => { if (K.flags.road) return K.flags.road; const E = K.E, set = new Set(); let at = K.gate(); for (const r of K.all("r").sort((a, b) => a.hx - b.hx)) { const f = K.field({ x: r.hx, y: r.hy }); let i = E.idx(at.x, at.y), n = 0; while (f[i] > 0 && f[i] < 1e8 && n++ < 400) { set.add(i); let b = i; for (const j of [i + 1, i - 1, i + E.W, i - E.W]) if (f[j] < f[b]) b = j; if (b === i) break; i = b; } set.add(E.idx(r.hx, r.hy)); at = { x: r.hx, y: r.hy }; } return K.flags.road = set; };
 const onRoad = (K, q) => { const E = K.E, s = road(K), i = E.idx(q.x, q.y); return s.has(i) || s.has(i + 1) || s.has(i - 1) || s.has(i + E.W) || s.has(i - E.W); };
 window.GOD = PACK.god({
-  id: "mithra", figma: "Persian/Mithra", name: "Mithra", pack: "Persian", realm: "Mithra's cave road", next: {},
+  id: "mithra", figma: "Persian/Mithra", name: "Mithra", pack: "Persian", realm: "Mithra's cave road", next: { href: "../anahita-v2/", name: "Anahita" },
   land: { path: "ash-path", slow: "mud", hedge: "dry" }, page: "#4a3a1c",
   halves: [{ id: "oath", bar: "#6a5214", pill: "#3a2c04", flash: "255,235,150" }, { id: "eyes", bar: "#5a2a14", pill: "#321204", flash: "255,190,90", tint: "rgba(90,40,10,.14)" }],
   pieces: {

@@ -2,7 +2,7 @@
 // spec (AI assumptions): goats move only on the beat of the bata drums; thunderstones fall off the beat.
 const beat = K => { const fast = K.phase === "fast", p = fast ? 1.7 : 2.6, on = fast ? 1.1 : 1.9, t = K.E.time % p; return { on: t < on, u: t < on ? t / on : (t - on) / (p - on), first: t < .12 }; };
 window.GOD = PACK.god({
-  id: "shango", figma: "West-African/Shango", name: "Shango", pack: "West African", realm: "Shango's palace court", next: {},
+  id: "shango", figma: "West-African/Shango", name: "Shango", pack: "West African", realm: "Shango's palace court", next: { href: "../ogun-v2/", name: "Ogun" },
   land: { path: "meadow-path", slow: "mud", hedge: "dry" }, page: "#6a1c14",
   halves: [{ id: "slow", bar: "#8a2a1c", pill: "#4a1008", flash: "255,200,170" }, { id: "fast", bar: "#a03a0c", pill: "#5a1c02", flash: "255,220,120", tint: "rgba(160,50,10,.08)" }],
   pieces: {

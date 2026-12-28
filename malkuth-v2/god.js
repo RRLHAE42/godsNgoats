@@ -2,7 +2,8 @@
 // lines: the Hermetic pack's Figma file. Rules from its lo-fi spec (AI assumptions): four quarters, goat marks, the Sphinx.
 const Q = [["earth", "#7a5a2c"], ["water", "#2a7ac0"], ["air", "#e8d24a"], ["fire", "#d0402a"]], quarter = (K, x) => Math.max(0, Math.min(3, Math.floor((x - 7) / (K.E.W - 8) * 4)));
 window.GOD = PACK.god({
-  id: "malkuth", figma: "Hermetic/Persephone", name: "Malkuth", pack: "Hermetic", realm: "Malkuth, the four quarters of the young queen", next: {},
+  id: "malkuth", figma: "Hermetic/Persephone", name: "Malkuth", pack: "Hermetic", realm: "Malkuth, the four quarters of the young queen", next: { href: "../aether-v2/", name: "Aether" },
+  figmaNote: "RULE: the hard map has four arches; three are enough. No sketch yet for the Sphinx or the arches.",
   land: { path: "grass-path", slow: "mud", hedge: "meadow" }, page: "#4a5a1c",
   halves: [{ id: "yours", bar: "#5a6a24", pill: "#2c360c", flash: "240,245,180" }, { id: "turn", bar: "#7a3a2a", pill: "#421a10", flash: "255,200,170" }],
   art: { persephone: "persephone/art/persephone.png" },

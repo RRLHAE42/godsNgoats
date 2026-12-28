@@ -1,7 +1,8 @@
 // ANANSI, version 2 (West African pack). Maps, goat, food, clock and lines: the West African pack's Figma file. Rules from its lo-fi
 // spec (AI assumptions): webs, tales that make goats sit and listen; the leopard, the python and the hornets; the story box for Nyame.
 window.GOD = PACK.god({
-  id: "anansi", figma: "West-African/Anansi", name: "Anansi", pack: "West African", realm: "Anansi's village road", next: {},
+  id: "anansi", figma: "West-African/Anansi", name: "Anansi", pack: "West African", realm: "Anansi's village road", next: { href: "../shango-v2/", name: "Shango" },
+  figmaNote: "MAP: Nyame stands beside the pen (there is no marker for Nyame in the Figma maps). RULE: the story box goes to Nyame there.",
   land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#4a2c14",
   halves: [{ id: "quiet", bar: "#5a3a1c", pill: "#301c08", flash: "245,215,165" }, { id: "story", bar: "#6a2a5a", pill: "#3a1030", flash: "250,180,230", tint: "rgba(90,30,80,.1)" }],
   pieces: {

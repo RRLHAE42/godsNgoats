@@ -3,7 +3,7 @@
 const kid = g => g.mum != null, alone = (K, g) => kid(g) && !(K.E.dist(g, K.hero) < 1.6) && !K.goats.some(m => !kid(m) && K.out(m) && K.E.dist(m, g) < 1.7);
 const envoy = { role: "mob", name: "Erlik's envoy", img: "erliks-envoys", h: 1.3, w: 1.5, move: "fly", when: "cold", hide: true, ring: "figma", word: "cold hands", brain(K, o, dt) { const E = K.E, l = K.goats.filter(g => K.free(g) && alone(K, g) && !K.all("wh").some(w => E.dist(w, g) < 2.2)); if (E.dist(o, K.hero) < 1.1 && o.rest <= 0) { o.rest = 4; E.pop(o.x, o.y, "!"); E.puff(o.x, o.y); } if (o.rest > 0) { K.fly(o, { x: o.hx, y: o.hy }, 1.6, dt); return true; } const t = l.sort((a, b) => E.dist(a, o) - E.dist(b, o))[0]; if (!t) { K.fly(o, { x: o.hx + Math.sin(E.time * .4 + o.hx) * 4, y: 3.5 }, .8, dt); return true; } if (K.fly(o, t, K.lv([1, 1.25, 1.5]), dt) || E.dist(o, t) < .7) { E.faint(t, 7, true); E.pop(t.x, t.y, "achoo"); o.rest = K.lv([7, 5, 4]); } return true; } };
 window.GOD = PACK.god({
-  id: "umay", figma: "Steppe/Umay", name: "Umay", pack: "Steppe", realm: "the summer pasture", next: {},
+  id: "umay", figma: "Steppe/Umay", name: "Umay", pack: "Steppe", realm: "the summer pasture", next: { href: "../oya-v2/", name: "Oya" },
   land: { path: "grass-path", slow: "mud", hedge: "meadow" }, page: "#6a4a2c",
   halves: [{ id: "warm", bar: "#8a5a2a", pill: "#4a2c0c", flash: "255,225,160" }, { id: "cold", bar: "#34405e", pill: "#161c32", flash: "170,190,240", tint: "rgba(40,50,90,.2)" }],
   goatAlso: { kidIdle: ["kid-stand"], kidWalk: ["kid-walk-1", "kid-walk-2"], kidScared: ["kid-scared"], kidFaint: ["kid-faint"] },

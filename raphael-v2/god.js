@@ -1,7 +1,7 @@
 // RAPHAEL, version 2 (Archangels pack). Maps, goat, food, clock and lines: the Archangels pack's Figma file. Rules from its lo-fi
 // spec (AI assumptions): he heals; catch the fish and drive off Asmodeus, as in the Book of Tobit.
 window.GOD = PACK.god({
-  id: "raphael", figma: "Archangels/Raphael", name: "Raphael", pack: "Archangels", realm: "the river road", next: {},
+  id: "raphael", figma: "Archangels/Raphael", name: "Raphael", pack: "Archangels", realm: "the river road", next: { href: "../uriel-v2/", name: "Uriel" },
   land: { path: "sand-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#1c5a4a",
   halves: [{ id: "easy", bar: "#1f6a54", pill: "#0a382a", flash: "190,250,225" }, { id: "asmo", bar: "#5a1f4a", pill: "#320c28", flash: "240,150,220", tint: "rgba(80,20,70,.12)" }],
   pieces: {

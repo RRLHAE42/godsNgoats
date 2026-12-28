@@ -1,7 +1,7 @@
 // OGUN, version 2 (West African pack). Maps, goat, food, clock and lines: the West African pack's Figma file. Rules from its lo-fi
 // spec (AI assumptions): he cuts straight roads; the bush grows back; forge an iron blade at the smithy.
 window.GOD = PACK.god({
-  id: "ogun", figma: "West-African/Ogun", name: "Ogun", pack: "West African", realm: "the bush road", next: {},
+  id: "ogun", figma: "West-African/Ogun", name: "Ogun", pack: "West African", realm: "the bush road", next: { href: "../sedna-v2/", name: "Sedna" },
   land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#24482c",
   halves: [{ id: "open", bar: "#2f5a34", pill: "#123016", flash: "205,245,190" }, { id: "grows", bar: "#1c4a3a", pill: "#08281c", flash: "140,240,190" }],
   art: { machete: "machete" },

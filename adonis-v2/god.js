@@ -2,7 +2,7 @@
 // its lo-fi spec (AI assumptions): where a goat faints, red anemones grow; flower walls open; the wild boar; everyone stops to pose.
 const bloomAt = (K, x, y) => { (K.flags.fl ||= []).push([x, y]); const E = K.E; let n = 0; E.grid.forEach((t, i) => { if (t === "flower wall" && Math.hypot(i % E.W + .5 - x, ((i / E.W) | 0) + .5 - y) < 7) { E.grid[i] = "floor"; E.puff(i % E.W + .5, ((i / E.W) | 0) + .5); n++; } }); if (n) K.fields = {}; if (K.locked()) K.count(1); };
 window.GOD = PACK.god({
-  id: "adonis", figma: "Hermetic/Adonis", name: "Adonis", pack: "Hermetic", realm: "the anemone road", next: {},
+  id: "adonis", figma: "Hermetic/Adonis", name: "Adonis", pack: "Hermetic", realm: "the anemone road", next: { href: "../phobos-v2/", name: "Phobos" },
   land: { path: "pine-path", slow: "mud", hedge: "meadow" }, page: "#8a1f3a",
   halves: [{ id: "bare", bar: "#7a4a3a", pill: "#40221a", flash: "250,220,205" }, { id: "boar", bar: "#a01f34", pill: "#5a0c18", flash: "255,175,185" }],
   art: { "anemone-patch": "anemone-patch" },

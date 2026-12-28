@@ -2,7 +2,7 @@
 // from its lo-fi spec (AI assumptions): signs come true, and some of them lie; twin snakes swap signs; Hermes rubs a liar out.
 const WORDS = ["NAP", "JUMP", "CALM", "RUN", "NAP", "CALM", "JUMP", "RUN"], ACT = { NAP: (K, g) => { const mine = g.st === "follow"; K.hold(g, 2, "zzz", (K, g) => { if (mine && K.E.dist(g, K.hero) < 4) K.join(g); }); }, JUMP: (K, g) => { K.E.pop(g.x, g.y, "boing!"); g.fear = Math.min(80, g.fear + 8); }, CALM: (K, g) => { K.calm(g, 100); K.E.pop(g.x, g.y, "ahh"); }, RUN: (K, g) => K.scatter(g) };
 window.GOD = PACK.god({
-  id: "hod", figma: "Hermetic/Hermes", name: "Hod", pack: "Hermetic", realm: "Hod, the library of Hermes", next: {},
+  id: "hod", figma: "Hermetic/Hermes", name: "Hod", pack: "Hermetic", realm: "Hod, the library of Hermes", next: { href: "../yesod-v2/", name: "Yesod" },
   land: { path: "vineyard-path", slow: "mud", hedge: "dry" }, page: "#a0500c",
   halves: [{ id: "up", bar: "#b06014", pill: "#643304", flash: "255,220,160" }, { id: "swap", bar: "#4a3a8a", pill: "#241a4c", flash: "210,200,255" }],
   pieces: {

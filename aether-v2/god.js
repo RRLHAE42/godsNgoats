@@ -1,7 +1,7 @@
 // AETHER, version 2 (Hermetic pack), the path of the Fool. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules
 // from its lo-fi spec (AI assumptions): you walk on nothing; don't stop too long; Night's veil; weather vanes.
 window.GOD = PACK.god({
-  id: "aether", figma: "Hermetic/Aether", name: "Aether", pack: "Hermetic", realm: "the cloud road", next: {},
+  id: "aether", figma: "Hermetic/Aether", name: "Aether", pack: "Hermetic", realm: "the cloud road", next: { href: "../rhea-v2/", name: "Rhea" },
   land: { path: "snow-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#5aa0d0",
   halves: [{ id: "bright", bar: "#4a90c4", pill: "#1c4a70", flash: "255,255,235" }, { id: "veil", bar: "#2a2a5a", pill: "#101030", flash: "170,170,240" }],
   pieces: {

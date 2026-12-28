@@ -2,7 +2,8 @@
 // Hindu pack's Figma file. Rules from its lo-fi spec (AI assumptions): nine nights, ten weapons, Mahishasura changes shape, her lion.
 const FORM = [["buffalo", 4.6, 1.8], ["lion", 5.4, 1.4], ["elephant", 3.6, 2.1], ["man", 4.2, 1.5]];
 window.GOD = PACK.god({
-  id: "durga", figma: "Hindu/Durga", name: "Durga", pack: "Hindu", realm: "the high pass", next: {},
+  id: "durga", figma: "Hindu/Durga", name: "Durga", pack: "Hindu", realm: "the high pass", next: { href: "../krishna-v2/", name: "Krishna" },
+  figmaNote: "RULE: several nights pass inside each dark half (3.4 to 4.4 seconds each), so the nine nights end with time left to get home.",
   land: { path: K => K.phase === "night" ? "night-path" : "mountain-path", slow: "mud", hedge: "meadow" }, page: "#8a1f2c",
   halves: [{ id: "day", bar: "#9a2a34", pill: "#521018", flash: "255,215,180" }, { id: "night", bar: "#1f1f4a", pill: "#0c0c28", flash: "150,150,240" }],
   pieces: {

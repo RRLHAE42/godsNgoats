@@ -1,7 +1,8 @@
 // URIEL, version 2 (Archangels pack). Maps, goat, food, clock and lines: the Archangels pack's Figma file. Rules from its lo-fi spec
 // (AI assumptions): he lights a dark maze; carry the light to the gate.
 window.GOD = PACK.god({
-  id: "uriel", figma: "Archangels/Uriel", name: "Uriel", pack: "Archangels", realm: "the dark garden", next: {},
+  id: "uriel", figma: "Archangels/Uriel", name: "Uriel", pack: "Archangels", realm: "the dark garden", next: { href: "../kether-v2/", name: "Kether" },
+  figmaNote: "RULE: the hard map has four flames; three are enough.",
   land: { path: "night-path", slow: "mud", hedge: "night" }, page: "#3a2408",
   halves: [{ id: "lamps", bar: "#7a4a0c", pill: "#402402", flash: "255,215,120" }, { id: "dark", bar: "#1a1428", pill: "#0a0614", flash: "120,100,170" }],
   pieces: {

@@ -2,7 +2,7 @@
 // Figma file. Rules from its lo-fi spec (AI assumptions): bowls that refill, stuffed goats, a kind wave, and mercy.
 const bowl = (K, o) => { for (const g of K.near(o, 1.1)) if (!(g.ate > K.E.time)) { g.ate = K.E.time + 7; g.full = (g.full || 0) + 1; g.fear = 0; o.act = .5; if (g.full >= K.lv([3, 2, 2])) { g.full = 0; g.stuff = 1; K.hold(g, 14, "too full", (K, g) => { g.stuff = 0; }); g.hard = true; K.E.pop(g.x, g.y, "burp"); if (K.seenOnce("stuff")) K.say("That goat is too full to walk. Hook it with your crook and roll it along."); } else { const mine = g.st === "follow"; K.hold(g, 1.4, "nom", (K, g) => { if (mine && K.E.dist(g, K.hero) < 4) K.join(g); }); } } };
 window.GOD = PACK.god({
-  id: "chesed", figma: "Hermetic/Poseidon", name: "Chesed", pack: "Hermetic", realm: "Chesed, Poseidon's blue courts", next: {},
+  id: "chesed", figma: "Hermetic/Poseidon", name: "Chesed", pack: "Hermetic", realm: "Chesed, Poseidon's blue courts", next: { href: "../geburah-v2/", name: "Geburah" },
   land: { path: "sand-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#1c4a9a",
   halves: [{ id: "plenty", bar: "#2a5ab0", pill: "#0f2a5c", flash: "190,220,255" }, { id: "wave", bar: "#1c7a8a", pill: "#083c46", flash: "160,245,250" }],
   art: { "stuffed-goat": "stuffed-goat" },

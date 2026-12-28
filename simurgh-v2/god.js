@@ -2,7 +2,7 @@
 // assumptions): burn a feather and the great bird lifts your goats over the walls; the divs do the opposite of what you want.
 const div = (K, o, dt) => { const E = K.E, h = K.hero, d = E.dist(o, h); if (o.rest > 0 && !(o.flee > 0)) return false; const v = Math.hypot(h.vx || 0, h.vy || 0), to = v > .4 && ((o.x - h.x) * h.vx + (o.y - h.y) * h.vy) > 0; if (d > 6) return false; if (to && d < 4) { const f = K.field(h), i = E.idx(o.x, o.y); let b = i; for (const j of [i + 1, i - 1, i + E.W, i - E.W]) if (f[j] < 1e8 && f[j] > f[b]) b = j; K.go(o, { x: b % E.W + .5, y: ((b / E.W) | 0) + .5 }, K.lv([1.8, 2, 2.2]), dt); } else if (v > .4) K.go(o, h, K.lv([1.3, 1.6, 1.9]), dt); o.home = null; o.tx = Math.floor(o.x); o.ty = Math.floor(o.y); if (o.rest <= 0) for (const g of K.near(o, K.lv([1.2, 1.4, 1.6]))) if (E.canHear(o, g) && K.hit(g, "scatter", o)) { o.rest = 3; o.act = .6; E.pop(o.x, o.y, "bah!"); break; } return true; };
 window.GOD = PACK.god({
-  id: "simurgh", figma: "Persian/Simurgh", name: "Simurgh", pack: "Persian", realm: "the ridge under the great nest", next: {},
+  id: "simurgh", figma: "Persian/Simurgh", name: "Simurgh", pack: "Persian", realm: "the ridge under the great nest", next: { href: "../tengri-v2/", name: "Tengri" },
   land: { path: "mountain-path", slow: "mud", hedge: "dry" }, page: "#5a3a1c",
   halves: [{ id: "still", bar: "#6a4a1c", pill: "#3a2608", flash: "250,225,160" }, { id: "divs", bar: "#5a1f3a", pill: "#320c1e", flash: "240,140,170", tint: "rgba(90,20,50,.1)" }],
   pieces: {

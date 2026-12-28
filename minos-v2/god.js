@@ -1,7 +1,7 @@
 // MINOS, version 2 (Hermetic pack), the path of Justice. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules from
 // its lo-fi spec (AI assumptions): goats that eat the hedge are guilty; the Minotaur walks them back, very politely.
 window.GOD = PACK.god({
-  id: "minos", figma: "Hermetic/Minos", name: "Minos", pack: "Hermetic", realm: "the judged road", next: {},
+  id: "minos", figma: "Hermetic/Minos", name: "Minos", pack: "Hermetic", realm: "the judged road", next: { href: "../adonis-v2/", name: "Adonis" },
   land: { path: "dry-riverbed", slow: "mud", hedge: "meadow" }, page: "#2c5a4a",
   halves: [{ id: "court", bar: "#346a58", pill: "#12342a", flash: "210,250,230" }, { id: "snack", bar: "#6a7a14", pill: "#343e04", flash: "235,255,140" }],
   pieces: {

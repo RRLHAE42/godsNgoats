@@ -2,7 +2,8 @@
 // the Hindu pack's Figma file. Rules from its lo-fi spec (AI assumptions): four avatars in turn; the churning; conch; Garuda; the discus.
 const AV = ["Matsya", "Kurma", "Varaha", "Vamana"];
 window.GOD = PACK.god({
-  id: "vishnu", figma: "Hindu/Vishnu", name: "Vishnu", pack: "Hindu", realm: "the shore of the ocean of milk", next: {},
+  id: "vishnu", figma: "Hindu/Vishnu", name: "Vishnu", pack: "Hindu", realm: "the shore of the ocean of milk", next: { href: "../shiva-v2/", name: "Shiva" },
+  figmaNote: "RULE: one avatar arrives with each calm half, in turn, rather than every 20 seconds.",
   land: { path: "sand-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#1c3a7a",
   halves: [{ id: "calm", bar: "#2a4a9a", pill: "#101f4c", flash: "195,215,255" }, { id: "churn", bar: "#1c5a7a", pill: "#082c40", flash: "150,230,250", tint: "rgba(20,70,110,.14)" }],
   pieces: {

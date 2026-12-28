@@ -1,7 +1,7 @@
 // NETZACH, version 2 (Hermetic pack): Aphrodite, the seventh sphere. Maps, goat, food, clock and lines: the Hermetic pack's Figma file.
 // Rules from its lo-fi spec (AI assumptions): goats fall for roses; each arch opens when you give something up; the iynx.
 window.GOD = PACK.god({
-  id: "netzach", figma: "Hermetic/Aphrodite", name: "Netzach", pack: "Hermetic", realm: "Netzach, Aphrodite's emerald garden", next: {},
+  id: "netzach", figma: "Hermetic/Aphrodite", name: "Netzach", pack: "Hermetic", realm: "Netzach, Aphrodite's emerald garden", next: { href: "../hod-v2/", name: "Hod" },
   land: { path: "grass-path", slow: "mud", hedge: "forest" }, page: "#0c5a3a",
   halves: [{ id: "bud", bar: "#1f7a4a", pill: "#083c22", flash: "200,255,215" }, { id: "bloom", bar: "#a02a5a", pill: "#5a102c", flash: "255,185,210", tint: "rgba(200,40,100,.08)" }],
   pieces: {

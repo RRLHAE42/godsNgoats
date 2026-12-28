@@ -2,7 +2,8 @@
 // from its lo-fi spec (AI assumptions): he swallows goats whole; feed him the stone and up they come; the sickle; time bites. The Figma
 // file has Time take seconds off the clock; the shared engine has no way to do that yet, so a bite makes you stand still instead.
 window.GOD = PACK.god({
-  id: "cronus", figma: "Hermetic/Cronus", name: "Cronus", pack: "Hermetic", realm: "the clock road", next: {},
+  id: "cronus", figma: "Hermetic/Cronus", name: "Cronus", pack: "Hermetic", realm: "the clock road", next: { href: "../gods/", name: "all the gods" },
+  figmaNote: "RULE: Time does not take seconds off the clock (the shared level code can't do that yet). A bite holds the shepherd still for a second and a half instead.",
   land: { path: "ash-path", slow: "mud", hedge: "forest" }, page: "#3a3a44",
   halves: [{ id: "tick", bar: "#4a4a58", pill: "#20202a", flash: "225,225,240" }, { id: "sickle", bar: "#6a5a14", pill: "#383004", flash: "250,240,160" }],
   art: { sickle: "sickle" },

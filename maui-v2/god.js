@@ -2,7 +2,8 @@
 // (AI assumptions): snare the sun with ropes at four corners; his hook pulls up new land. The Figma file's racing sun doubles the
 // clock; the shared engine has no way for a level to do that, so here the racing sun heats the goats instead.
 window.GOD = PACK.god({
-  id: "maui", figma: "Polynesian/Maui", name: "Maui", pack: "Polynesian", realm: "the islands Maui fished up", next: { href: "../gods/", name: "all the gods" },
+  id: "maui", figma: "Polynesian/Maui", name: "Maui", pack: "Polynesian", realm: "the islands Maui fished up", next: { href: "../mithra-v2/", name: "Mithra" },
+  figmaNote: "RULE: while the sun races the clock does not run double (the shared level code can't do that yet). The heat makes loose and following goats nervous instead.",
   land: { path: "sand-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#145a5a",
   halves: [{ id: "slow", bar: "#1f6a5a", pill: "#0a382c", flash: "180,250,220" }, { id: "race", bar: "#8a4a0c", pill: "#4c2602", flash: "255,210,80", tint: "rgba(255,160,30,.14)" }],
   pieces: {

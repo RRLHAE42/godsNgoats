@@ -1,7 +1,7 @@
 // RHEA, version 2 (Hermetic pack), the path of the Empress. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules
 // from its lo-fi spec (AI assumptions): a stone in a blanket for hungry Cronus; goats love blankets; the shield dancers.
 window.GOD = PACK.god({
-  id: "rhea", figma: "Hermetic/Rhea", name: "Rhea", pack: "Hermetic", realm: "the cradle road", next: {},
+  id: "rhea", figma: "Hermetic/Rhea", name: "Rhea", pack: "Hermetic", realm: "the cradle road", next: { href: "../cybele-v2/", name: "Cybele" },
   land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#4a6a2c",
   halves: [{ id: "nap", bar: "#5a7a34", pill: "#2a3e10", flash: "235,250,190" }, { id: "hand", bar: "#5a2a3a", pill: "#301018", flash: "250,170,190", tint: "rgba(90,20,40,.12)" }],
   pieces: {

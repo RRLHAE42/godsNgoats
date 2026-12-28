@@ -1,7 +1,7 @@
 // CYBELE, version 2 (Hermetic pack), the path of the Chariot. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules
 // from its lo-fi spec (AI assumptions): the parade never stops; gentle lions; one crash of the cymbals and goats near them faint.
 window.GOD = PACK.god({
-  id: "cybele", figma: "Hermetic/Cybele", name: "Cybele", pack: "Hermetic", realm: "the parade road", next: {},
+  id: "cybele", figma: "Hermetic/Cybele", name: "Cybele", pack: "Hermetic", realm: "the parade road", next: { href: "../minos-v2/", name: "Minos" },
   land: { path: "meadow-path", slow: "mud", hedge: "meadow" }, page: "#7a2a5a",
   halves: [{ id: "parade", bar: "#8a346a", pill: "#481434", flash: "255,205,235" }, { id: "crash", bar: "#a06a0c", pill: "#5a3a02", flash: "255,240,140" }],
   pieces: {

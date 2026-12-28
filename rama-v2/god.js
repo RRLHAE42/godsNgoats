@@ -3,7 +3,8 @@
 // Maps, goat, food, clock and lines: the Hindu pack's Figma file. The numbers are its lo-fi spec (AI assumptions).
 const near4 = (E, x, y) => { const i = E.idx(x, y); return [i, i + 1, i - 1, i + E.W, i - E.W]; };
 window.GOD = PACK.god({
-  id: "rama", figma: "Hindu/Rama", name: "Rama", pack: "Hindu", realm: "the Dandaka forest", next: {},
+  id: "rama", figma: "Hindu/Rama", name: "Rama", pack: "Hindu", realm: "the Dandaka forest", next: { href: "../hanuman-v2/", name: "Hanuman" },
+  figmaNote: "MAP: each river runs the whole height of the map in the column of its stone marker. Everyone is stopped by it until a stone floats.",
   land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#1c4a2c",
   halves: [{ id: "day", bar: "#2f5a2c", pill: "#12300f", flash: "225,250,170" }, { id: "wakes", bar: "#2a3a5a", pill: "#101a30", flash: "170,210,250", tint: "rgba(20,40,70,.18)" }],
   art: { "rama-stones": "rama-stones" },

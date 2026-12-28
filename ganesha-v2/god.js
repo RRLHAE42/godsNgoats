@@ -1,7 +1,8 @@
 // GANESHA, version 2 (Hindu pack). Held back: it waits for a sensitivity reader before any release. Maps, goat, food, clock and lines:
 // the Hindu pack's Figma file. Rules from its lo-fi spec (AI assumptions): walls fade near him; his mouse; 21 modaks; no creatures.
 window.GOD = PACK.god({
-  id: "ganesha", figma: "Hindu/Ganesha", name: "Ganesha", pack: "Hindu", realm: "Ganesha's temple court", next: {},
+  id: "ganesha", figma: "Hindu/Ganesha", name: "Ganesha", pack: "Hindu", realm: "Ganesha's temple court", next: { href: "../brahma-v2/", name: "Brahma" },
+  figmaNote: "RULE: the three to five modaks on the map are plates, 21 sweets in all.",
   land: { path: "mountain-path", slow: "mud", hedge: "meadow" }, page: "#7a3a14",
   halves: [{ id: "clear", bar: "#8a4a1c", pill: "#4a2408", flash: "255,225,150" }, { id: "grow", bar: "#4a5a1c", pill: "#243008", flash: "210,240,140" }],
   pieces: {

@@ -2,7 +2,7 @@
 // its lo-fi spec (AI assumptions): don't bump the holy herds; the runaway chariot leaves scorched lanes.
 const holy = (name, img, w) => ({ role: "mob", name, kind: true, img, h: 1.1, w, move: "stroll", speed: .5, range: 4, shoo: false, brain(K, o, dt) { const E = K.E, h = K.hero, run = Math.hypot(h.vx, h.vy) > 3.4; if (!(K.flags.fl > E.time)) { const g = K.near(o, .55)[0]; if (g && g.st !== "led" && !(g.ex > E.time) || run && E.dist(o, h) < .7) { K.flags.fl = E.time + 9; if (g) g.ex = E.time + 14; E.popBig(o.x, o.y, "MOO!"); K.flags.flare = E.time + .7; if (K.seenOnce("bump")) K.say("Somebody bumped a holy animal. The sun flares and goats nearby faint."); for (const q of K.near(o, K.lv([2.4, 3, 3.6]))) E.faint(q, 2.5, true); } } return false; } });
 window.GOD = PACK.god({
-  id: "helios", figma: "Hermetic/Helios", name: "Helios", pack: "Hermetic", realm: "the sun road", next: {},
+  id: "helios", figma: "Hermetic/Helios", name: "Helios", pack: "Hermetic", realm: "the sun road", next: { href: "../cronus-v2/", name: "Cronus" },
   land: { path: "sand-path", slow: "mud", hedge: "dry" }, page: "#b0700c",
   halves: [{ id: "morning", bar: "#c08014", pill: "#6a4204", flash: "255,245,170" }, { id: "runaway", bar: "#b0340c", pill: "#641602", flash: "255,190,90", tint: "rgba(220,90,10,.1)" }],
   pieces: {

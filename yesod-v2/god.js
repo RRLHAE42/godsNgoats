@@ -2,7 +2,7 @@
 // Figma file. Rules from its lo-fi spec (AI assumptions): dream goats have no reflection; moon pools; the clockwork moves the walls.
 const dream = { role: "mob", name: "a dream goat", label: (K, o) => K.all("p").some(p => K.E.dist(p, o) < 3) ? "no reflection" : "", face: "dream-goat", img: { idle: K => "../terrain/art/pack/goat-stand.png", walk: K => ["../terrain/art/pack/goat-walk-1.png", "../terrain/art/pack/goat-walk-2.png"] }, h: .82, alpha: (K, o) => .72 + .14 * Math.sin(K.E.time * 2 + o.hx), move: "stroll", speed: 1.1, range: 9, shoo: false, lure: { r: [2.2, 2.6, 3], secs: [4, 5, 6], every: [9, 7, 6], first: 4, word: "baa" }, brain(K, o) { if (K.E.dist(o, K.hero) < .7) { K.E.puff(o.x, o.y, 8, 1.2); K.E.pop(o.x, o.y, "only a dream"); for (const g of K.goats) if (g.st === "led" && g.to === o) { g.st = "idle"; K.join(g); } K.gone(o); return true; } return false; } };
 window.GOD = PACK.god({
-  id: "yesod", figma: "Hermetic/Artemis", name: "Yesod", pack: "Hermetic", realm: "Yesod, the moonlit clockwork of Artemis", next: {},
+  id: "yesod", figma: "Hermetic/Artemis", name: "Yesod", pack: "Hermetic", realm: "Yesod, the moonlit clockwork of Artemis", next: { href: "../malkuth-v2/", name: "Malkuth" },
   land: { path: "night-path", slow: "mud", hedge: "night" }, page: "#4a3a7a",
   halves: [{ id: "moon", bar: "#5a4a90", pill: "#2a2250", flash: "230,225,255" }, { id: "clock", bar: "#3a5a7a", pill: "#162c40", flash: "180,220,250" }],
   art: { "dream-goat": "dream-goat" },

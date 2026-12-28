@@ -2,7 +2,7 @@
 // spec (AI assumptions): follow the star to the stable and bring a stray; his call freezes every goat; fog, with wolves at its edge.
 const starlit = (K, q) => K.all("s").some(s => K.E.dist(s, q) < 3) || K.E.dist(K.hero, q) < 1.1;
 window.GOD = PACK.god({
-  id: "gabriel", figma: "Archangels/Gabriel", name: "Gabriel", pack: "Archangels", realm: "the night hillside", next: {},
+  id: "gabriel", figma: "Archangels/Gabriel", name: "Gabriel", pack: "Archangels", realm: "the night hillside", next: { href: "../raphael-v2/", name: "Raphael" },
   land: { path: "night-path", slow: "mud", hedge: "night" }, page: "#1c2450",
   halves: [{ id: "clear", bar: "#2a3470", pill: "#101844", flash: "220,225,255" }, { id: "fog", bar: "#4a5068", pill: "#22263a", flash: "215,220,235" }],
   pieces: {

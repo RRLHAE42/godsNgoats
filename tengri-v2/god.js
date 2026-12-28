@@ -3,7 +3,8 @@
 const warm = (K, q) => K.all("y").some(y => K.E.dist(y, q) < 2.4);
 const RING = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 window.GOD = PACK.god({
-  id: "tengri", figma: "Steppe/Tengri", name: "Tengri", pack: "Steppe", realm: "the open steppe", next: {},
+  id: "tengri", figma: "Steppe/Tengri", name: "Tengri", pack: "Steppe", realm: "the open steppe", next: { href: "../umay-v2/", name: "Umay" },
+  figmaNote: "MAP: the eight squares around each ovoo are open, so you can walk round it. On the easy map the ovoo sits at 26,3 (the middle lane), not 26,1.",
   land: { path: K => K.phase === "winter" ? "snow-path" : "grass-path", slow: "mud", hedge: "meadow" }, page: "#2c5a8a", floorKind: K => K.phase === "winter" && !K.flags.calm ? "mountain-path" : null,
   halves: [{ id: "blue", bar: "#2a6aa0", pill: "#103a60", flash: "190,230,255" }, { id: "winter", bar: "#4a5a78", pill: "#222c40", flash: "235,245,255", tint: "rgba(200,220,245,.16)" }],
   pieces: {

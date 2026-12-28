@@ -1,7 +1,7 @@
 // GEBURAH, version 2 (Hermetic pack): Ares in his chariot, the fifth sphere. Maps, goat, food, clock and lines: the Hermetic pack's
 // Figma file. Rules from its lo-fi spec (AI assumptions): five gates and no second chances; the basilisk; one cut of the sword.
 window.GOD = PACK.god({
-  id: "geburah", figma: "Hermetic/Ares", name: "Geburah", pack: "Hermetic", realm: "Geburah, the red fortress of Ares", next: {},
+  id: "geburah", figma: "Hermetic/Ares", name: "Geburah", pack: "Hermetic", realm: "Geburah, the red fortress of Ares", next: { href: "../tiphareth-v2/", name: "Tiphareth" },
   land: { path: "meadow-path", slow: "mud", hedge: "dry" }, page: "#7a1414",
   halves: [{ id: "gates", bar: "#8a1f1c", pill: "#4a0c0a", flash: "255,195,175" }, { id: "chariot", bar: "#a03a0c", pill: "#5a1c02", flash: "255,220,130" }],
   pieces: {

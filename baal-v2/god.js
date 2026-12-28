@@ -13,6 +13,7 @@ function bolt(K, x, y) { K.strike({ x: Math.floor(x) + .5, y: Math.floor(y) + .5
 // His herd is called Mamber goats, a goat of the Syrian coast (AI assumption). It said Awassi until Dec 28, which is a sheep.
 window.GOD = PACK.god({
   id: "baal", name: "Baal", pack: "Mesopotamian", realm: "the wheat fields below Mount Zaphon", breed: "Mamber goats", next: { href: "../inanna-v2/", name: "Inanna" },
+  figmaNote: "HERD: Mamber goats (AI assumption), not Awassi, which is a sheep breed.",
   land: { path: K => K.flags.dry > K.E.time ? "dry-riverbed" : "grass-path", slow: "mud", hedge: "dry" }, page: "#5c4a1e",
   halves: [{ id: "calm", label: "Fair skies", secs: [18, 16, 14], bar: "#6a4a10", pill: "#3c2806", flash: "255,220,120" }, { id: "taunt", label: "Baal's taunt", secs: [10, 11, 12], bar: "#5a1f3a", pill: "#33101f", flash: "230,120,160" }],
   art: Object.assign(Object.fromEntries("baal baal-walk-a baal-walk-b goat-idle goat-walk-a goat-walk-b goat-scared taunt-rainmaker taunt-storm taunt-drought taunt-goat-charge taunt-lightning taunt-thunder-voice".split(" ").map(n => [n, `baal/art/clean/${n}.png`])), Object.fromEntries("goat-faint fx-bolt-1 fx-bolt-2 fx-strike fx-dust fx-sun wall-ruin wall-ram-pillar wall-post wall-brazier wall-altar wall-bramble wall-boulders wall-pit wall-amphora wall-bull wall-wheat".split(" ").map(n => [n, `baal/art/${n}.png`]))),

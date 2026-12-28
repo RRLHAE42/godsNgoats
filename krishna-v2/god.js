@@ -2,7 +2,7 @@
 // the Hindu pack's Figma file. Rules from its lo-fi spec (AI assumptions): the flute; Indra's storm; Govardhan hill; Kaliya; butter pots.
 const under = (K, q) => K.all("u").some(u => K.E.dist(u, q) < 2.7);
 window.GOD = PACK.god({
-  id: "krishna", figma: "Hindu/Krishna", name: "Krishna", pack: "Hindu", realm: "the grove at Vrindavan", next: {},
+  id: "krishna", figma: "Hindu/Krishna", name: "Krishna", pack: "Hindu", realm: "the grove at Vrindavan", next: { href: "../pachamama-v2/", name: "Pachamama" },
   land: { path: "grass-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#1c4a7a",
   halves: [{ id: "sun", bar: "#2a6a9a", pill: "#0e3452", flash: "255,240,170" }, { id: "rain", bar: "#2a345a", pill: "#101630", flash: "165,190,245", tint: "rgba(30,45,95,.2)" }],
   pieces: {

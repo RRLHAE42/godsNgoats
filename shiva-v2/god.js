@@ -3,7 +3,7 @@
 // pack's Figma file. The drum, the third eye and the numbers are its lo-fi spec (AI assumptions).
 const foe = (name, img, w) => ({ role: "mob", name, img, h: 1.1, w, move: "stroll", speed: [.8, .95, 1.1], range: 7, ring: [1.1, 1.3, 1.5], cool: [15, 12, 9], word: "!", eat: "was taken by the " + name.replace(/^the /, ""), does: (K, g, o) => K.flags.ride && K.E.dist(g, K.hero) < 3 ? false : K.hit(g, "eat", o), brain(K, o, dt) { const d = K.E.dist(o, K.hero); if (K.flags.ride ? d < 2.6 : d < .95) { if (!(o.flee > 0)) K.E.pop(o.x, o.y, "!"); o.flee = 1.6; o.rest = Math.max(o.rest, 2.5); } return false; } });
 window.GOD = PACK.god({
-  id: "shiva", figma: "Hindu/Shiva", name: "Shiva", pack: "Hindu", realm: "the road to Mount Kailash", next: {},
+  id: "shiva", figma: "Hindu/Shiva", name: "Shiva", pack: "Hindu", realm: "the road to Mount Kailash", next: { href: "../rama-v2/", name: "Rama" },
   land: { path: "snow-path", slow: "shallow-water", slowKind: "water-partial", hedge: "winter" }, page: "#3a4a7a",
   halves: [{ id: "rests", bar: "#4a5a8a", pill: "#20294a", flash: "225,235,255" }, { id: "dance", bar: "#6a2a5a", pill: "#380f2e", flash: "255,180,225", tint: "rgba(90,30,80,.12)" }],
   walls: { columns: ["kailash-snow", "../terrain/art/kit/boulder-ash.png"] },

@@ -1,7 +1,8 @@
 // CHOKMAH, version 2 (Hermetic pack): Uranus, the second sphere. Maps, goat, food, clock and lines: the Hermetic pack's Figma file.
 // Rules from its lo-fi spec (AI assumptions): one step and you slide; the wheel moves the stopping stones; twelve signs; falling stars.
 window.GOD = PACK.god({
-  id: "chokmah", figma: "Hermetic/Uranus", name: "Chokmah", pack: "Hermetic", realm: "Chokmah, the zodiac road of Uranus", next: {},
+  id: "chokmah", figma: "Hermetic/Uranus", name: "Chokmah", pack: "Hermetic", realm: "Chokmah, the zodiac road of Uranus", next: { href: "../binah-v2/", name: "Binah" },
+  figmaNote: "RULE: each star wheel holds three to six signs, twelve in all.",
   land: { path: "night-path", slow: "mud", hedge: "night" }, page: "#2c3a6a", floorKind: () => "ice",
   halves: [{ id: "rests", bar: "#34447a", pill: "#141c40", flash: "215,225,255" }, { id: "turns", bar: "#5a3a7a", pill: "#2c1a44", flash: "235,200,255" }],
   tune: { iceFriction: .55 },

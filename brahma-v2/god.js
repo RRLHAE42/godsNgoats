@@ -2,7 +2,7 @@
 // the Hindu pack's Figma file. Rules from its lo-fi spec (AI assumptions): lotus paths bloom; maya paths are water; the hamsa; the Vedas.
 const DIR = [["north", 0, -1], ["east", 1, 0], ["south", 0, 1], ["west", -1, 0]], shown = K => K.flags.see > K.E.time;
 window.GOD = PACK.god({
-  id: "brahma", figma: "Hindu/Brahma", name: "Brahma", pack: "Hindu", realm: "the lotus pond", next: {},
+  id: "brahma", figma: "Hindu/Brahma", name: "Brahma", pack: "Hindu", realm: "the lotus pond", next: { href: "../vishnu-v2/", name: "Vishnu" },
   land: { path: "sand-path", slow: "shallow-water", slowKind: "water-partial", hedge: "marsh" }, page: "#6a2a4a",
   halves: [{ id: "bloom", bar: "#8a3a5a", pill: "#4a1a2e", flash: "255,205,225" }, { id: "maya", bar: "#3a3a7a", pill: "#1a1a44", flash: "205,205,255", tint: "rgba(60,60,130,.1)" }],
   pieces: {

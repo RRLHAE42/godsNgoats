@@ -1,7 +1,8 @@
 // KETHER, version 2 (Hermetic pack): Zeus, the first sphere. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules
 // from its lo-fi spec (AI assumptions): the rings turn and carry you; the gaps line up; bring everyone to one point of light.
 window.GOD = PACK.god({
-  id: "kether", figma: "Hermetic/Zeus", name: "Kether", pack: "Hermetic", realm: "Kether, the ring of Zeus", next: {},
+  id: "kether", figma: "Hermetic/Zeus", name: "Kether", pack: "Hermetic", realm: "Kether, the ring of Zeus", next: { href: "../chokmah-v2/", name: "Chokmah" },
+  figmaNote: "RULE: the three lanes stand in for the turning rings.",
   land: { path: "snow-path", slow: "moonlight-pool", slowKind: "water-partial", hedge: "winter" }, page: "#5a5f78",
   halves: [{ id: "turn", bar: "#6a7090", pill: "#33374c", flash: "240,240,255" }, { id: "gaps", bar: "#8a7a34", pill: "#4a3f10", flash: "255,250,200" }],
   pieces: {

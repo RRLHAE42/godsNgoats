@@ -2,7 +2,7 @@
 // Figma file. Rules from its lo-fi spec (AI assumptions): two sides, one song; the mirror twin; the twin walls; discord; the phoenix.
 const sides = K => { let up = 0, dn = 0; for (const g of K.goats) if (K.out(g) && K.E.dist(g, K.hero) < 12) g.y < 3.5 ? up++ : dn++; return [up, dn]; };
 window.GOD = PACK.god({
-  id: "tiphareth", figma: "Hermetic/Apollo", name: "Tiphareth", pack: "Hermetic", realm: "Tiphareth, Apollo's golden mirror", next: {},
+  id: "tiphareth", figma: "Hermetic/Apollo", name: "Tiphareth", pack: "Hermetic", realm: "Tiphareth, Apollo's golden mirror", next: { href: "../netzach-v2/", name: "Netzach" },
   land: { path: "meadow-path", slow: "mud", hedge: "meadow" }, page: "#8a6a0c",
   halves: [{ id: "tune", bar: "#a07a14", pill: "#5a4204", flash: "255,245,170" }, { id: "discord", bar: "#7a2a4a", pill: "#421024", flash: "255,170,205", tint: "rgba(120,30,70,.1)" }],
   pieces: {

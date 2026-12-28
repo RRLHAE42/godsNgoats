@@ -2,7 +2,7 @@
 // spec (AI assumptions): his sword of light holds a line the dragon can't cross; the dragon's tail sweeps one lane at a time.
 const behind = (K, q) => K.all("l").some(l => l.used && Math.abs(l.x - q.x) < 3.6);
 window.GOD = PACK.god({
-  id: "michael", figma: "Archangels/Michael", name: "Michael", pack: "Archangels", realm: "the fortress road", next: {},
+  id: "michael", figma: "Archangels/Michael", name: "Michael", pack: "Archangels", realm: "the fortress road", next: { href: "../gabriel-v2/", name: "Gabriel" },
   land: { path: "mountain-path", slow: "mud", hedge: "meadow" }, page: "#2c3a6a",
   halves: [{ id: "holds", bar: "#34508a", pill: "#142a50", flash: "220,235,255" }, { id: "stirs", bar: "#7a2a14", pill: "#421004", flash: "255,170,110", tint: "rgba(120,30,10,.1)" }],
   pieces: {

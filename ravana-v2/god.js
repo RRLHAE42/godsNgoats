@@ -3,7 +3,8 @@
 const LAMPS = [[4, 3, 3], [3, 3, 2, 2], [2, 2, 2, 2, 2]], cone = (K, o) => o.a0 + K.E.time * .55 * (o.hx % 2 ? 1 : -1);
 const heads = K => K.phase === "round" && K.locked();
 window.GOD = PACK.god({
-  id: "ravana", figma: "Hindu/Ravana", name: "Ravana", pack: "Hindu", realm: "the golden road of Lanka", next: {},
+  id: "ravana", figma: "Hindu/Ravana", name: "Ravana", pack: "Hindu", realm: "the golden road of Lanka", next: { href: "../durga-v2/", name: "Durga" },
+  figmaNote: "RULE: the three to five lamps on the map quiet two to four heads each, ten in all.",
   land: { path: "sand-path", slow: "mud", hedge: "dry" }, page: "#7a5a0c",
   halves: [{ id: "away", bar: "#8a6a14", pill: "#4c3804", flash: "255,235,140" }, { id: "round", bar: "#7a2a14", pill: "#421004", flash: "255,165,110", tint: "rgba(120,40,10,.1)" }],
   art: { "pushpaka-chariot": "pushpaka-chariot" },

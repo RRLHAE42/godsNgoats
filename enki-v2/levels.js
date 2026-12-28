@@ -65,7 +65,7 @@ window.SPEECH = {
     turn: {"who":"god","face":"plain","text":["And... switch."],"when":"the first time the second half comes"},
     again: {"who":"god","face":"plain","text":["Back they go."],"when":"the first time it ends"},
     open: {"who":"storyteller","text":["She's sailing! The pen is open!"],"when":"the pen opens"},
-    shut: {"who":"storyteller","text":["Load every tablet first."],"when":"you bring goats to a shut pen"},
+    shut: {"who":"storyteller","text":["The boat needs more tablets first."],"when":"you bring goats to a shut pen"},
     far: {"who":"goat","face":"blank","text":["Is this the same canal?"],"when":"near the far end, with a goat following you"},
     home: {"who":"goat","face":"blank","text":["Home! What's for dinner?"],"when":"the first goat you walk into the pen"},
     end: {"who":"storyteller","text":["Goats are still dumb.","But they're home."],"when":"the end card"}

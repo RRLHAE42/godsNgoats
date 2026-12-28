@@ -3,7 +3,7 @@
 const SKY = [["wind", "Wind runs through. It pushes everyone sideways."], ["rain", "Rain runs through. The streams fill and the drought horse runs off."], ["cloud", "Cloud runs through. Stay close together."], ["sleet", "Sleet runs through. Tuck the goats in beside a rock."]];
 const rock = (K, q) => { const E = K.E, x = Math.floor(q.x), y = Math.floor(q.y); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if ((K.L.map[y + b] || "")[x + a] === "X") return true; return false; };
 window.GOD = PACK.god({
-  id: "anahita", figma: "Persian/Anahita", name: "Anahita", pack: "Persian", realm: "Anahita's mountain stream", next: {},
+  id: "anahita", figma: "Persian/Anahita", name: "Anahita", pack: "Persian", realm: "Anahita's mountain stream", next: { href: "../simurgh-v2/", name: "Simurgh" },
   land: { path: "mountain-path", slow: "shallow-water", slowKind: "water-partial", hedge: "meadow" }, page: "#1c4a5a",
   halves: [{ id: "clear", bar: "#1f6a7a", pill: "#0a3642", flash: "170,240,250" }, { id: "horses", bar: "#3a4a7a", pill: "#1a2444", flash: "200,215,255" }],
   pieces: {

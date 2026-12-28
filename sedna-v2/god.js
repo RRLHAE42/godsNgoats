@@ -1,7 +1,7 @@
 // SEDNA, version 2 (Arctic pack). Maps, goat, food, clock and lines: the Arctic pack's Figma file. Rules from its lo-fi spec (AI
 // assumptions): the sea ice breaks into floes that drift; walk, don't run; comb Sedna's hair to calm her.
 window.GOD = PACK.god({
-  id: "sedna", figma: "Arctic/Sedna", name: "Sedna", pack: "Arctic", realm: "the sea ice", next: {},
+  id: "sedna", figma: "Arctic/Sedna", name: "Sedna", pack: "Arctic", realm: "the sea ice", next: { href: "../michael-v2/", name: "Michael" },
   land: { path: "snow-path", slow: "pond-freezing", slowKind: "water-partial", hedge: "winter" }, page: "#1c4458",
   halves: [{ id: "firm", bar: "#2a5a70", pill: "#0e2e3c", flash: "205,240,250" }, { id: "breaks", bar: "#1c3a6a", pill: "#081c3c", flash: "150,200,255", tint: "rgba(30,60,110,.12)" }],
   pieces: {

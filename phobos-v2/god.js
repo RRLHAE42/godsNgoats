@@ -1,7 +1,7 @@
 // PHOBOS, version 2 (Hermetic pack), the path of the Tower. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules
 // from its lo-fi spec (AI assumptions): BOO; his lion shield; Deimos creeps up behind you; the tower falls a floor at a time.
 window.GOD = PACK.god({
-  id: "phobos", figma: "Hermetic/Phobos", name: "Phobos", pack: "Hermetic", realm: "the tower road", next: {},
+  id: "phobos", figma: "Hermetic/Phobos", name: "Phobos", pack: "Hermetic", realm: "the tower road", next: { href: "../helios-v2/", name: "Helios" },
   land: { path: "mountain-path", slow: "mud", hedge: "dry" }, page: "#4a2a2a",
   halves: [{ id: "quiet", bar: "#5a3a3a", pill: "#2e1a1a", flash: "240,215,210" }, { id: "boo", bar: "#b03a14", pill: "#641a02", flash: "255,205,120" }],
   art: { "lion-shield": "lion-shield" },

@@ -2,7 +2,7 @@
 // spec (AI assumptions): whirlwinds shift walls and push goats; the river splits into nine streams; her buffalo form charges.
 const twist = { role: "mob", name: "whirlwind", img: "whirlwind", h: 1.4, move: "stroll", when: "whirl", hide: true, speed: [1.2, 1.5, 1.8], range: 10, shoo: false, brain(K, o, dt) { const E = K.E; o.mv2 = (o.mv2 == null ? 2 : o.mv2) - dt; if (o.mv2 <= 0) { o.mv2 = K.lv([6, 5, 4]); if (K.reshape(1, { x: o.x, y: o.y, r: 3.6 }).length) E.pop(o.x, o.y, "whoosh"); } for (const g of K.near(o, 1.2)) if (!(g.spun > E.time)) { g.spun = E.time + 6; const s = E.spotNear(o, 3, 6); if (s) { K.drop(g); g.st = "idle"; g.fear = Math.min(80, g.fear + 25); E.puff(g.x, g.y); g.x = s.x + .5; g.y = s.y + .5; g.grace = 1; E.pop(g.x, g.y, "wheee"); } } return false; } };
 window.GOD = PACK.god({
-  id: "oya", figma: "West-African/Oya", name: "Oya", pack: "West African", realm: "the road of nine streams", next: {},
+  id: "oya", figma: "West-African/Oya", name: "Oya", pack: "West African", realm: "the road of nine streams", next: { href: "../anansi-v2/", name: "Anansi" },
   land: { path: "dry-riverbed", slow: "mud", hedge: "forest" }, page: "#5a1c3a",
   halves: [{ id: "low", bar: "#7a2a4a", pill: "#421024", flash: "250,190,215" }, { id: "whirl", bar: "#4a2a7a", pill: "#241044", flash: "210,180,255", tint: "rgba(70,40,120,.12)" }],
   pieces: {
