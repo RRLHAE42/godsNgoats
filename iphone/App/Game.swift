@@ -24,6 +24,14 @@ struct Moment: Equatable {
     }
 }
 
+/// One god's level inside the app. The list is Game/gods.json, which get-levels.sh writes from gods.txt.
+struct God: Decodable, Equatable {
+    let id: String, name: String, page: String, knob: String
+
+    static let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
+    static let all: [God] = (try? JSONDecoder().decode([God].self, from: Data(contentsOf: folder.appendingPathComponent("gods.json")))) ?? []
+}
+
 /// The game itself: the level's own page in one web view, which moves between the phone and the TV, so a maze carries on where it was.
 @MainActor
 final class Game: NSObject {
@@ -32,13 +40,14 @@ final class Game: NSObject {
 
     private(set) var place = Place.phone
     private(set) var moment = Moment()
+    /// The god being played. None while the phone shows the list of gods; with only one god in the app there is no list.
+    private(set) var god: God? = God.all.count == 1 ? God.all.first : nil
     /// Called with the old and the new moment, and whenever the maze moves between the phone and the TV.
     var changed: ((Moment, Moment) -> Void)?
     var moved: (() -> Void)?
 
     let web: WKWebView
     private weak var phoneHome: UIView?
-    private let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
     private var stick = CGVector.zero, sent = CGVector.zero, sending = false
 
     private override init() {
@@ -66,7 +75,15 @@ final class Game: NSObject {
 
     func load() {
         moment = Moment()
-        web.loadFileURL(folder.appendingPathComponent("persephone/index.html"), allowingReadAccessTo: folder)
+        web.isHidden = god == nil
+        if let god { web.loadFileURL(God.folder.appendingPathComponent(god.page), allowingReadAccessTo: God.folder) }
+        else { web.loadHTMLString("", baseURL: nil) }          // stops the last god's maze and its sounds
+    }
+
+    /// Another god, or none to get the list back.
+    func choose(_ new: God?) {
+        god = new; stick = .zero; sent = .zero
+        load(); moved?()
     }
 
     // MARK: Where the maze is
@@ -134,9 +151,11 @@ extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
         if moment != old { changed?(old, moment) }
     }
 
-    // Only Persephone is in this test app, so nothing else opens.
+    // Only the chosen god's own page opens: no website, no link to another level.
     func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
-        let ok = action.request.url.map { $0.isFileURL && $0.path.contains("/persephone/") } ?? false
+        let ok = action.request.url.map { url in
+            url.absoluteString == "about:blank" || (url.isFileURL && god.map { url.path.contains("/Game/\($0.id)/\($0.id)/") } ?? false)
+        } ?? false
         decisionHandler(ok ? .allow : .cancel)
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }

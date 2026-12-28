@@ -7,11 +7,15 @@ echo "== build for a real iPhone (Release, unsigned)"
 xcodebuild $P -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > "$OUT/device.log" 2>&1; A=$?
 grep -E "error:|warning:|BUILD (SUCC|FAIL)" "$OUT/device.log" | sort -u | head -40
 [ $A = 0 ] || exit 1
-echo "== build for the simulator (Debug)"
+echo "== build for the simulator (Debug), with the same level listed twice so the list of gods gets tried too"
+awk -F'|' '/^persephone/ {print; print "persephone2 | Second god | '"$PWD"'/build/second"; exit}' gods.txt > /tmp/two.txt
+rm -rf build/second; mkdir -p build/second; cp -R Game/persephone/terrain Game/persephone/nav.js build/second/; cp -R Game/persephone/persephone build/second/persephone2
+./get-levels.sh "$PWD/Game" /tmp/two.txt || exit 1
+trap './get-levels.sh > /dev/null' EXIT
 xcodebuild $P -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd build > "$OUT/sim.log" 2>&1 || { grep -E "error:" "$OUT/sim.log" | head; exit 1; }
 echo "sim build ok"
 [ "${2:-}" = "build-only" ] && exit 0
-APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=app.godsngoats.persephone.tvtest
+APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=app.godsngoats.tvtest
 SIM=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']; c=[(k,x['udid'],x['name']) for k in d for x in d[k] if 'iOS' in k and x['name'] in ('iPhone 17','iPhone 18 Pro')]
@@ -19,10 +23,11 @@ c.sort(); print(c[-1][1]); print(c[-1],file=sys.stderr)")
 xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b | tail -1
 xcrun simctl install "$SIM" "$APP"
 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
+xcrun simctl help io 2>&1 | grep -iA8 "screenConfig" > "$OUT/screenconfig-help.txt"
 ( xcrun simctl launch --console-pty "$SIM" $ID -selftest 2>&1 | tr -d '\r' ) > "$OUT/run.log" &
 seen=0; end=$((SECONDS+420))
 while [ $SECONDS -lt $end ]; do
-  n=$(grep -c "" "$OUT/run.log" 2>/dev/null || echo 0)
+  n=$(grep -c "" "$OUT/run.log" 2>/dev/null); n=${n:-0}
   while [ $seen -lt "$n" ]; do seen=$((seen+1)); line=$(sed -n "${seen}p" "$OUT/run.log")
     case "$line" in
       "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"; sleep 1

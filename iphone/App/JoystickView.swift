@@ -10,7 +10,13 @@ final class JoystickView: UIView {
     static let trail: CGFloat = 1.45       // further than this, the stick follows the thumb, so turning back is quick
     static let still: CGFloat = 0.14       // a thumb resting near the middle stands still
 
-    private let base = CAShapeLayer(), knob = CALayer(), knobRim = CAShapeLayer()
+    private let base = CAShapeLayer(), knob = CALayer(), knobRim = CAShapeLayer(), art = CALayer()
+
+    /// The shepherd on the stick, from the level's own art. A god without that picture gets a plain gold stick.
+    var god: God? { didSet {
+        guard god != oldValue else { return }
+        art.contents = god.flatMap { $0.knob.isEmpty ? nil : UIImage(contentsOfFile: God.folder.appendingPathComponent($0.knob).path)?.cgImage }
+    } }
     private var thumb: UITouch?, middle = CGPoint.zero, running = false
     private let tick = UIImpactFeedbackGenerator(style: .light)
 
@@ -27,8 +33,6 @@ final class JoystickView: UIView {
         knobRim.strokeColor = Look.line.cgColor
         knobRim.lineWidth = 4
         knob.addSublayer(knobRim)
-        let art = CALayer()               // the shepherd, from the level's own art
-        art.contents = UIImage(contentsOfFile: Bundle.main.bundleURL.appendingPathComponent("Game/persephone/art/clean/shep-front.png").path)?.cgImage
         art.contentsGravity = .resizeAspect
         art.frame = CGRect(x: -26, y: -30, width: 52, height: 60)
         knob.addSublayer(art)

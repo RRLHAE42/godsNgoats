@@ -40,6 +40,12 @@ enum SelfTest {
 
     private static func run(_ stick: JoystickView) async {
         let game = Game.shared
+        if God.all.count > 1 {            // the check gives the app a second god to try the list with
+            say(game.god == nil ? "ok starts on the list of gods" : "FAIL no list of gods"); await shot("0-gods")
+            game.choose(God.all[0]); _ = await until("first god's card", 60, { game.moment.mode == .card })
+            game.choose(nil); await wait(1.5); say(game.moment.mode == .wait && game.god == nil ? "ok back to the list" : "FAIL the last god stays up")
+            game.choose(God.all[1])
+        }
         guard await until("card on the phone", 60, { game.moment.mode == .card && game.place == .phone }) else { return done() }
         say("phone page \(await peek())"); await shot("1-phone-card")
         say("TVON")

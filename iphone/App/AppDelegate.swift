@@ -51,6 +51,10 @@ final class TVViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Look.deep
+        let pick = Look.label(54, .bold)          // seen only while no god is picked: the maze covers it otherwise
+        pick.text = "Gods N Goats\nPick a god on your phone"
+        pick.frame = view.bounds; pick.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(pick)
         Game.shared.show(in: view, place: .tv)
     }
 }

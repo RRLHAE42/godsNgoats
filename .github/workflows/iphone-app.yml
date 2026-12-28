@@ -21,7 +21,7 @@ jobs:
     env: { DEVELOPER_DIR: "${{ matrix.xcode }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: iphone/get-level.sh
+      - run: iphone/get-levels.sh
       - run: iphone/check.sh "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@v4
         if: always()

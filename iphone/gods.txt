@@ -1,0 +1,5 @@
+# The gods in the app, in the order the phone lists them. One line each:   id | name on the button | where its level comes from
+# Where from is either a commit of this repository (the level is taken from there, never changed), or a folder like the ones in
+# greek-v2-for-app/. Either way it holds <id>/ (the level), terrain/ and nav.js, and the level answers to window.GNG (setStick,
+# releaseStick, showStick, tap). Nothing else in the app changes when a line is added.
+persephone | Persephone | 6055232eaddaa98641eb8920dca03559bf58252a

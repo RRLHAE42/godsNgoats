@@ -7,9 +7,11 @@ final class PhoneViewController: UIViewController {
     private let mazeHome = UIView(), stickView = JoystickView()
     private let panel = UIStackView(), scroll = UIScrollView(), shade = UIView()
     private let status = Look.label(15, .semibold), hint = Look.label(17)
+    private let bottom = UIStackView()
     private let tapAnywhere = UIControl(), tapLabel = Look.label(26, .bold)
     private lazy var menuButton = Look.button("Pause", main: false) { [weak self] in self?.game.pause(true) }
     private lazy var tvButton = Look.button("Play on a TV", main: true) { [weak self] in self?.explainTV() }
+    private lazy var godsButton = Look.button("Another god", main: false) { [weak self] in self?.game.choose(nil) }
     private var held: UIInterfaceOrientationMask?
     private var justMoved = false
     private var tvRegistration: AnyObject?
@@ -19,7 +21,7 @@ final class PhoneViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Look.green
-        for v in [mazeHome, stickView, status, hint, tapAnywhere, shade, scroll, menuButton, tvButton] {
+        for v in [mazeHome, stickView, status, hint, tapAnywhere, shade, scroll, menuButton, bottom] {
             v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v)
         }
         let safe = view.safeAreaLayoutGuide
@@ -57,7 +59,9 @@ final class PhoneViewController: UIViewController {
             hint.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -40),
             tapLabel.centerXAnchor.constraint(equalTo: tapAnywhere.centerXAnchor), tapLabel.centerYAnchor.constraint(equalTo: tapAnywhere.centerYAnchor),
             tapLabel.widthAnchor.constraint(lessThanOrEqualTo: tapAnywhere.widthAnchor, constant: -60),
-            tvButton.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -10), tvButton.centerXAnchor.constraint(equalTo: safe.centerXAnchor)])
+            bottom.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -10), bottom.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            bottom.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor, constant: -16)])
+        bottom.spacing = 10; bottom.addArrangedSubview(godsButton); bottom.addArrangedSubview(tvButton)
         status.textAlignment = .left
 
         game.changed = { [weak self] old, new in self?.feel(old, new); self?.refresh() }
@@ -84,8 +88,9 @@ final class PhoneViewController: UIViewController {
     // MARK: What to show
 
     private func refresh() {
-        let m = game.moment, tv = game.place == .tv
-        mazeHome.isHidden = tv
+        let m = game.moment, tv = game.place == .tv, noGod = game.god == nil
+        stickView.god = game.god
+        mazeHome.isHidden = tv || noGod
         let playing = tv && m.mode == .play
         stickView.isHidden = !playing
         if !playing { stickView.release() }
@@ -94,7 +99,8 @@ final class PhoneViewController: UIViewController {
         status.text = "\(m.saved) of \(m.total) in the pen" + (m.follow > 0 ? "\n\(m.follow) following you" : "")
         tapAnywhere.isHidden = !(tv && (m.mode == .open || m.mode == .note))
         tapLabel.text = m.mode == .note ? "Look at the TV.\n\nTap anywhere to go on." : "Look at the TV.\n\nTap anywhere to skip."
-        tvButton.isHidden = tv || m.mode != .card
+        tvButton.isHidden = tv || !(noGod || m.mode == .card)
+        godsButton.isHidden = tv || noGod || God.all.count < 2 || m.mode != .card
         mazeHomeBottom(tvButton.isHidden ? 0 : 70)
         if m.mode == .play { justMoved = false }
         fillPanel(m, tv)
@@ -109,9 +115,9 @@ final class PhoneViewController: UIViewController {
 
     private var panelNow = ""
     private func fillPanel(_ m: Moment, _ tv: Bool) {
-        let paused = m.mode == .paused, card = tv && m.mode == .card, wait = tv && m.mode == .wait
-        scroll.isHidden = !(paused || card || wait); shade.isHidden = !(paused && !tv)
-        let now = "\(paused)\(card)\(wait)\(tv)\(justMoved)\(m.title)\(m.text)\(m.pick)\(m.choices)"
+        let paused = m.mode == .paused, card = tv && m.mode == .card, noGod = game.god == nil, wait = !noGod && tv && m.mode == .wait
+        scroll.isHidden = !(paused || card || wait || noGod); shade.isHidden = !(paused && !tv)
+        let now = "\(game.god?.id ?? "none")\(paused)\(card)\(wait)\(tv)\(justMoved)\(m.title)\(m.text)\(m.pick)\(m.choices)"
         guard now != panelNow else { return }
         panelNow = now
         panel.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -119,10 +125,20 @@ final class PhoneViewController: UIViewController {
             guard !text.isEmpty else { return }
             let l = Look.label(size, weight); l.text = text; panel.addArrangedSubview(l)
         }
+        func anotherGod() {
+            if God.all.count > 1 { panel.addArrangedSubview(Look.button("Another god", main: false) { [weak self] in self?.game.choose(nil) }) }
+        }
+        if noGod {
+            add("Gods N Goats", 32, .bold); add(God.all.isEmpty ? "The levels are missing from this copy of the app." : "Pick a god.", 18)
+            for g in God.all { panel.addArrangedSubview(Look.button(g.name, main: true) { [weak self] in self?.game.choose(g) }) }
+            add(" ", 40)                       // keeps the last god clear of the TV button
+            return
+        }
         if wait { add("The maze is loading on the TV.", 20) }
         if card {
             add(m.title, 32, .bold); add(m.text, 16); add(m.pick, 18, .semibold)
             for (i, c) in m.choices.enumerated() { panel.addArrangedSubview(Look.button(c.label, main: c.on) { [weak self] in self?.game.press(i) }) }
+            anotherGod()
         }
         if paused {
             add(justMoved ? (tv ? "The maze is on the TV" : "The TV is gone") : "Paused", 32, .bold)
@@ -130,6 +146,7 @@ final class PhoneViewController: UIViewController {
             panel.addArrangedSubview(Look.button("Keep playing", main: true) { [weak self] in self?.game.pause(false) })
             panel.addArrangedSubview(Look.button("Start this map over", main: false) { [weak self] in self?.game.restart() })
             panel.addArrangedSubview(Look.button("Pick another map", main: false) { [weak self] in self?.game.load() })
+            anotherGod()
         }
     }
 
