@@ -1,0 +1,12 @@
+<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="6" y="6" width="148" height="148" rx="12" fill="#EFE6F8"/>
+<rect x="6" y="6" width="148" height="148" rx="12" stroke="#6B3FA0" stroke-width="4" stroke-dasharray="12 8"/>
+<path d="M38.1867 94.3735H39.7071M121.813 94.3735H120.293M45.0288 94.3735H48.0698M53.3915 94.3735H56.4325M61.7542 94.3735H64.7951M70.1168 94.3735H73.1578M78.4795 94.3735H81.5205M86.8422 94.3735H89.8831M95.2048 94.3735H98.2458M103.568 94.3735H106.608M111.93 94.3735H114.971" stroke-width="1.49333" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M36.6933 93.6268C47.6444 65.7513 62.08 50.3202 80 47.3335C97.92 50.3202 112.356 65.7513 123.307 93.6268H36.6933Z" fill="#DDD0B2" stroke-width="2.38933" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M57.6 74.2134C60.5867 71.2267 63.5733 71.2267 66.56 74.2134M91.9467 77.2C94.9333 74.2134 97.92 74.2134 100.907 77.2M75.52 63.76C78.5067 60.7734 81.4933 60.7734 84.48 63.76" stroke-width="1.49333" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M73.728 33.8933C77.9093 29.712 82.0907 29.4133 86.272 32.9973C91.648 36.5813 94.0373 39.8667 93.44 42.8533C89.856 45.2427 86.272 45.5413 82.688 43.7493C76.7147 44.944 73.728 41.6587 73.728 33.8933Z" fill="#F4EEDC" stroke-width="2.3296" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M85.376 37.2085C86.2172 37.2085 86.8992 36.5265 86.8992 35.6853C86.8992 34.8441 86.2172 34.1621 85.376 34.1621C84.5348 34.1621 83.8528 34.8441 83.8528 35.6853C83.8528 36.5265 84.5348 37.2085 85.376 37.2085Z" fill="#3B342A"/>
+<path d="M80 30.3091C77.6107 24.3358 73.4293 21.6478 67.456 22.2451M83.584 30.3091C82.3893 23.7385 79.104 19.5571 73.728 17.7651M87.168 45.5411L88.064 51.8131L83.584 46.4371M73.728 35.6851L66.56 37.4771L73.728 40.1651" stroke-width="2.3296" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M33.7067 75.7068V57.7868M29.2267 62.2668L33.7067 56.2935L38.1867 62.2668M126.293 75.7068V57.7868M121.813 62.2668L126.293 56.2935L130.773 62.2668" stroke-width="1.94133" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<text fill="#6B3FA0" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="40.1313" y="116.182">Rising hill</tspan></text>
+</svg>

@@ -1,0 +1,14 @@
+<svg width="250" height="254" viewBox="0 0 250 254" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="125" cy="125" r="113" fill="white" stroke-width="8" stroke="#1D4F91"/>
+<path d="M88.145 100.62L114.762 114.953L88.145 129.285L61.5275 114.953L88.145 100.62Z" fill="#F4EEDC" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M61.5275 114.953V121.095L88.145 135.428L114.762 121.095V114.953L88.145 129.285L61.5275 114.953Z" fill="#DDD0B2" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M125 117L151.617 131.333L125 145.665L98.3824 131.333L125 117Z" fill="#F4EEDC" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M98.3824 131.333V137.475L125 151.808L151.617 137.475V131.333L125 145.665L98.3824 131.333Z" fill="#DDD0B2" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M161.855 100.62L188.472 114.953L161.855 129.285L135.237 114.953L161.855 100.62Z" fill="#F4EEDC" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M135.237 114.953V121.095L161.855 135.428L188.472 121.095V114.953L161.855 129.285L135.237 114.953Z" fill="#DDD0B2" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M125 84.2402L151.617 98.5727L125 112.905L98.3824 98.5727L125 84.2402Z" fill="#F4EEDC" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M98.3824 98.5728V104.715L125 119.048L151.617 104.715V98.5728L125 112.905L98.3824 98.5728Z" fill="#DDD0B2" stroke-width="2.457" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M67.67 153.855C77.225 145.665 86.78 145.665 96.335 153.855C105.89 162.045 115.445 162.045 125 153.855C134.555 145.665 144.11 145.665 153.665 153.855C163.22 162.045 172.775 162.045 182.33 153.855" stroke-width="3.07125" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<rect x="82.5" y="220" width="85" height="34" rx="10" fill="#1D4F91"/>
+<text fill="white" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="20" font-weight="600" letter-spacing="0em"><tspan x="94.5" y="244.273">Ripple</tspan></text>
+</svg>

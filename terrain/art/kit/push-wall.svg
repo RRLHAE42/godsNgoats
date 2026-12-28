@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="128" height="128">
+<!-- PLACEHOLDER pushable wall (maze kit, AI assumption). Source for push-wall.png; Kelly replaces the PNG. -->
+<rect x="40" y="40" width="944" height="944" rx="120" fill="#fff"/>
+<rect x="62" y="62" width="900" height="900" rx="100" fill="#0b0805"/>
+<rect x="110" y="110" width="804" height="804" rx="60" fill="#ffd75e"/>
+<line x1="140" y1="378" x2="884" y2="378" stroke="#c48428" stroke-width="18"/>
+<line x1="140" y1="646" x2="884" y2="646" stroke="#c48428" stroke-width="18"/>
+<line x1="150" y1="150" x2="874" y2="150" stroke="#fff4c8" stroke-width="16"/>
+<polygon points="574,450 730,450 730,380 880,512 730,644 730,574 574,574 574,730 644,730 512,880 380,730 450,730 450,574 294,574 294,644 144,512 294,380 294,450 450,450 450,294 380,294 512,144 644,294 574,294" fill="#fff"/>
+<polygon points="552,472 734,472 734,408 852,512 734,616 734,552 552,552 552,734 616,734 512,852 408,734 472,734 472,552 290,552 290,616 172,512 290,408 290,472 472,472 472,290 408,290 512,172 616,290 552,290" fill="#2a1704"/>
+</svg>

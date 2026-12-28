@@ -1,0 +1,25 @@
+// ADONIS, version 2 (Hermetic pack), the path of Death. Maps, goat, food, clock and lines: the Hermetic pack's Figma file. Rules from
+// its lo-fi spec (AI assumptions): where a goat faints, red anemones grow; flower walls open; the wild boar; everyone stops to pose.
+const bloomAt = (K, x, y) => { (K.flags.fl ||= []).push([x, y]); const E = K.E; let n = 0; E.grid.forEach((t, i) => { if (t === "flower wall" && Math.hypot(i % E.W + .5 - x, ((i / E.W) | 0) + .5 - y) < 7) { E.grid[i] = "floor"; E.puff(i % E.W + .5, ((i / E.W) | 0) + .5); n++; } }); if (n) K.fields = {}; if (K.locked()) K.count(1); };
+window.GOD = PACK.god({
+  id: "adonis", figma: "Hermetic/Adonis", name: "Adonis", pack: "Hermetic", realm: "the anemone road", next: { href: "../phobos-v2/", name: "Phobos" },
+  land: { path: "pine-path", slow: "mud", hedge: "meadow" }, page: "#8a1f3a",
+  halves: [{ id: "bare", bar: "#7a4a3a", pill: "#40221a", flash: "250,220,205" }, { id: "boar", bar: "#a01f34", pill: "#5a0c18", flash: "255,175,185" }],
+  art: { "anemone-patch": "anemone-patch" },
+  pieces: {
+    E: { role: "god", name: "Adonis", img: "adonis", h: 1.7, speed: .8, range: 9, aura: { r: 2, fear: -30, col: "255,200,210" }, brain(K, o) { for (const g of K.near(o, 1.8)) if (!(g.po > K.E.time)) { g.po = K.E.time + 16; const mine = g.st === "follow"; K.hold(g, 1.8, "✨", (K, g) => { if (mine && K.E.dist(g, K.hero) < 4) K.join(g); }); } return false; } },
+    M: { role: "mob", name: "the wild boar", img: "wild-boar", h: 1.2, w: 1.7, move: "stroll", speed: .9, range: 9, ring: "figma", word: "SNORT", shoo: false, brain(K, o, dt) { const E = K.E, c = o.chg; if (c) { o.mv = true; if (c.w > 0) { c.w -= dt; o.act = .3; o.mv = false; return true; } const nx = Math.floor(o.x + c.d * .6), t = E.tileAt(nx, Math.floor(o.y)); if (!["floor", "mud"].includes(t) || E.push.has(Math.floor(o.y) * E.W + nx)) { o.chg = null; o.rest = K.phase === "boar" ? 2.5 : 7; E.shake = .15; o.home = null; o.tx = Math.floor(o.x); o.ty = Math.floor(o.y); return true; } o.x += c.d * K.lv([4.4, 5, 5.6]) * dt; o.face = c.d; for (const g of K.near(o, .95)) if (!(g.bump > E.time)) { g.bump = E.time + 4; E.faint(g, 3, true); } return true; } if (o.rest > 0) return false; const y = Math.floor(o.y); for (const g of K.near(o, 8)) if (Math.floor(g.y) === y && E.canHear(o, g)) { o.chg = { d: g.x > o.x ? 1 : -1, w: 1 }; o.face = o.chg.d; E.pop(o.x, o.y, "SNORT"); return true; } return false; } },
+    a: { role: "spot", name: "anemones", img: "anemone-patch", h: .8, w: 1.4, flat: true, near(K, o) { if (o.used) return; if (K.E.dist(o, K.hero) < 1.4 && K.flock.length) { o.used = 1; K.E.popBig(o.x, o.y, "ta-da!"); const g = K.flock[0]; K.E.faint(g, 2, true); g.cnt = 1; bloomAt(K, o.x, o.y); if (K.seenOnce("swoon")) K.say("One of your goats swoons among the anemones, very gracefully. More flowers grow."); } } },
+    w: { role: "tile", tile: "flower wall", kind: "fence", floor: "pine-path", img: "flower-wall" }
+  },
+  eats: ["flower wall"],
+  lock: { n: [2, 3, 4], what: "patches of red", shut: "The pen opens when enough of the road is red with anemones. Goats do that by fainting.", open: "The road is red with flowers. The pen is open!" },
+  todo(K) { const l = K.all("a").filter(a => !a.used); return K.locked() && K.flock.length && l.length ? Object.assign(l, { herd: true }) : null; },
+  step(K, dt) { const E = K.E, h = K.hero, i = E.idx(h.x, h.y), c = K.flags.cut ||= {}; for (const g of K.goats) { if (g.st === "fainted" && !g.cnt) { g.cnt = 1; bloomAt(K, g.x, g.y); } else if (g.st !== "fainted") g.cnt = 0; } for (const j of [i, i + 1, i - 1, i + E.W, i - E.W]) if (E.grid[j] === "flower wall") { c[j] = (c[j] || 0) + dt; if (c[j] > 2.4) { E.grid[j] = "floor"; K.fields = {}; E.pop(j % E.W + .5, ((j / E.W) | 0) + .5, "excuse me"); } } },
+  under(K) { const im = K.E.art("art/anemone-patch.png"), { ctx, T } = K.E; for (const [x, y] of K.flags.fl || []) { ctx.save(); ctx.fillStyle = "rgba(220,30,50,.45)"; ctx.beginPath(); ctx.ellipse(x * T, (y + .2) * T, T * .7, T * .35, 0, 0, 7); ctx.fill(); if (im) ctx.drawImage(im, (x - .6) * T, (y - .2) * T, T * 1.2, T * 1.2 * im.height / im.width); ctx.restore(); } },
+  stop: { at: "M", range: 6 }, food: { name: "their own shampoo" }, maze: { place: {} },
+  lines: { foe: "SNORT.", far: "I fainted, but gracefully." },
+  end: "Everyone is home, looking wonderful.",
+  text: { goal: "Here fainting helps. Make enough red patches on the road and the pen opens.", rule: "Wherever a goat falls over, red anemones grow and flower walls nearby open. The boar charges in straight lines and bowls goats over, so let it. Walk a goat to an anemone patch and it swoons there too. Everyone stops to pose when Adonis walks by." },
+  rules: [["S", "Wherever a goat falls over, red anemones grow, and a wall with flowers on it opens."], ["S", "The wild boar charges in straight lines. Use it to get faints exactly where you need them."], ["S", "He walks past, and every goat stops to pose until he is gone."], "Two red patches on easy, three on medium, four on hard. An anemone patch gives one swoon each."]
+});

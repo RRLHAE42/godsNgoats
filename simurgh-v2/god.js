@@ -1,0 +1,22 @@
+// SIMURGH, version 2 (Persian pack). Maps, goat, food, clock and lines: the Persian pack's Figma file. Rules from its lo-fi spec (AI
+// assumptions): burn a feather and the great bird lifts your goats over the walls; the divs do the opposite of what you want.
+const div = (K, o, dt) => { const E = K.E, h = K.hero, d = E.dist(o, h); if (o.rest > 0 && !(o.flee > 0)) return false; const v = Math.hypot(h.vx || 0, h.vy || 0), to = v > .4 && ((o.x - h.x) * h.vx + (o.y - h.y) * h.vy) > 0; if (d > 6) return false; if (to && d < 4) { const f = K.field(h), i = E.idx(o.x, o.y); let b = i; for (const j of [i + 1, i - 1, i + E.W, i - E.W]) if (f[j] < 1e8 && f[j] > f[b]) b = j; K.go(o, { x: b % E.W + .5, y: ((b / E.W) | 0) + .5 }, K.lv([1.8, 2, 2.2]), dt); } else if (v > .4) K.go(o, h, K.lv([1.3, 1.6, 1.9]), dt); o.home = null; o.tx = Math.floor(o.x); o.ty = Math.floor(o.y); if (o.rest <= 0) for (const g of K.near(o, K.lv([1.2, 1.4, 1.6]))) if (E.canHear(o, g) && K.hit(g, "scatter", o)) { o.rest = 3; o.act = .6; E.pop(o.x, o.y, "bah!"); break; } return true; };
+window.GOD = PACK.god({
+  id: "simurgh", figma: "Persian/Simurgh", name: "Simurgh", pack: "Persian", realm: "the ridge under the great nest", next: { href: "../tengri-v2/", name: "Tengri" },
+  land: { path: "mountain-path", slow: "mud", hedge: "dry" }, page: "#5a3a1c",
+  halves: [{ id: "still", bar: "#6a4a1c", pill: "#3a2608", flash: "250,225,160" }, { id: "divs", bar: "#5a1f3a", pill: "#320c1e", flash: "240,140,170", tint: "rgba(90,20,50,.1)" }],
+  pieces: {
+    E: { role: "god", name: "Simurgh", img: "simurgh", h: 1.7, w: 2.2, speed: .8, range: 8, brain(K, o, dt) { const l = o.lift; if (!l) return false; const E = K.E; if (l.st === 0) { if (K.fly(o, l.at, 9, dt)) l.st = 1; } else { const done = K.fly(o, l.to, 6, dt); l.g.forEach((g, i) => { g.x = o.x + (i - (l.g.length - 1) / 2) * .5; g.y = o.y + .5; }); if (done) { for (const g of l.g) { g.st = "idle"; g.fear = 0; g.grace = 3; const q = E.goatBlocks(E.tileAt(g.x, g.y)) ? E.nearestOpen(g) : g; g.x = q.x; g.y = q.y; if (E.dist(g, K.hero) < 4) K.join(g); } o.lift = null; o.home = null; o.tx = Math.floor(o.x); o.ty = Math.floor(o.y); } } return true; } },
+    M: { role: "mob", name: "the div", img: "divs", h: 1.2, w: 1.4, move: "stroll", speed: 1, range: 8, ring: "figma", does: "scatter", cool: 3, word: "bah!", shoo: false, brain: div },
+    d: { role: "mob", name: "a div", img: "divs", h: 1.1, w: 1.3, move: "stroll", speed: 1.1, range: 8, ring: [1.2, 1.4, 1.6], does: "scatter", cool: 3, word: "bah!", shoo: false, brain: div },
+    f: { role: "item", name: "her feather", img: "feather-pickup", h: .95, pop: "fwoosh!", got(K, o) { const e = K.one("E"), l = K.goats.filter(g => K.free(g) && K.E.dist(g, o) < 4).sort((a, b) => K.E.dist(a, o) - K.E.dist(b, o)).slice(0, 3); if (!l.length) { K.say("You burned a feather with no goats beside you. She came, looked round, and left another one for later."); o.on = false; o.hid = 12; return; } for (const g of l) { K.drop(g); g.st = "taken"; } const b = K.gate(); e.lift = { st: 0, at: { x: o.x, y: o.y - .4 }, to: { x: b.x + 1.2, y: b.y - .4 }, g: l }; K.say("The Simurgh lifts your goats over the hedges and sets them down by the pen."); } },
+    w: { role: "spot", name: "mountain wall", img: "mountain-walls", h: 1.3, w: 1.7 }
+  },
+  turn(K, id, first) { if (id === "divs" && !first) { const w = K.all("w"); for (let i = 0; i < K.lv([1, 2, 3]); i++) { const s = w[i % w.length]; if (s) { K.thing("d", Math.floor(s.x), Math.floor(s.y)); K.E.puff(s.x, s.y); } } } else K.all("d").forEach(o => { K.E.puff(o.x, o.y); K.gone(o); }); },
+  stop: { at: "Md", range: 5, through: true }, food: {},
+  maze: { place: {} },
+  lines: { foe: "Everything backwards!", far: "I flew. For a second. It counts." },
+  end: "Everyone is home. Three of them won't stop talking about the flight.",
+  text: { goal: "Gather goats around a feather before you pick it up: the Simurgh carries up to three straight to the pen.", rule: "The divs do the opposite of what you want. Walk away and they follow you; walk straight at them and they run. They scatter any goat they reach. More climb out of the mountain walls on the clock." },
+  rules: [["S", "Burn a feather to call the Simurgh. There are three."], ["S", "She lifts goats over a wall and carries them gently."], ["S", "The divs of Mazandaran do the opposite of what's expected."], "She takes the three goats nearest you and sets them down by the gate. If no goat is near, the feather comes back."]
+});

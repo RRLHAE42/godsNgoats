@@ -1,0 +1,12 @@
+<svg width="250" height="254" viewBox="0 0 250 254" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="125" cy="125" r="113" fill="white" stroke-width="8" stroke="#C2410C"/>
+<path d="M67.67 171.259H69.7547M182.33 171.259H180.245M77.0513 171.259H81.2207M88.5173 171.259H92.6867M99.9833 171.259H104.153M111.449 171.259H115.619M122.915 171.259H127.085M134.381 171.259H138.551M145.847 171.259H150.017M157.313 171.259H161.483M168.779 171.259H172.949" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M90.1925 170.235C92.9225 142.935 104.525 129.285 125 129.285C145.475 129.285 157.077 142.935 159.808 170.235H90.1925Z" fill="#DDD0B2" stroke-width="3.276" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M105.856 105.944C107.016 95.5014 113.397 90.2803 125 90.2803C137.763 90.2803 144.144 96.0815 144.144 107.684L145.884 123.347C138.923 131.469 131.381 134.95 123.26 133.79C111.657 132.629 105.856 123.347 105.856 105.944Z" fill="#F4EEDC" stroke-width="4.52498" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M121.519 110.643C123.153 110.643 124.478 109.318 124.478 107.684C124.478 106.05 123.153 104.726 121.519 104.726C119.885 104.726 118.561 106.05 118.561 107.684C118.561 109.318 119.885 110.643 121.519 110.643Z" fill="#3B342A"/>
+<path d="M135.442 110.643C137.076 110.643 138.401 109.318 138.401 107.684C138.401 106.05 137.076 104.726 135.442 104.726C133.808 104.726 132.484 106.05 132.484 107.684C132.484 109.318 133.808 110.643 135.442 110.643Z" fill="#3B342A"/>
+<path d="M116.298 98.9819H138.923M119.779 125.088H137.183M123.26 125.088V119.866M133.702 125.088V119.866" stroke-width="3.82883" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<path d="M90.1925 149.76L71.765 131.333M159.807 149.76L178.235 131.333" stroke-width="7.16625" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<rect x="61.5" y="220" width="127" height="34" rx="10" fill="#C2410C"/>
+<text fill="white" style="white-space: pre" xml:space="preserve" font-family="Inter" font-size="20" font-weight="600" letter-spacing="0em"><tspan x="73.5" y="244.273">Little giant</tspan></text>
+</svg>
