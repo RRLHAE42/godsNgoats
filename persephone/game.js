@@ -1052,6 +1052,8 @@ function updateHud() {   // the page's own chips (hidden in version 2; the bar o
 // top (BH pixels); the maze is below it. On a phone the maze fills the screen. AI assumptions: the bar is about 7% of the
 // height (24 to 40 px); on a computer a tile is at most 84 px.
 let VW = 400, VH = 300, BH = 30, cam = { x: 0, y: 0, z: 1 };
+// make-app: no narrow mazes (version 2 fills the phone's screen itself while you play, so tools/make-app.mjs skips that edit)
+// make-app: no little map (version 2 has the bar along the top in place of the little map)
 function resize() {
   const st = $("stage"), dpr = Math.min(devicePixelRatio || 1, 2), phonePlay = isPhone() && document.body.classList.contains("playing");
   const fullW = rot ? innerHeight : innerWidth, fullH = rot ? innerWidth : innerHeight;

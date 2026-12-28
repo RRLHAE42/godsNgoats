@@ -6,6 +6,7 @@
 //   3. makes five small edits in each level engine (below), so the maze fills the phone's screen, and so the TV
 //   4. fingerprints every file and writes the list of what to save on the phone into sw.js
 // If an engine no longer has one of the five lines, it stops and says which, instead of shipping a half-changed level.
+// An engine that does one of them itself says so with a comment "make-app: no <what>" (Persephone version 2, Dec 28).
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto"; import { fileURLToPath } from "node:url";
 const PLAY = path.resolve(process.argv[2] || ""), APP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app");
 if (!process.argv[2] || !fs.existsSync(path.join(PLAY, "nav.js"))) { console.error("Give the play folder of an upload copy (it holds nav.js)."); process.exit(1); }
@@ -58,6 +59,7 @@ for (const f of engines) {
   let s = read(f);
   for (const [what, from, to, every] of EDITS) {
     if (s.includes(to)) continue;
+    if (s.includes("make-app: no " + what)) continue;   // the engine says it does this itself (Persephone version 2)
     const n = s.split(from).length - 1;
     if (every && n) { s = s.replaceAll(from, () => to); continue; }
     if (n !== 1) fail(`${f}: the line for "${what}" changed; look for: ${from}`);
