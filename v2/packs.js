@@ -74,6 +74,8 @@ window.PACK = (() => {
       set(x, y, t) { E.grid[(y | 0) * E.W + (x | 0)] = t; K.fields = {}; },
       field(o) { const i = E.idx(o.x, o.y), c = K.fields[i]; if (c && E.time - c.t < 1.5) return c.f; const f = E.distField(o); K.fields[i] = { f, t: E.time }; return f; }, fields: {},
       dark(o) { dark = o; },
+      // over the hedges for a while (a cloak, a cloud, a great bird); the outside edge still holds, and he comes down on open ground
+      flyover(secs) { K.flags.fly = E.time + secs; K.flags.flew = 1; },
       // the shepherd is knocked flat, wipes his face, and so on: he stays put for a moment (pic: a picture of him)
       stun(secs, pics, fps) { E.TUNE.accel = 0; E.hero.vx = E.hero.vy = 0; const s = ASSETS.sprites.shepStand; if (!K.shep) K.shep = Object.assign({}, s); if (pics) { s.frames = [].concat(pics).map(src); s.fps = fps || 2; } K.stunT = secs; },
       // water over the maze: shallow, then deep with a little island under everyone, then shallow, then gone (Kelly's flood)
@@ -250,7 +252,7 @@ window.PACK = (() => {
       init(e) { E = e; L = E.L; dark = null; turned = null; met = false; seen = {}; lockSaid = 0; Object.assign(K, { got: 0, carry: null, wind: null, strikes: [], timers: [], lights: [], flags: {}, extra: [], fields: {}, fl: null, stunT: 0 });
         if (K.shep) Object.assign(ASSETS.sprites.shepStand, K.shep);
         if (!GOD.base) GOD.base = Object.assign({}, E.TUNE); Object.assign(E.TUNE, GOD.base, C.tune || {}); for (const h of C.halves) if (ASSETS[h.id]) ASSETS[h.id].tint = h.tint || null; if (C.init) C.init(K); if (C.turn) C.turn(K, E.phaseId, true); },
-      kindOf(t) { if (t === "sea") return K.fl && K.fl.stage === "deep" ? "water-full" : "water-partial"; if (t === "isle") return "path"; if (t === "mud") return C.land.slowKind || "mud"; const p = tiles[t]; if (!p) return t; return typeof p.kind === "function" ? (E ? p.kind(K) : "path") : p.kind || "path"; },
+      kindOf(t) { if (t === "sea") return K.fl && K.fl.stage === "deep" ? "water-full" : "water-partial"; if (t === "isle") return "path"; if (t === "wall" && E && K.flags.fly > E.time) return "fence"; if (t === "floor" && C.floorKind && E) return C.floorKind(K) || "floor"; if (t === "mud") return C.land.slowKind || "mud"; const p = tiles[t]; if (!p) return t; return typeof p.kind === "function" ? (E ? p.kind(K) : "path") : p.kind || "path"; },
       god: theGod, mapChanged() { K.fields = {}; },
       pushFloorOK: i => ["floor", "mud"].includes(E.grid[i]) && !K.things.some(o => (o.p.role === "item" || o.p.role === "spot") && E.idx(o.x, o.y) === i),
       pushMaybeOpen: i => !!tiles[E.grid[i]],
@@ -272,6 +274,7 @@ window.PACK = (() => {
         if (K.stunT > 0) { E.hero.vx = E.hero.vy = 0; if ((K.stunT -= dt) <= 0) { E.TUNE.accel = (C.tune && C.tune.accel) || GOD.base.accel; if (K.shep) Object.assign(ASSETS.sprites.shepStand, K.shep); } }
         if (K.fl) { const f = K.fl; f.t += dt; const st = f.t < f.rise ? "rise" : f.t < f.rise + (f.deep ? lv(f.hold) : 0) ? "deep" : f.t < f.rise + (f.deep ? lv(f.hold) : lv(f.hold)) + f.fall ? "fall" : "dry";
           if (st !== f.stage) { f.stage = st; K.fields = {}; if (st === "deep") { for (const o of [E.hero, ...E.goats.filter(out)]) for (const [a, b] of [[0, 0], ...N4]) { const i = E.idx(o.x + a, o.y + b); if (E.grid[i] === "sea") E.grid[i] = "isle"; } if (f.full) f.full(K); } if (st === "fall" && f.ebb) f.ebb(K); if (st === "dry") K.dry(); } }
+        if (K.flags.flew) { const h = E.hero; if (K.flags.fly > E.time) { h.x = Math.max(1.3, Math.min(E.W - 1.3, h.x)); h.y = Math.max(1.3, Math.min(E.H - 1.3, h.y)); } else { K.flags.flew = 0; if (E.tileAt(h.x, h.y) === "wall") { const q = E.nearestOpen(h); if (q) { h.x = q.x; h.y = q.y; } } } }
         if (C.step) C.step(K, dt);
         settle();
         if (K.locked() && E.flock.length && E.time - lockSaid > 6) { const b = pen(), t = E.tileAt(E.hero.x, E.hero.y); if (t === "shrine" || E.hero.x < b.x + b.w + 1.6 && E.hero.y > b.y - .5 && E.hero.y < b.y + b.h + .5) { lockSaid = E.time; const s = (C.lock && C.lock.shut) || "The pen is shut for now."; say(s); E.pop(E.hero.x, E.hero.y, C.lock ? `${K.got} of ${K.need()} ${C.lock.what}` : "shut"); E.speak("shut", null); } }
