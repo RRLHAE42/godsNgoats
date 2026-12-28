@@ -43,6 +43,14 @@ Copied here so this folder stands on its own (the Hades level keeps its own copi
 - `lava.png` (Hades alone), `pond-small/medium/large.png` and their `-p` versions (the rivers, alone and with Persephone),
   `shrine.png` / `shrine-p.png`, `pen.png`, `fence-1.png` (straight) and `fence-2.png` (corner, not on these maps).
 
+## The herd: Kelly's own Hades goat (checked Dec 28, batch 1)
+
+The goats in `clean/` are Kelly's Hades goat (dark brown, ember swirl blanket, red scarf, trident badge) from her Hades page,
+the same pictures, pixel for pixel, as the cut-outs in the project files `greek-v2-for-app/goats/hades/` (see goats.md there):
+`goat-idle` = goat-stand, `goat-walk-a`/`-b` = goat-walk-1/-2, `goat-scared`, `goat-faint`; and for Hades' power-up
+`bone-goat` = skeleton-stand, `bone-goat-walk-a`/`-b` = skeleton-walk-1/-2, `bone-goat-yell` = skeleton-scared,
+`bone-goat-faint` = skeleton-faint. Nothing to switch.
+
 ## From the shared terrain pack (`../terrain/art`)
 
 `ash-floor-v2.png` (the floor Kelly asked for on Dec 23), `pink-lava.png` (the first 4 seconds with Persephone),

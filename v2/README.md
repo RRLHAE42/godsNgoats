@@ -34,9 +34,23 @@ The full list is at the top of `engine.js`. The usual ones:
 - `drawTiles`, `drawables`, `goatArt`: how the level looks.
 - `open`: the opening's four lines and the food the goats smell.
 - `endCard`, `sound`.
+- `diagonalSkipsPush`: on for every version 2 god (engine default since Dec 28, batch 1); set it `false` to turn it off.
+  A near-diagonal push whose main way is a pushable wall goes the open way it leans, so the app's 8-way pad never wedges
+  the shepherd on a wall that can't slide.
+
+## Rules every version 2 god keeps
+
+- Kelly (Dec 28): "you should be able to walk past monsters... I should be able to walk past her, but the goats can't."
+  No god, creature or monster blocks, pushes or bounces the shepherd; they catch goats only. (Pieces drawn as part of a wall,
+  like Athena's Gorgon statue, block like a wall.)
+- The app's direction pad: send about 0.85 to walk and 1 only while Run is held. A push of 0.9 or more runs, and running
+  scares goats.
 
 ## Checks
 
 - `node /home/user/scripts/forkbot2.js <god>-v2 3`: the autopilot clears every map, and the kit rules hold.
 - `/home/user/brw/hv2check.mjs` (Hades), `tiltchk2.mjs <base> <out> <god>-v2`, `tvcheck2.mjs <base> <out> <god>-v2`.
+- `/home/user/brw/eightwalk.mjs <base> <god>-v2,...`: the 8-way pad walk, full push and 0.85, out to the far end and back
+  on every map; fails on a stall over 0.6 s.
+- `/home/user/brw/hwalkpast.mjs <base>`: Hades, the shepherd walks straight through Cerberus while a following goat is caught.
 - `tools/make-app.mjs` knows this engine (`v2/engine.js`) and saves it with every level that loads it.

@@ -157,8 +157,8 @@ window.GOD = (() => {
         for (const g of [...E.flock]) { g.st = "lured"; g.grace = 0; E.flock.splice(E.flock.indexOf(g), 1); E.pop(g.x, g.y, "!"); }
         E.say(`You walked into Cerberus' ring and ${n} goat${n === 1 ? "" : "s"} ran to him! Get out of his ring, then touch them to pull them back.`);
       }
-      const hd = E.dist(cerb, hero);
-      if (hd < .8 && hd > 0) { hero.vx += (hero.x - cerb.x) / hd * 6; hero.vy += (hero.y - cerb.y) / hd * 6; }
+      // Kelly (Dec 28): "you should be able to walk past monsters... I should be able to walk past her, but the goats can't."
+      // So Cerberus never nudges, pushes or blocks the shepherd (nor do Hades or Persephone); goats are still pulled and eaten.
     },
     goat(g, dt, tile) {
       if (!cerb) return false;
