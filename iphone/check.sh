@@ -31,8 +31,8 @@ while [ $SECONDS -lt $end ]; do
         xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
         touch "/tmp/shots/$s.done" ;;
       "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; xcrun simctl io "$SIM" screenConfig --display=2 power on; sleep 3;   # the size first: changing it later drops the TV again
-        xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1 ;;
-      "SELFTEST TVOFF") xcrun simctl io "$SIM" screenConfig --display=2 power off ;;
+        xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1; touch /tmp/shots/tvon.done ;;
+      "SELFTEST TVOFF") xcrun simctl io "$SIM" screenConfig --display=2 power off; touch /tmp/shots/tvoff.done ;;
       "SELFTEST DONE") end=0 ;;
     esac
   done; sleep 0.5
