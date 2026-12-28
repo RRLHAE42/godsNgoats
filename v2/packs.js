@@ -102,7 +102,8 @@ window.PACK = (() => {
       if (!out(g) || g.grace > 0 && how !== "calm") return false;
       if (typeof how === "function") return how(K, g, o) !== false;
       const n = o && o.p ? o.p.name.toLowerCase().replace(/^the /, "") : "it";
-      if (how === "eat") { E.puff(g.x, g.y); E.kill(g, (o && o.p && o.p.eat) || "was caught by the " + n, n); }
+      if (how === "eat") { if (E.dist(E.hero, g) > 9.5) return false;   // nobody is taken off the screen, where you could not have helped
+        E.puff(g.x, g.y); E.kill(g, (o && o.p && o.p.eat) || "was caught by the " + n, n); }
       else if (g.st === "fainted" || g.st === "held") return false;
       else if (how === "faint") E.faint(g, 3, true);
       else if (how === "scare") g.fear = Math.min(100, g.fear + 60);

@@ -1,0 +1,30 @@
+// DURGA, version 2 (Hindu pack). Held back: it waits for a sensitivity reader before any release. Maps, goat, food, clock and lines: the
+// Hindu pack's Figma file. Rules from its lo-fi spec (AI assumptions): nine nights, ten weapons, Mahishasura changes shape, her lion.
+const FORM = [["buffalo", 4.6, 1.8], ["lion", 5.4, 1.4], ["elephant", 3.6, 2.1], ["man", 4.2, 1.5]];
+window.GOD = PACK.god({
+  id: "durga", figma: "Hindu/Durga", name: "Durga", pack: "Hindu", realm: "the high pass", next: {},
+  land: { path: K => K.phase === "night" ? "night-path" : "mountain-path", slow: "mud", hedge: "meadow" }, page: "#8a1f2c",
+  halves: [{ id: "day", bar: "#9a2a34", pill: "#521018", flash: "255,215,180" }, { id: "night", bar: "#1f1f4a", pill: "#0c0c28", flash: "150,150,240" }],
+  pieces: {
+    E: { role: "god", name: "Durga", img: "god", h: 1.8, speed: .6, range: 7, light: 3, aura: { r: 2.8, fear: -70, wake: true, col: "255,190,140" } },
+    L: { role: "mob", name: "her lion", kind: true, img: "lion", h: 1.2, w: 1.7, move: "stroll", speed: 1, range: 8, shoo: false, light: 2.4, aura: { r: 2.4, fear: -60, col: "255,205,120" }, brain(K, o, dt) { if (K.E.dist(o, K.hero) < 9 && K.E.dist(o, K.hero) > 1.8) { K.go(o, K.hero, 1.7, dt); o.home = null; o.tx = Math.floor(o.x); o.ty = Math.floor(o.y); return true; } return false; } },
+    M: { role: "mob", name: "Mahishasura", label: K => "Mahishasura, " + FORM[(K.flags.form || 0) % 4][0], img: "mahishasura-forms", h: 1.6, w: 2.4, move: "stroll", speed: .9, range: 9, ring: "figma", word: "grraah", shoo: false, brain(K, o, dt) { const E = K.E, [, sp, r] = FORM[(K.flags.form || 0) % 4], c = o.chg; if (K.flags.pin > E.time) { o.chg = null; o.mv = false; o.rest = .3; return true; } if (c) { o.mv = true; if (c.w > 0) { c.w -= dt; o.act = .3; o.mv = false; return true; } const nx = Math.floor(o.x + c.d * .6), t = E.tileAt(nx, Math.floor(o.y)); if (!["floor", "mud"].includes(t) || E.push.has(Math.floor(o.y) * E.W + nx)) { o.chg = null; o.rest = K.lv([6, 5, 4]); E.shake = .15; o.home = null; o.tx = Math.floor(o.x); o.ty = Math.floor(o.y); return true; } o.x += c.d * sp * dt; o.face = c.d; const lion = K.one("L"); for (const g of K.near(o, r * .55)) if (!(g.bump > E.time) && !(lion && E.dist(lion, g) < 1.6)) { g.bump = E.time + 3; E.faint(g, 4, true); } return true; } if (o.rest > 0 || K.phase !== "night") return false; const y = Math.floor(o.y); for (const g of K.near(o, 7)) if (Math.floor(g.y) === y && E.canHear(o, g)) { o.chg = { d: g.x > o.x ? 1 : -1, w: K.lv([1.3, 1.1, .9]) }; o.face = o.chg.d; E.pop(o.x, o.y, "grraah!"); return true; } return false; } },
+    a: { role: "mob", name: "an asura", h: 1, move: "hunt", speed: [.8, .95, 1.1], sight: [2, 2.5, 3], range: 6, ring: [.9, 1, 1.1], does: "scatter", cool: 5, word: "ha!" },
+    n: { role: "mob", name: "the night", h: 1, move: "stroll", speed: 1, range: 8, when: "night", hide: true, ring: [1.1, 1.2, 1.3], does: "scare", cool: 4, word: "boo", shoo: false },
+    x: { role: "tile", tile: "trident rock", kind: "fence", floor: "mountain-path", img: "../terrain/art/kit/boulder.png" }
+  },
+  eats: ["trident rock"],
+  art: { "ten-weapon-icons": "ten-weapon-icons" },
+  lock: { n: 9, what: "nights", shut: "The pen opens on the tenth day, when the nine nights are over.", open: "The tenth day! Vijayadashami! The pen is open!" },
+  chip: K => K.locked() ? (K.phase === "night" ? `Night ${Math.min(9, K.got + 1)} of 9` : `${K.got} of 9 nights are over`) : "The tenth day. The pen is open",
+  init(K) { const e = K.one("E"), s = K.open(e, 1, 3); K.thing("L", s.x, s.y); K.flags.nt = 0; },
+  step(K, dt) { const E = K.E, h = K.hero, c = K.flags.cut ||= {}, i = E.idx(h.x, h.y); for (const j of [i, i + 1, i - 1, i + E.W, i - E.W]) if (E.grid[j] === "trident rock") { c[j] = (c[j] || 0) + dt; if (c[j] > 2.6) { E.grid[j] = "floor"; K.fields = {}; E.puff(j % E.W + .5, ((j / E.W) | 0) + .5); E.pop(j % E.W + .5, ((j / E.W) | 0) + .5, "heave"); } }
+    if (K.phase !== "night" || !K.locked()) return; K.flags.nt += dt; const len = K.lv([3.4, 3.9, 4.4]); if (K.flags.nt >= len) { K.flags.nt = 0; K.flags.form = (K.flags.form || 0) + 1; K.count(1); if (!K.locked()) { K.dark(null); for (const g of K.goats) K.calm(g, 100); const m = K.one("M"); if (m) { E.puff(m.x, m.y, 14, 1.8); K.gone(m); } return; } const w = K.got % 3; if (w === 1) { const l = []; E.grid.forEach((t, j) => { if (t === "trident rock") l.push(j); }); l.sort((a, b) => Math.abs(a % E.W - h.x) - Math.abs(b % E.W - h.x)).slice(0, 3).forEach(j => { E.grid[j] = "floor"; E.puff(j % E.W + .5, ((j / E.W) | 0) + .5); }); K.fields = {}; E.popBig(h.x, h.y - .6, "TRIDENT"); } else if (w === 2) { for (const g of K.goats) K.calm(g, 100); E.popBig(h.x, h.y - .6, "CONCH"); } else { K.flags.pin = E.time + 6; E.popBig(h.x, h.y - .6, "BOW"); } } },
+  turn(K, id, first) { K.flags.nt = 0; if (id === "night" && K.locked()) { K.dark({ r: [3.4, 3, 2.7], a: .74, tint: "14,10,44", fear: [1, 2, 3][K.L.n] }); if (K.seenOnce("nn")) K.say("The nights of Navaratri go by quickly. Stay near the lion."); } else K.dark(null); },
+  stop: { at: "M", range: 7 }, food: {},
+  maze: { place: {} },
+  lines: { foe: "I was a buffalo|a moment ago.", far: "I petted the lion. It let me." },
+  end: "Everyone is home, and it's the tenth day.",
+  text: { goal: "Look after your goats through nine nights. On the tenth day the pen opens.", rule: "Each night Mahishasura changes shape, then snorts and charges down a lane: get your goats out of it, or keep them beside Durga's lion. One of her weapons helps every night: the trident opens rocks, the conch calms goats, the bow pins the demon." },
+  rules: [["S", "The nine nights of Navaratri. The pen opens on the tenth day, Vijayadashami."], ["S", "Each night one of her ten weapons helps: trident, conch or bow."], ["S", "Mahishasura changes form each night: buffalo, lion, elephant, then man."], ["S", "Goats near Durga and her lion stay calm."], "Several nights pass in each dark half, so the ninth night ends well before the clock does and there's time to get home."]
+});
