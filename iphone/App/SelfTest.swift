@@ -24,6 +24,12 @@ enum SelfTest {
     }
     /// When the simulator doesn't hand the app a TV, the TV's screen is shown over the phone's, and hidden for the phone's picture.
     private static var standIn: UIWindow?
+    /// The simulator's own switch for its TV can take minutes on a busy Mac, so the app is only judged once check.sh says the switch is thrown.
+    private static func switched(_ what: String) async {
+        guard let dir = ProcessInfo.processInfo.environment["SHOTS"] else { return }
+        var t = 0.0; while !FileManager.default.fileExists(atPath: "\(dir)/\(what).done") && t < 600 { await wait(0.5); t += 0.5 }
+        say("the simulator took \(Int(t)) s for \(what)")
+    }
     /// Taking a picture can be slow, so this waits until check.sh says it has it.
     private static func picture(_ name: String) async {
         say("SHOT \(name)")
@@ -128,7 +134,7 @@ enum SelfTest {
         guard await until("card on the phone", 60, { game.moment.mode == .card && game.place == .phone }) else { return done() }
         await shot("1-phone-card")
         phone.pretendCovered = true          // as if Screen Mirroring were still open over the game
-        say("TVON")
+        say("TVON"); await switched("tvon")
         var t = 0.0; while game.place != .tv && t < 25 { await wait(0.5); t += 0.5 }
         if game.place == .tv { await wait(6); say("the simulator's TV \(game.place == .tv ? "stays" : "went away again")") }
         let real = game.place == .tv
@@ -145,7 +151,7 @@ enum SelfTest {
             guard await start(pad) else { return done() }
             let on = await walk(pad, run: false); await wait(5)
             say(on > 0.5 && game.place == .tv ? "ok plays on the simulator's own TV" : "FAIL on the simulator's own TV: \(on), \(game.place)")
-            say("TVOFF"); if !(await until("that TV is off", 40, { game.place == .phone })) { game.leaveTV() }      // a fault to report, but the rest is still worth playing
+            say("TVOFF"); await switched("tvoff"); if !(await until("that TV is off", 20, { game.place == .phone })) { game.leaveTV() }      // a fault to report, but the rest is still worth playing
             game.choose(God.all.first); guard await until("card again", 60, { game.moment.mode == .card }) else { return done() }
             await wait(1); game.show(in: pad, place: .tv); await wait(2); phone.turnNow(); await wait(2.5)
         }
