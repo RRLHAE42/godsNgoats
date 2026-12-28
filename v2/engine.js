@@ -29,10 +29,12 @@
 //    step(dt)       every frame of play, after the shepherd and the shrines, before the goats
 //    goat(g,dt,t)   return true if the god moved this goat itself this frame (lured, carried and so on)
 //    calm()         true while goats can't be scared;  onFright(g) a goat fainted from a fright
+//    shrineTakes(g) optional: false keeps a goat from being sent home by a shrine (Hera: gold goats only); default every goat
 //    meet()         the one stop: return { first, at, rule } the first time you meet the threat
 //    drawTiles(), drawables() [{ y, d }], drawOver(), goatArt(g, key) a sprite name in place of the plain goat's
 //    pushBodies(), pushMaybeOpen(i), pushFloorOK(i), mapChanged()
 //    open           the opening: { lines: [[start, id, end]], at(id, goats), food(), drawFood(f, t), scent }; god() the god
+//                   open.noFaint: true and no goat faints at the bang (Hera's Boer goats bolt instead)
 //    afterOpen(), endCard(o) { img, text };  sound(kind, AC, n) a voice the engine doesn't have (return true);  peek()
 //    diagonalSkipsPush  true: a near-diagonal stick push (the app's 8-way pad) whose main way is a pushable wall goes the open
 //                   way it leans instead (Dec 28, Pan; off by default)
@@ -704,7 +706,8 @@ function beginOpen() {
   });
   // the goat nearest the gate faints at the bang, then gets up and runs after the others
   const first = goats.slice().sort((a, b) => b.press.x - a.press.x)[0];
-  if (first) { first.bang = true; first.bolt.t0 = OPEN.gate[0] + OPEN.faintFor; first.bolt.t1 = Math.max(first.bolt.t1, first.bolt.t0 + 2.4); }
+  // GOD.open.noFaint (optional, Hera's Boer goats): nobody faints at the bang
+  if (first && !(GOD.open && GOD.open.noFaint)) { first.bang = true; first.bolt.t0 = OPEN.gate[0] + OPEN.faintFor; first.bolt.t1 = Math.max(first.bolt.t1, first.bolt.t0 + 2.4); }
   opn.food = GOD.open && GOD.open.food ? GOD.open.food() : null;   // what the goats smell from the pen
   const v = openView(); cam.x = v.x; cam.y = v.y; cam.z = v.z;
 }
@@ -864,7 +867,7 @@ function step(dt) {
   if (ht !== heroTile) {
     heroTile = ht;
     if (grid[ht] === "shrine") {
-      const near = flock.filter(g => dist(g, hero) < TUNE.loseTrail + .5);
+      const near = flock.filter(g => dist(g, hero) < TUNE.loseTrail + .5 && (!GOD.shrineTakes || GOD.shrineTakes(g)));   // GOD.shrineTakes (optional, Hera): which goats a shrine sends
       usedShrines.add(ht);
       near.forEach(g => teleport(g, ht, true));
       if (near.length) { pop(hero.x, hero.y, `+${near.length} home`); say(`The shrine sent ${near.length} goat${near.length === 1 ? "" : "s"} to the pen!`); speak("shrine", hero); }
@@ -905,7 +908,7 @@ function step(dt) {
       const tgt = home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap);
       const dx = tgt.x - g.x, dy = tgt.y - g.y, d = Math.hypot(dx, dy);
       if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * dt * groundPace(g) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
-      if (tileAt(g.x, g.y) === "shrine") { usedShrines.add(idx(g.x, g.y)); teleport(g, idx(g.x, g.y)); speak("shrine", g); continue; }
+      if (tileAt(g.x, g.y) === "shrine" && (!GOD.shrineTakes || GOD.shrineTakes(g))) { usedShrines.add(idx(g.x, g.y)); teleport(g, idx(g.x, g.y)); speak("shrine", g); continue; }
       if (tileAt(g.x, g.y) === "pen") {
         flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "home!"); speak("home", g);
         g.spot = penSpot(); g.st = "saved"; continue;
