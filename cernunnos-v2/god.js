@@ -2,7 +2,7 @@
 // and eat it". Everything else is an AI assumption (Kelly named the art but gave no other rules). His goat is the same drawing as
 // Pan's (a duplicate Kelly may replace).
 window.GOD = PACK.god({
-  id: "cernunnos", name: "Cernunnos", pack: "Celtic", realm: "the deep wood", breed: "Old Irish goats", next: { href: "../tapio-v2/", name: "Tapio" },
+  id: "cernunnos", name: "Cernunnos", pack: "Celtic", realm: "the deep wood", breed: "Old Irish goats", next: { href: "../morrigan-v2/", name: "The Morrigan" },
   land: { path: "forest-path", slow: "mud", hedge: "forest" }, page: "#22361c",
   halves: [{ id: "quiet", label: "Quiet wood", secs: [28, 26, 24], bar: "#2c4a1e", pill: "#182c0f", flash: "190,240,150" }, { id: "hunt", label: "The hunt", secs: [14, 15, 16], bar: "#1f3d4a", pill: "#10242e", flash: "120,220,230", tint: "rgba(20,60,80,.12)" }],
   art: Object.assign(Object.fromEntries("cern cern-walk-a cern-walk-b cern-magic ghost-dog ghost-dog-run-1 ghost-dog-run-2 ghost-dog-run-3 ghost-dog-run-4 ghost-dog-run-5 ghost-dog-howl ghost-dog-eat goat-idle goat-walk-a goat-walk-b goat-scared goat-faint".split(" ").map(n => [n, `cernunnos/art/clean/${n}.png`])), { hedge: "cernunnos/art/hedge.png" }),

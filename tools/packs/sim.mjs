@@ -31,6 +31,7 @@ export function play(dir, lvl, o = {}) {
       }
     }
     let dx = 0, dy = 0; if (path_ && path_.length) { const h = E.idx(G.hero.x, G.hero.y); let k = path_.indexOf(h); if (k < 0) { path_ = null; } else { const n = path_[Math.min(k + 1, path_.length - 1)]; dx = n % W + .5 - G.hero.x; dy = ((n / W) | 0) + .5 - G.hero.y; const m = Math.hypot(dx, dy) || 1; if (k === path_.length - 1 && m < .1) { dx = dy = 0; } else { dx = dx / m * .85; dy = dy / m * .85; } } }
+    if (E.TUNE.accel < 0) { dx = -dx; dy = -dy; }   // a mirror flipped the steering, and a person would notice
     if (dx || dy) S.setStick(dx, dy); else S.releaseStick();
     G.step(dt); if (GOD.meet) { const m = GOD.meet(); if (m) { stops++; said.push(m.first, m.rule); } }
     if (f % 30 === 0) { const mv = Math.hypot(G.hero.x - lx, G.hero.y - ly); lx = G.hero.x; ly = G.hero.y; if (mv < .12 && (dx || dy)) { stuck++; maxStuck = Math.max(maxStuck, stuck); if (stuck > 2 && path_) { const h = E.idx(G.hero.x, G.hero.y), k = path_.indexOf(h); if (k >= 0 && path_[k + 1] != null) avoid.set(path_[k + 1], E.time + 6); path_ = null; } } else stuck = 0; if (E.phaseId !== trace.at(-1)) trace.push(E.phaseId); }

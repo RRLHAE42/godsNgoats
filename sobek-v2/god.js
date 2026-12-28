@@ -4,7 +4,7 @@
 // "the gators need to eat your goats when they get into the radius of the gator." "If you're next to a swimming gator... with
 // goats, it should eat your goats." All pictures are hers. AI assumptions: every number; river crocodiles keep to the river.
 window.GOD = PACK.god({
-  id: "sobek", name: "Sobek", pack: "Egyptian", realm: "the marsh canals of the Nile", breed: "Zaraibi goats", next: { href: "../baal-v2/", name: "Baal" },
+  id: "sobek", name: "Sobek", pack: "Egyptian", realm: "the marsh canals of the Nile", breed: "Zaraibi goats", next: { href: "../anubis-v2/", name: "Anubis" },
   land: { path: "sand-path", slow: "marsh-water", slowKind: "water-stagnant", hedge: "marsh" }, page: "#2f4a2a", splash: null,
   halves: [{ id: "dry", label: "Low water", secs: [30, 27, 24], bar: "#3a5a24", pill: "#22380f", flash: "255,226,120" }, { id: "flood", label: "Flood", secs: [13, 14, 15], bar: "#14506a", pill: "#0a3040", flash: "80,170,220" }],
   art: Object.fromEntries("sobek sobek-walk-a sobek-walk-b sobek-flood croc croc-walk-1 croc-walk-2 croc-walk-3 croc-walk-4 croc-swim-1 croc-swim-2 croc-swim-3 croc-swim-4 croc-eat-land croc-eat-water goat-idle goat-walk-a goat-walk-b goat-scared-2 goat-scared-3 goat-scared-4 goat-scared-5".split(" ").map(n => [n, `sobek/art/clean/${n}.png`]).concat([1, 2, 3, 4].flatMap(n => [[`wall-stone-${n}`, `sobek/art/wall-stone-${n}.png`], [`wall-plant-${n}`, `sobek/art/wall-plant-${n}.png`]]))),

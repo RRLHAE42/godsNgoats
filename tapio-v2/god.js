@@ -2,7 +2,7 @@
 // and blast through different obstacles... If they're following the shepherd, they run him over." The mist "should just be parts...
 // whatever the goats break, they break... then the map is reconstructed". All pictures are hers. AI assumptions: every number.
 window.GOD = PACK.god({
-  id: "tapio", name: "Tapio", pack: "Finnic", realm: "the moving forest", breed: "Finnish landrace goats", next: { href: "../pachamama-v2/", name: "Pachamama" },
+  id: "tapio", name: "Tapio", pack: "Finnic", realm: "the moving forest", breed: "Finnish landrace goats", next: { href: "../mielikki-v2/", name: "Mielikki" },
   land: { path: "pine-path", slow: "mud", hedge: "forest" }, page: "#1f3320",
   halves: [{ id: "still", label: "Still wood", secs: [28, 25, 22], bar: "#2a4a2c", pill: "#162c18", flash: "200,240,190" }, { id: "mist", label: "Mist", secs: 9, bar: "#4a6a78", pill: "#2a404a", flash: "220,240,245" }],
   art: Object.assign(Object.fromEntries("tapio tapio-walk-a tapio-walk-b tapio-magic goat-idle goat-walk-a goat-walk-b goat-yell goat-rear goat-charge-start goat-run-2 goat-run-3 goat-run-4 goat-run-5 goat-boulder-smash goat-hedge-smash goat-shepherd-smash shepherd-down shepherd-up".split(" ").map(n => [n, `tapio/art/clean/${n}.png`])), Object.fromEntries("hedge boulder tree-spruce tree-twin tree-pine tree-log tree-stump".split(" ").map(n => [n, `tapio/art/${n}.png`])), { "mist-soft": "mist-soft" }),

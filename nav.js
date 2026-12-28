@@ -97,11 +97,28 @@
     ["anubis", "Anubis", "", 1], ["ra", "Ra", "", 1], ["isis", "Isis", "", 1], ["set", "Set", "", 1],
     ["inanna", "Inanna", "", 1], ["dumuzi", "Dumuzi", "", 1], ["enki", "Enki", "", 1],
     ["sobek-v2", "Sobek (version 2)", "sobek"],
+    ["anubis-v2", "Anubis (version 2)", "anubis", 1],
+    ["ra-v2", "Ra (version 2)", "ra", 1],
+    ["isis-v2", "Isis (version 2)", "isis", 1],
+    ["set-v2", "Set (version 2)", "set", 1],
     ["baal-v2", "Baal (version 2)", "baal", 1],
+    ["inanna-v2", "Inanna (version 2)", "inanna", 1],
+    ["dumuzi-v2", "Dumuzi (version 2)", "dumuzi", 1],
+    ["enki-v2", "Enki (version 2)", "enki", 1],
     ["cernunnos-v2", "Cernunnos (version 2)", "cernunnos"],
+    ["morrigan-v2", "The Morrigan", "morrigan", 1],
+    ["brigid-v2", "Brigid", "brigid", 1],
     ["tapio-v2", "Tapio (version 2)", "tapio"],
+    ["mielikki-v2", "Mielikki", "mielikki", 1],
+    ["louhi-v2", "Louhi", "louhi", 1],
     ["pachamama-v2", "Pachamama (version 2)", "pachamama"],
-    ["ahpuch-v2", "Ah Puch (version 2)", "ahpuch", 1]
+    ["inti-v2", "Inti", "inti", 1],
+    ["mamakilla-v2", "Mama Killa", "mamakilla", 1],
+    ["ahpuch-v2", "Ah Puch (version 2)", "ahpuch", 1],
+    ["quetzalcoatl-v2", "Quetzalcoatl", "quetzalcoatl", 1],
+    ["ixchel-v2", "Ixchel", "ixchel", 1],
+    ["tlaloc-v2", "Tlaloc", "tlaloc", 1],
+    ["tezcatlipoca-v2", "Tezcatlipoca", "tezcatlipoca", 1]
   ];
   // Where "Main menu" goes. In the repo the menu is gods/; upload folders and test pages put it at the root and set this to "../".
   const MENU = "../gods/";

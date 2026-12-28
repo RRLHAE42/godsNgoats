@@ -5,7 +5,7 @@
 // "use the full potato field as obstacles". All pictures are hers. AI assumptions: every number, and which half does what.
 const POT = [["potato-bare", "field-bare"], ["potato-planted", "field-planted"], ["potato-sprouting", "field-sprouting"], ["potato-grown", "field-grown"], ["potato-overgrown", "field-overgrown"]];
 window.GOD = PACK.god({
-  id: "pachamama", name: "Pachamama", pack: "Andean", realm: "the potato terraces of the Andes", breed: "Llamas", next: { href: "../ahpuch-v2/", name: "Ah Puch" },
+  id: "pachamama", name: "Pachamama", pack: "Andean", realm: "the potato terraces of the Andes", breed: "Llamas", next: { href: "../inti-v2/", name: "Inti" },
   land: { path: "dry-riverbed", slow: "mud", hedge: "dry" }, page: "#5a4322",
   halves: [{ id: "sun", label: "Sun", secs: [22, 20, 18], bar: "#6a4a12", pill: "#3a2808", flash: "255,220,120" }, { id: "rain", label: "Rain", secs: [11, 12, 13], bar: "#1f4a5c", pill: "#102a36", flash: "120,190,220", tint: "rgba(40,80,110,.1)" }],
   art: Object.assign(Object.fromEntries("pachamama pachamama-walk-a pachamama-walk-b amaru amaru-flap amaru-coiled amaru-jaw amaru-slither-1 amaru-slither-2 amaru-slither-3 amaru-eat-1 amaru-eat-2 llama llama-walk-a llama-walk-b llama-scared llama-grumpy llama-spit llama-pummel llama-mow shepherd-pummel shepherd-wipe-1 shepherd-wipe-2 shepherd-wipe-3".split(" ").map(n => [n, `pachamama/art/clean/${n}.png`])), Object.fromEntries("potato-rain falling-potatoes obst-boulder obst-doorway obst-stairs obst-altar obst-rubble obst-hut obst-cactus obst-potato-sacks obst-channel".split(" ").map(n => [n, `pachamama/art/${n}.png`]))),

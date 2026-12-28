@@ -3,7 +3,7 @@
 // number; what the tiles do (scorpion river slows and frightens, the cold house is ice, the bats scatter goats, the root doors
 // lead to each other), and the owl's hour on the clock.
 window.GOD = PACK.god({
-  id: "ahpuch", name: "Ah Puch", pack: "Mesoamerican", realm: "the road down through Xibalba", breed: "Xibalba goats", next: { href: "../gods/", name: "all the gods" },
+  id: "ahpuch", name: "Ah Puch", pack: "Mesoamerican", realm: "the road down through Xibalba", breed: "Xibalba goats", next: { href: "../quetzalcoatl-v2/", name: "Quetzalcoatl" },
   land: { path: "mountain-path", slow: "quicksand", slowKind: "mud", hedge: "night" }, page: "#2c2338",
   halves: [{ id: "dusk", label: "Dusk", secs: 30, bar: "#4a3a5e", pill: "#2c2140", flash: "190,150,230" }, { id: "owl", label: "Owl's hour", secs: [16, 18, 20], bar: "#241a33", pill: "#140d1f", flash: "90,60,140", tint: "rgba(60,20,90,.12)" }],
   art: Object.assign(Object.fromEntries("ahpuch ahpuch-walk-1 ahpuch-walk-2 ahpuch-walk-3 owl owl-fly-1 owl-fly-2 owl-fly-3 owl-fly-4 owl-fly-5 owl-carry-4 owl-carry-5 goat-idle goat-scared goat-walk-a goat-walk-b".split(" ").map(n => [n, `ahpuch/art/clean/${n}.png`])), Object.fromEntries("hedge-big temple-wall ruin bone-candle pyramid skull-pool bramble-skulls altar scorpions cold bats root-door bone-gate".split(" ").map(n => [n, n]))),

@@ -16,7 +16,8 @@
 //            (take carries the goat to: a letter, "far" or "pen"); every (flyers: seconds between trips); when: a half's id
 //            lure { r, secs, every }; shoo: it backs off when you walk right up to it (never a push or a block)
 //     item   need: it counts toward the pen; carry + to: bring it to that letter; back: seconds until it returns; got(K, it)
-//     spot   a thing on the map: near(K, it, dt), enter(K, it); aura; shelter; solid: stands in the hedge line
+//     spot   a thing on the map: near(K, it, dt), enter(K, it); aura; shelter; solid: stands in the hedge line; visit: walking up to it
+//            counts toward the pen (work: seconds you stay beside it first)
 //     tile   a kind of ground or wall: kind (a terrain.js kind or a function of K), floor (a floors.js name or a function), img
 //   lock    { what, n, shut, open }: the pen opens once n are in (K.got)
 //   stop    { at: letter, range }: the one stop, the first time you meet it
@@ -39,7 +40,8 @@ window.PACK = (() => {
     const wa = o.act > 0 && p.act ? p.act : o.mv && p.walk ? p.walk : p.idle || p.walk, want = typeof wa === "function" ? wa(K, o) : wa, f = [].concat(want); return E.art(src(f[Math.floor(t * (p.fps || 6)) % f.length])); };
 
   function god(cfg) {
-    C = cfg; const tiles = {}, letters = {}, pcs = C.pieces || {};
+    C = cfg; const ST = window.STORY || {}; (ST.halves || []).forEach((h, i) => Object.assign(C.halves[i], h));   // names and lengths that come from the pack's Figma file (levels.js)
+    if (ST.ring) for (const p of Object.values(C.pieces)) if (p.ring === "figma") p.ring = ST.ring; const tiles = {}, letters = {}, pcs = C.pieces || {};
     for (const [c, p] of Object.entries(pcs)) {
       if (p.role === "tile") { tiles[p.tile || (p.tile = "t_" + c)] = p; letters[c] = p.tile; }
       else letters[c] = p.solid ? "wall" : p.ground || "floor";
@@ -49,7 +51,7 @@ window.PACK = (() => {
       get E() { return E; }, get L() { return L; }, get hero() { return E.hero; }, get flock() { return E.flock; }, get goats() { return E.goats; }, lv, rnd, out, free, say,
       all: c => K.things.filter(o => c.includes(o.c)), one: c => K.things.find(o => c.includes(o.c)), things: [], got: 0, carry: null, wind: null, strikes: [], timers: [], lights: [], flags: {}, extra: [],
       get phase() { return E.phaseId; }, get night() { return !!dark; },
-      need: () => C.lock ? lv(C.lock.n) || K.things.filter(o => o.p.need).length : 0,
+      need: () => C.lock ? lv(C.lock.n) || K.things.filter(o => o.p.need || o.p.visit).length : 0,
       locked: () => C.shut ? !!C.shut(K) : !!C.lock && K.got < K.need(),
       after: (t, fn) => K.timers.push({ t, fn }),
       drop(g) { const i = E.flock.indexOf(g); if (i >= 0) E.flock.splice(i, 1); },
@@ -165,9 +167,12 @@ window.PACK = (() => {
     }
     function spot(o, dt) {
       const p = o.p, d = E.dist(o, E.hero), r = p.r || (p.solid ? 1.3 : .7); o.act = Math.max(0, o.act - dt); if (p.near) p.near(K, o, dt, d);
-      if (d < r && !o.was) { o.was = true; if (K.carry && K.carry.p.to === o.c && !(p.once && o.used)) { const it = K.carry; K.carry = null; it.on = false; o.used = (o.used || 0) + 1; E.popBig(o.x, o.y, p.pop || "yes!"); if (it.p.need) K.count(); if (p.gave) p.gave(K, o, it); } else if (p.enter) p.enter(K, o); }
+      if (p.visit && !o.used && d < r) { o.work = (o.work || 0) + dt; if (o.work >= (lv(p.work) || 0)) { o.used = 1; o.act = 1.5; E.popBig(o.x, o.y, p.pop || "yes!"); E.puff(o.x, o.y, 6, 1); if (p.say && K.seenOnce("say" + o.c)) say(p.say); K.count(); if (p.got) p.got(K, o); } }
+      if (d < r && !o.was) { o.was = true; if (!accept(o) && p.enter) p.enter(K, o); }
       else if (d > r + .3) o.was = false;
     }
+    // whoever a carried thing is for takes it when you walk up: a spot, a god or a creature
+    function accept(o) { const it = K.carry; if (!it || it.p.to !== o.c || (o.p.once && o.used)) return false; K.carry = null; it.on = false; o.used = (o.used || 0) + 1; E.popBig(o.x, o.y, o.p.pop || "yes!"); if (it.p.need) K.count(); if (o.p.gave) o.p.gave(K, o, it); return true; }
     function aura(o, dt) { const a = o.p.aura; if (!a) return; for (const g of E.goats) if (out(g) && E.dist(g, o) < lv(a.r)) { if (a.fear) g.fear = Math.max(0, Math.min(100, g.fear + a.fear * dt)); if (a.wake) K.wake(g); } }
     const gatePos = () => { const b = pen(); return { x: b.x + b.w + .5, y: b.y + b.h - .5 }; };
     let penB = null; const pen = () => { if (penB && penB.L === L) return penB; let x0 = 99, y0 = 99, x1 = 0, y1 = 0; L.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === "P") { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } })); return penB = { L, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; };
@@ -178,7 +183,7 @@ window.PACK = (() => {
     }
 
     // ---------- drawing ----------
-    const lab = (o, x, y) => { if (o.p.own || o.p.label === false || !o.p.name) return; const { ctx, T } = E, f = Math.max(8, T * .19); ctx.save(); ctx.font = `700 ${f}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = f * .28; ctx.strokeStyle = "rgba(251,246,230,.92)"; ctx.fillStyle = "#1d1b18"; ctx.strokeText(o.p.name, x, y); ctx.fillText(o.p.name, x, y); ctx.restore(); };
+    const lab = (o, x, y) => { if (o.p.own || !o.p.name) return; const { ctx, T } = E, f = Math.max(8, T * .19), nm = o.p.label ? o.p.label(K, o) : o.p.name; ctx.save(); ctx.font = `700 ${f}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = f * .28; ctx.strokeStyle = "rgba(251,246,230,.92)"; ctx.fillStyle = "#1d1b18"; ctx.strokeText(nm, x, y); ctx.fillText(nm, x, y); ctx.restore(); };
     function ringOf(o) { const p = o.p; if (!p.ring || !p.does || p.hideRing || !active(o)) return; const { ctx, T } = E, good = p.kind; ctx.save(); ctx.globalAlpha = o.rest > 0 ? .3 : 1; ctx.strokeStyle = good ? "rgba(40,120,60,.8)" : "rgba(190,40,30,.8)"; ctx.fillStyle = good ? "rgba(60,160,80,.08)" : "rgba(190,40,30,.08)"; ctx.lineWidth = Math.max(2, T / 18); ctx.setLineDash([T * .2, T * .14]); ctx.beginPath(); ctx.arc(o.x * T, o.y * T, lv(p.ring) * T, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
     function auraOf(o) { const a = o.p.aura || (o.p.lure && o.ln > 0 ? { r: o.p.lure.r, col: "194,24,91" } : null); if (!a || a.hide) return; const { ctx, T } = E, c = a.col || (a.fear > 0 ? "190,60,30" : "250,215,110"); const r = lv(a.r) * T, g = ctx.createRadialGradient(o.x * T, o.y * T, r * .2, o.x * T, o.y * T, r); g.addColorStop(0, `rgba(${c},.34)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x * T, o.y * T, r, 0, 7); ctx.fill(); }
     function drawOne(o) {
@@ -186,10 +191,11 @@ window.PACK = (() => {
       if (p.draw) return p.draw(K, o, x, foot, h);
       const im = pic(o, E.time + o.hx); if (p.role !== "spot" || !p.flat) E.shadow(x, foot - T * .03, T * Math.min(.42, h / T * .3));
       if (p.role === "item") { const g = ctx.createRadialGradient(x, foot - h * .4, T * .05, x, foot - h * .4, T * .6); g.addColorStop(0, "rgba(255,214,70,.6)"); g.addColorStop(1, "rgba(255,214,70,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, foot - h * .4, T * .6, 0, 7); ctx.fill(); }
-      ctx.save(); if (o.stun > 0 || o.rest > 0 && p.role === "mob" && !o.carry) ctx.globalAlpha = .62;
+      ctx.save(); if (p.alpha) ctx.globalAlpha = p.alpha(K, o); else if (o.stun > 0 || o.rest > 0 && p.role === "mob" && !o.carry) ctx.globalAlpha = .62;
       if (im) { const w = h * im.width / im.height, k = Math.min(1, T * (lv(p.w) || 2.2) / w); E.drawFeet(im, x, foot - up - bob, h * k, p.flip === false ? false : (o.face < 0) !== !!p.left); }
       else { ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, foot - h * .4, T * .3, 0, 7); ctx.fill(); ctx.stroke(); }
       ctx.restore(); if (p.role === "spot" && o.used) { ctx.fillStyle = "rgba(255,214,70,.9)"; ctx.beginPath(); ctx.arc(x + T * .34, foot - h * .9, T * .13, 0, 7); ctx.fill(); }
+      if (p.visit && p.work && o.work > 0 && !o.used) { ctx.save(); ctx.lineWidth = T * .1; ctx.strokeStyle = "#0b0805"; ctx.beginPath(); ctx.arc(x, foot - h * .5, T * .55, 0, 7); ctx.stroke(); ctx.strokeStyle = "#f2c230"; ctx.lineWidth = T * .07; ctx.beginPath(); ctx.arc(x, foot - h * .5, T * .55, -1.57, -1.57 + 6.283 * Math.min(1, o.work / lv(p.work))); ctx.stroke(); ctx.restore(); }
       lab(o, x, foot + T * .14);
       if (o.stun > 0) tag(x, foot - h - T * .1, "zzz");
     }
@@ -204,7 +210,7 @@ window.PACK = (() => {
       const inside = [].concat(A.walls.inside), edge = [].concat(A.walls.edge), cols = [].concat(A.walls.columns);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = E.grid[i], px = x * T, py = y * T, h = E.tileHash(x, y); if (push.has(i)) continue;
-        const p = tiles[k]; if (p) { const f = typeof p.img === "function" ? p.img(K, x, y) : p.img; if (f) { const im = E.art(src(Array.isArray(f) ? f[h % f.length] : f)); if (im) { if (p.fill) ctx.drawImage(im, px, py, T + .5, T + .5); else E.drawFit(im, px - T * .02, py - T * .06, T * 1.04, T * 1.06); } } if (p.mark && p.mark(K)) tag(px + T / 2, py + T * .6, p.mark(K)); continue; }
+        const p = tiles[k]; if (p) { if (p.tint) { ctx.fillStyle = p.tint; ctx.beginPath(); ctx.roundRect(px + T * .04, py + T * .04, T * .92, T * .92, T * .16); ctx.fill(); ctx.strokeStyle = "rgba(20,40,70,.55)"; ctx.lineWidth = Math.max(1.5, T / 26); ctx.stroke(); } const f = typeof p.img === "function" ? p.img(K, x, y) : p.img; if (f) { const im = E.art(src(Array.isArray(f) ? f[h % f.length] : f)); if (im) { if (p.fill) ctx.drawImage(im, px, py, T + .5, T + .5); else E.drawFit(im, px - T * .02, py - T * .06, T * 1.04, T * 1.06); } } if (p.mark && p.mark(K)) tag(px + T / 2, py + T * .6, p.mark(K)); continue; }
         if (k !== "wall") continue; const c = L.map[y][x], P = pcs[c];
         if (P && P.solid) continue;
         if (c === "X") { E.shadow(px + T / 2, py + T * .86, T * .42); E.drawFit(E.art(cols[h % cols.length]), px - T * .06, py - T * .1, T * 1.12, T * 1.12); continue; }
@@ -224,7 +230,7 @@ window.PACK = (() => {
       if (dark) {
         const q = .5, w = Math.max(2, Math.ceil(G.VW * q)), h = Math.max(2, Math.ceil(G.VH * q)); if (!darkCv) darkCv = document.createElement("canvas"); if (darkCv.width !== w || darkCv.height !== h) { darkCv.width = w; darkCv.height = h; }
         const d = darkCv.getContext("2d"); d.globalCompositeOperation = "source-over"; d.clearRect(0, 0, w, h); d.fillStyle = `rgba(${dark.tint || "12,14,40"},${dark.a || .8})`; d.fillRect(0, 0, w, h); d.globalCompositeOperation = "destination-out";
-        const lights = [{ x: E.hero.x, y: E.hero.y, r: lv(dark.r) || 2.6 }, ...K.lights, ...K.things.filter(o => o.on && o.p.light && active(o)).map(o => ({ x: o.x, y: o.y, r: lv(o.p.light) }))];
+        const lights = [{ x: E.hero.x, y: E.hero.y, r: lv(dark.r) || 2.6 }, ...K.lights, ...K.things.filter(o => o.on && o.p.light && active(o)).map(o => ({ x: o.x, y: o.y, r: typeof o.p.light === "function" ? o.p.light(K, o) : lv(o.p.light) })).filter(l => l.r > 0)];
         for (const l of lights) { const x = (l.x * T - vx) / vw * w, y = (l.y * T - vy) / vh * h, r = l.r * T / vw * w; if (x < -r || x > w + r) continue; const g = d.createRadialGradient(x, y, r * .45, x, y, r); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)"); d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); }
         ctx.drawImage(darkCv, vx, vy, vw, vh);
       }
@@ -257,6 +263,7 @@ window.PACK = (() => {
       step(dt) {
         for (const o of K.things.slice()) { if (o.dead) continue; const r = o.p.role;
           if (r === "item") item(o, dt); else if (r === "spot") { if (active(o)) spot(o, dt); } else if (active(o)) { if (r === "god") { o.act = Math.max(0, o.act - dt); if (!(o.p.brain && o.p.brain(K, o, dt) === true)) { const bx = o.x; if (o.p.speed === 0) o.mv = false; else { if (!o.home) o.home = E.homeAround(o, lv(o.p.range) || 6); E.stroll(o, lv(o.p.speed) || .6, dt, o.home); if (Math.abs(o.x - bx) > .001) o.face = Math.sign(o.x - bx); o.mv = true; } } } else mob(o, dt); }
+          if (r !== "spot" && r !== "item" && K.carry && E.dist(o, E.hero) < 1.5) accept(o);
           if (active(o)) aura(o, dt); }
         for (const t of K.timers) t.t -= dt; const due = K.timers.filter(t => t.t <= 0); if (due.length) { K.timers = K.timers.filter(t => t.t > 0); due.forEach(t => t.fn(K)); }
         for (const s of K.strikes) s.t -= dt; const now = K.strikes.filter(s => s.t <= 0); if (now.length) { K.strikes = K.strikes.filter(s => s.t > 0); for (const s of now) { E.shake = .2; E.puff(s.x, s.y, 8, 1.4); if (s.word) E.popBig(s.x, s.y, s.word); for (const g of E.goats) if (out(g) && E.dist(g, s) < s.r) hit(g, s.does, s); if (s.fn) s.fn(K, s); } }
@@ -287,7 +294,7 @@ window.PACK = (() => {
       endCard: ({ saved, all, timeUp }) => ({ img: saved ? "../terrain/art/pack/pen.png" : ASSETS.sprites.goatFaint.frames[0], text: all ? (C.end || "Everyone is home.") : timeUp ? "The clock ran out." : "Just a count." }),
       sound(kind, A, n) { const v = { low: [130, "sine", .22, .2], horn: [220, "sawtooth", .07, .22], bell: [880, "sine", .12, .4], chirp: [1400, "triangle", .07, .08], growl: [82, "sawtooth", .1, .18], drum: [120, "sine", .28, .15], reed: [440, "square", .04, .16] }[kind]; if (!v) return false; try { const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.connect(g); g.connect(A.destination); o.type = v[1]; o.frequency.setValueAtTime(v[0] * [1, 1.12, .94, 1.25][n % 4], t); if (kind === "drum" || kind === "growl") o.frequency.exponentialRampToValueAtTime(v[0] * .6, t + v[3]); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v[2], t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + v[3]); o.start(t); o.stop(t + v[3] + .02); return true; } catch (_) { return false; } },
       // for the autoplayer (tools/packs/sim.mjs): where to go next, before the goats
-      todo() { if (C.todo) { const t = C.todo(K); if (t) return t; } if (K.carry) { const s = K.all(K.carry.p.to).filter(o => !(o.p.once && o.used)); return s.length ? s : null; } if (K.locked()) { const l = K.things.filter(o => o.p.need && o.on && o.p.role === "item"); return l.length ? l : null; } return null; },
+      todo() { if (C.todo) { const t = C.todo(K); if (t) return t; } if (K.carry) { const s = K.all(K.carry.p.to).filter(o => !(o.p.once && o.used)); return s.length ? s : null; } if (K.locked()) { const l = K.things.filter(o => (o.p.need && o.on && o.p.role === "item") || (o.p.visit && !o.used && active(o))); return l.length ? l : null; } return null; },
       peek: () => ({ got: K.got, need: K.need(), locked: K.locked(), carry: K.carry && K.carry.p.name, things: K.things.map(o => [o.c, +o.x.toFixed(1), +o.y.toFixed(1), o.on]), dark: !!dark, states: E ? E.goats.map(g => g.st) : [] }), K
     };
     return GOD;
