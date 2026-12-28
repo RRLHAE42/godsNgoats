@@ -1,0 +1,25 @@
+# A quick compile check for a real iPhone, on whichever kind of Mac is free first. The full check is iphone-app.yml.
+name: iPhone quick build
+on:
+  push:
+    branches: [iphone-app]
+    paths: [".github/workflows/iphone-build.yml"]
+permissions:
+  contents: read
+concurrency: { group: iphone-build, cancel-in-progress: true }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: iphone/get-levels.sh
+      - run: |
+          ls -d /Applications/Xcode_2[67]*.app
+          export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          xcodebuild -version; cd iphone
+          xcodebuild -project GodsNGoats.xcodeproj -scheme GodsNGoats -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build > /tmp/b.log 2>&1; a=$?
+          grep -E "error:|warning:|BUILD (SUCC|FAIL)" /tmp/b.log | sort -u | head -40; exit $a
