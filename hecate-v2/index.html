@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gods N Goats: Hecate level, version 2</title>
+<meta name="claude:search" content="A playable test build of one maze level from a browser game about a shepherd herding fainting goats through Greek myth realms. The goats run off down a long, thin night road after little cakes left at a crossroads; you walk out with a thumb stick or the arrow keys, gather them and bring them back to the pen, directly or through doorstep shrines that send them there, on easy, medium or hard maps. At night you see only a few squares around you; stand still at a crossroads and three torches light, the brightest pointing the way. On the clock the goddess Hecate lights every torch and you see the whole road. The shapeshifter Empusa looks like a friend to the goats and leads them off until she changes shape; shout and she runs. A black dog finds goats that lost the trail. Characters talk in speech bubbles that arrive word by word on the walls. Bright cartoon art in a top-down view that slides with the shepherd. Similar to a top-down maze or herding arcade game.">
+<link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../terrain/art/brand/apple-touch-icon.png">
+<meta property="og:title" content="Gods N Goats: Hecate">
+<meta property="og:description" content="Lead your fainting goats home along Hecate's night road. Goatliness is next to godliness.">
+<meta property="og:image" content="../terrain/art/brand/og-image.png">
+<meta property="og:image:alt" content="Gods N Goats">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b2547;--deep:#0f1630;--cream:#fbf6e6;--ink:#fbf6e6;--muted:#cfe0c2;--gold:#f2c230;--line:#0b0805}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .8s}
+body{background:#1b2547}body.ph-torches{background:#4a2a10}
+.wrap{max-width:1040px;margin:0 auto;padding:14px max(3vw,10px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:10px}
+h1{font:400 clamp(26px,4.6vw,40px)/1.05 Marcellus,Georgia,serif;margin:0}
+.level{font:400 18px Marcellus,Georgia,serif;color:var(--muted)}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.chip{background:var(--deep);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+body.ph-torches .chip{background:#2e1a08}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.chip img{width:22px;height:22px}
+#stage{position:relative;display:flex;justify-content:center;background:var(--deep);border:4px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+body.ph-torches #stage{background:#2e1a08}
+canvas{display:block;border-radius:6px;touch-action:none;-webkit-user-select:none;user-select:none}
+#msg{min-height:1.6em;margin:10px 2px 0;font-weight:600}
+.note{color:var(--muted);font-size:14px;margin:2px 2px 0}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,40,16,.6);border-radius:10px;padding:12px}
+#overlay[hidden]{display:none}
+.card{background:var(--cream);color:#1d1b18;border:4px solid var(--line);border-radius:16px;padding:18px 22px;max-width:560px;display:flex;gap:18px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.card img.who{width:150px;flex:none}
+.card h2{font:700 28px/1.1 Inter,system-ui,sans-serif;margin:0 0 8px}
+.card p{margin:0 0 10px;font-size:15px}
+.chip.low{background:#e8335f;color:#fff}.card .rule{font-weight:700}.card .goal{background:#f2e3a6;border:2px solid var(--line);border-radius:10px;padding:6px 10px}
+.icons{display:flex;gap:6px;margin-bottom:10px}.icons[hidden]{display:none}.icons img{width:30px;height:30px}
+button{font:700 17px Inter,system-ui,sans-serif;min-height:48px;padding:10px 30px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;cursor:pointer}
+.pick{margin:4px 0 6px!important;font-weight:600}
+.levels{display:flex;flex-wrap:wrap;gap:8px}.levels button{padding:8px 20px;background:#fff}.levels button.on{background:var(--gold)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{font-size:13px;color:#5a5650;margin:10px 0 0}
+details{margin-top:16px;background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:10px 16px}
+body.ph-torches details{background:#2e1a08}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details ul{margin:8px 0 4px;padding-left:20px}details li{margin:3px 0;font-size:15px}
+@media(max-width:640px){.card{flex-direction:column;text-align:center;padding:14px}.card img.who{width:90px}.icons{justify-content:center}}
+body.phone .note,body.phone details{display:none}
+body.phone .wrap{padding:6px 10px 4px}
+body.phone header{margin-bottom:4px}
+body.phone h1{font-size:20px}
+body.phone .level{font-size:14px}
+body.phone .hud{margin-bottom:4px;gap:5px}
+body.phone .chip{font-size:12px;padding:1px 9px}
+body.phone .chip img{width:16px;height:16px}
+body.phone #stage{padding:2px;border-width:3px}
+body.phone #msg{margin-top:3px;min-height:1.3em;font-size:13px}
+body.phone .card{flex-direction:row;text-align:left;padding:10px 14px;max-width:520px}
+body.phone .card img.who{width:80px}
+body.phone .card h2{font-size:20px}
+body.phone .card p{font-size:13px;margin-bottom:6px}
+body.rot{overflow:hidden;height:100vh;height:100dvh}
+body.rot .wrap{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+/* Dec 26 (Kelly: the intro "can be scrolled so that you can actually initiate play"; "don't make it switch aspects until you finish that"):
+   on a phone the level card is its own upright page in the normal page flow, so it scrolls like any page.
+   The game turns sideways (body.rot) only after Play. AI assumption: the end-of-level card is a page the same way. */
+#overlay{overflow:auto;overscroll-behavior:contain}
+#overlay>.card{margin:auto}
+body.phone.paged .hud,body.phone.paged canvas,body.phone.paged #msg{display:none}
+body.phone.paged .wrap{padding-bottom:20px}
+body.phone.paged #stage{display:block;padding:0;background:none;border:0;box-shadow:none}
+body.phone.paged #overlay{position:static;display:block;overflow:visible;background:none;border-radius:0;padding:4px 0 16px}
+body.phone.paged #overlay[hidden]{display:none}
+@media(orientation:portrait){body.phone.paged .card{flex-direction:column;text-align:center}body.phone.paged .card img.who{width:96px}body.phone.paged .icons,body.phone.paged .levels{justify-content:center}body.phone.paged .card .brandmark{margin:0 auto 4px}}
+/* version 2 (Dec 27): the bar along the top of the canvas replaces the chips and the line under the maze; on a phone the maze
+   fills the screen while you play; the Menu button sits at the right end of the bar; tilt and the TV switch live in the Menu */
+.hud,#msg{display:none!important}
+.card .tvmode{display:none!important}
+#navOpen.inbar{line-height:1}
+.card .next{display:inline-flex;align-items:center;min-height:48px;padding:10px 26px;margin:0 0 10px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;font:700 17px Inter,system-ui,sans-serif;text-decoration:none}
+.card .next[hidden]{display:none}
+body.phone.playing header,body.phone.playing .note,body.phone.playing details{display:none}
+body.phone.playing .wrap{padding:0;max-width:none}
+body.phone.playing #stage{padding:0;border:0;border-radius:0;box-shadow:none;background:#1d3b18}
+body.phone.playing canvas{border-radius:0}
+body.phone.playing{overflow:hidden}
+/* the Shout button (Hecate only, AI assumption): with the pad's Run and Skip on a phone, just above Run; bottom right of the
+   maze on a computer, over the outside wall row */
+#shoutBtn{display:none;position:absolute;right:10px;bottom:10px;z-index:5;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:4px 16px;border:3px solid var(--line);border-radius:999px;background:#e8335f;color:#fff;font:800 16px Inter,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;box-shadow:0 4px 0 rgba(11,8,5,.45)}
+#shoutBtn:active,#shoutBtn.down{transform:translateY(2px);box-shadow:0 2px 0 rgba(11,8,5,.45)}
+body.playing.shoutable #shoutBtn{display:inline-flex}
+#pad #shoutBtn.onpad{right:auto;bottom:auto;padding:0;border-radius:50%;background:#e8335f;color:#fff;font-size:15px;opacity:.8;box-shadow:none}
+#pad.wait #shoutBtn.onpad{opacity:0}#pad.done #shoutBtn{pointer-events:none}
+body:not(.shoutable) #shoutBtn,body:not(.playing) #shoutBtn{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gods N Goats</h1>
+    <div class="level" id="levelName">Three roads · Medium</div>
+  </header>
+  <div class="hud">
+    <div class="chip">In the pen <b id="saved">0</b>&nbsp;of&nbsp;<b id="total">0</b></div>
+    <div class="chip">Standing <b id="alive">0</b></div>
+    <div class="chip clock">Time left <b id="levelTime">0:00</b></div>
+    <div class="chip"><img id="seasonIcon" src="art/standin/hecate.png" alt=""><span id="seasonName">Night</span> <b id="seasonTime">0:35</b></div>
+  </div>
+  <div id="stage">
+    <canvas id="game" aria-label="Maze playfield"></canvas>
+    <button id="shoutBtn" type="button" aria-label="Shout at Empusa">Shout</button>
+    <div id="overlay">
+      <div class="card">
+        <img class="who" id="ovImg" src="art/standin/hecate.png" alt="Hecate">
+        <div>
+          <img class="brandmark" src="../terrain/art/brand/logo-small.png" alt="Gods N Goats">
+          <h2 id="ovTitle">Hecate</h2>
+          <p id="ovText">Your goats smelled little cakes left at a crossroads, shoved the gate open and ran all the way down Hecate's night road. Walk out, gather them, and bring them home to the pen before the clock runs out.</p>
+          <p class="goal" id="ovGoal"><b>Get your goats home to the pen before the clock runs out.</b> Walk them in through its gate, or take them to a doorstep shrine and they poof into the pen.</p>
+          <p class="rule" id="ovRule">At night you see only a little way. Stand still on a crossroads for 2 seconds and three torches light: the brightest points the way. Empusa looks like a friend to your goats and leads them off: shout (the Shout button, or H) and she runs. Every 35 seconds Hecate lights every torch for 15.</p>
+          <a class="next" id="nextGod" href="../gods/" hidden>Next: pick another god</a>
+          <div class="icons" id="ovIcons"><img src="art/standin/hecate.png" alt="Hecate"><img src="art/standin/empusa.png" alt="Empusa"><img src="art/standin/blackdog.png" alt="Hecate's black dog"></div>
+          <p class="pick" id="pickLabel">Pick a map to start:</p>
+          <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
+          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Tap Shout when Empusa is close. Keyboard: arrow keys or WASD, Shift runs, H shouts, 1 2 3 picks a map, R restarts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <p class="note" id="controlsNote">Version 2 test build of the Hecate level, built from the Greece Figma file (Hecate, Maze version 2, A to E) on the shared version 2 engine.</p>
+  <details>
+    <summary>How this test level plays (AI assumptions marked)</summary>
+    <ul>
+      <li>Kelly's ask (Dec 28): take the whole Greek pack into the version 2 format for the home screen app and the new TV controls. Hecate is one of the newer Greek gods: every rule of hers here is the design's, an AI assumption Kelly hasn't looked at yet.</li>
+      <li>Kelly's rule: getting the goats into the pen is the goal; the score is just a count. AI assumption: 2½ minutes on Easy, 3 on Medium, 3½ on Hard.</li>
+      <li>Kelly's rule: you walk out and back through the whole maze, and the view looks down on it and slides with you. AI assumption: the bar along the top (the pen at its left end, your face, shrines as dots, pink dots for goats still out, the half's countdown and the clock).</li>
+      <li>AI assumption (the design's): 35 seconds of night, then 15 of torches, round and round. At night you see about 4 squares (4½ on Easy, 4 on Medium, 3½ on Hard). As the torches come the view slides to Hecate (the clock and the goats wait); with the torches lit you see the whole road. They go out one by one, from the far end to the pen.</li>
+      <li>AI assumption (the design's): stand still on a crossroads marker for 2 seconds and three torches light; the brightest points to the pen, or with no herd to the nearest goat. AI assumptions of this build: it stays lit 8 seconds and lights 6 squares of the road that way.</li>
+      <li>AI assumption (the design's): Empusa, the shapeshifter, looks like a friend to your goats. Goats in her ring (1.6 squares) follow her for 6 seconds, then she changes shape and they scatter. While the torches burn she shows her real face and fools nobody. AI assumption of this build: she fools goats only once you've met her.</li>
+      <li>AI assumption (the design's): shout (the Shout button, or H) when Empusa is close and she runs off for 10 seconds; goats near you jump a little. AI assumptions of this build: she hears you 3½ squares away; a goat she has stops where it is for you to pick up; the button sits above Run on a phone.</li>
+      <li>AI assumption (the design's): the goats stop at every crossroads and look all three ways. Hecate never hurts anyone. Her black dog finds lost goats. AI assumptions of this build: the dog waits until you come near, then trots after you and runs to sit by a goat that lost the trail, with a little light so you can see it.</li>
+      <li>Kelly's rule: you can walk straight past Empusa, Hecate and the dog; nothing blocks or pushes you. Only the goats are fooled by Empusa.</li>
+      <li>Kelly's rule: shrines send the goats with you straight to the pen, going out or coming back, and you stay where you are. AI assumption: a used shrine turns gold and keeps working.</li>
+      <li>Kelly's rule: a long herd drops goats. About four keep up; the rest stop, say "baa?" and wait for you.</li>
+      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
+      <li>Kelly's rule: run and the goats shake, faint or scatter. Bumping walls hard scares them too.</li>
+      <li>Kelly's rule: speech arrives word by word on the wall rows. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
+      <li>The one stop (AI assumption, the design's): the first time you meet Empusa she speaks, then the rule in one line, and a tap goes on.</li>
+      <li>Kelly's pictures make the maze: her Green key wall outside, Dark cone hedge inside and the Column with green fire, with the shared mud and Persephone's pen. The key fence, lantern box, herb chest, old stone, cauldron, torch stand, crossroads marker and doorstep shrine show labeled stand-ins, and Hecate, Empusa and the black dog show the design's sketches, until they are drawn. The goats are Kelly's original Persephone goat, standing in until Hecate has her own.</li>
+      <li>The opening (Kelly: the goats get out because they want something dumb): you watch the shut pen, a goat smells little cakes, they shove the gate and bolt (one faints at the bang), and the view runs ahead to Hecate and back. AI assumption: about 15 seconds; a tap or any key skips.</li>
+    </ul>
+  </details>
+</div>
+<script src="../nav.js"></script>
+<script src="../terrain/terrain.js"></script>
+<script src="../terrain/floors.js"></script>
+<script src="assets.js"></script>
+<script src="levels.js"></script>
+<script src="god.js"></script>
+<script src="../v2/engine.js"></script>
+<script src="../v2/pad.js"></script>
+</body>
+</html>
