@@ -35,6 +35,7 @@
 //    pushBodies(), pushMaybeOpen(i), pushFloorOK(i), mapChanged()
 //    open           the opening: { lines: [[start, id, end]], at(id, goats), food(), drawFood(f, t), scent }; god() the god
 //                   open.noFaint: true and no goat faints at the bang (Hera's Boer goats bolt instead)
+//    over()         optional: true ends the round early, with the card (Thanatos: three sorries, a tea break); default never
 //    afterOpen(), endCard(o) { img, text };  sound(kind, AC, n) a voice the engine doesn't have (return true);  peek()
 //    diagonalSkipsPush  a near-diagonal stick push (the app's 8-way pad) whose main way is a pushable wall goes the open
 //                   way it leans instead (Dec 28, Pan). On for every version 2 god since Dec 28 (batch 1); false turns it off
@@ -876,6 +877,7 @@ function step(dt) {
   }
 
   if (GOD.step) GOD.step(dt);
+  if (GOD.over && GOD.over()) { updateHud(); finish(goats.some(g => g.st === "saved"), false); return; }   // GOD.over (optional, Dec 28, Thanatos): true ends the round early
 
   for (const g of goats) {
     if (g.st === "dead") continue;
