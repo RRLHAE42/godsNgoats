@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A playable test build of a browser maze game about a shepherd herding fainting goats through the realms of gods from many cultures. Pick a level from the picture grid and play with arrow keys or thumb controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6e6,#1b2a16);--ink:light-dark(#1d1b18,#fbf6e6);--soft:light-dark(#5a5243,#cfd6bd);--card:light-dark(#ffffff,#26381f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#2c5424;color:#fbf6e6;padding:clamp(24px,5vw,48px) max(16px,calc((100vw - 1200px)/2))}
+h1{font:400 clamp(34px,6vw,50px)/1.05 Marcellus,Georgia,serif;margin:0 0 10px}
+h2{font:400 28px/1.1 Marcellus,Georgia,serif;margin:34px 0 14px}h2:first-child{margin-top:0}
+header p{margin:0;max-width:62ch}
+main{padding:24px max(16px,calc((100vw - 1200px)/2)) 48px}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:22px}
+a{display:block;height:100%;background:var(--card);color:inherit;text-decoration:none;border-radius:14px;overflow:hidden;padding-bottom:14px}
+a:focus-visible{outline:4px solid #f2c230;outline-offset:2px}
+img{display:block;width:100%;height:auto}
+b,span{display:block;padding:0 14px}b{font-size:20px;margin-top:10px}span{color:var(--soft);font-size:15px;line-height:1.4}
+</style></head><body>
+<header><h1>{{TITLE}}</h1><p>Pick a level to play. Each has an easy, a medium and a hard maze. Arrow keys on a computer; arrows or a joystick on a phone.</p></header>
+<main>
+{{LEVELS}}
+</main></body></html>

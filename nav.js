@@ -95,7 +95,13 @@
     ["vishnu", "Vishnu", "", 1], ["shiva", "Shiva", "", 1], ["rama", "Rama", "", 1], ["hanuman", "Hanuman", "", 1],
     ["ravana", "Ravana", "", 1], ["durga", "Durga", "", 1], ["krishna", "Krishna", "", 1],
     ["anubis", "Anubis", "", 1], ["ra", "Ra", "", 1], ["isis", "Isis", "", 1], ["set", "Set", "", 1],
-    ["inanna", "Inanna", "", 1], ["dumuzi", "Dumuzi", "", 1], ["enki", "Enki", "", 1]
+    ["inanna", "Inanna", "", 1], ["dumuzi", "Dumuzi", "", 1], ["enki", "Enki", "", 1],
+    ["sobek-v2", "Sobek (version 2)", "sobek"],
+    ["baal-v2", "Baal (version 2)", "baal", 1],
+    ["cernunnos-v2", "Cernunnos (version 2)", "cernunnos"],
+    ["tapio-v2", "Tapio (version 2)", "tapio"],
+    ["pachamama-v2", "Pachamama (version 2)", "pachamama"],
+    ["ahpuch-v2", "Ah Puch (version 2)", "ahpuch", 1]
   ];
   // Where "Main menu" goes. In the repo the menu is gods/; upload folders and test pages put it at the root and set this to "../".
   const MENU = "../gods/";
