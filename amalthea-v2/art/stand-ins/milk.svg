@@ -1,0 +1,17 @@
+<svg width="250" height="254" viewBox="0 0 250 254" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="125" cy="125" r="113" fill="white" stroke-width="8" stroke="#22612F"/>
+<path d="M162.879 117C162.879 137.92 145.92 154.879 125 154.879C104.08 154.879 87.1212 137.92 87.1212 117C87.1212 96.0805 104.08 79.1216 125 79.1216C145.92 79.1216 162.879 96.0805 162.879 117Z" stroke-width="2.0475" stroke="#5A5243"/>
+<path d="M169.021 117H175.164" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M160.626 142.901L165.643 146.484" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M138.616 158.872L140.561 164.707" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M111.487 158.872L109.541 164.707" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M89.3735 142.901L84.4595 146.586" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M80.9787 117.103H74.8362" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M89.3735 91.2018L84.3571 87.6187" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M111.282 75.1288L109.439 69.2935" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M138.513 75.1288L140.356 69.2935" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M160.524 90.9972L165.54 87.4141" stroke-width="2.0475" stroke-linecap="round" stroke-linejoin="round" stroke="#5A5243"/>
+<path d="M99.2015 112.701H150.798C147.932 128.466 139.332 136.349 125 136.349C110.667 136.349 102.068 128.466 99.2015 112.701Z" fill="#DDD0B2" stroke-width="3.65479" stroke-linecap="round" stroke-linejoin="round" stroke="#3B342A"/>
+<rect x="93" y="220" width="64" height="34" rx="10" fill="#22612F"/>
+<text fill="white" style="white-space: pre" xml:space="preserve" font-family="Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="0em"><tspan x="105" y="244.273">Milk</tspan></text>
+</svg>
