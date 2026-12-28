@@ -24,9 +24,15 @@ enum SelfTest {
     }
     /// When the simulator doesn't hand the app a TV, the TV's screen is shown over the phone's, and hidden for the phone's picture.
     private static var standIn: UIWindow?
+    /// Taking a picture can be slow, so this waits until check.sh says it has it.
+    private static func picture(_ name: String) async {
+        say("SHOT \(name)")
+        guard let dir = ProcessInfo.processInfo.environment["SHOTS"] else { return await wait(5) }
+        var t = 0.0; while !FileManager.default.fileExists(atPath: "\(dir)/\(name).done") && t < 90 { await wait(0.3); t += 0.3 }
+    }
     private static func shot(_ name: String) async {
-        say("SHOT \(name)"); await wait(5)
-        if let standIn { standIn.isHidden = true; await wait(0.5); say("SHOT \(name)-pad"); await wait(5); standIn.isHidden = false; await wait(0.5) }
+        await picture(name)
+        if let standIn { standIn.isHidden = true; await wait(0.5); await picture(name + "-pad"); standIn.isHidden = false; await wait(0.5) }
     }
 
     private static func tap(_ pad: ControllerView, _ k: ControllerView.Key) async { pad.press(k); await wait(0.12); pad.lift(k); await wait(0.5) }

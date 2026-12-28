@@ -1,0 +1,13 @@
+Gods N Goats {n}: a separate app, beside your earlier ones
+
+1. Unzip the download. Leave your earlier Xcode projects as they are.
+2. In the new folder, double-click GodsNGoats.xcodeproj. If Xcode asks, click Trust and Open.
+3. Click the blue GodsNGoats icon at the top left, then GodsNGoats under Targets, then Signing & Capabilities.
+4. For Team, pick your name with (Personal Team).
+   If it says the bundle identifier is taken, add a few letters to the end of it.
+5. Plug in the iPhone, pick it at the top middle of Xcode, and click Run (the triangle).
+
+The new icon has a yellow {n} on it, and its first screen says "{version}".
+If the iPhone says Untrusted Developer: Settings > General > VPN & Device Management > your Apple Account > Trust.
+With a free account each app stops opening after 7 days. Press Run again to renew it.
+A free account can have 3 apps like this on one iPhone at a time. To make room, delete an older one from the phone; its Xcode project can put it back.

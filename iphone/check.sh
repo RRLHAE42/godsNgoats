@@ -19,7 +19,7 @@ trap './get-levels.sh > /dev/null' EXIT
 xcodebuild $P -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd build > "$OUT/sim.log" 2>&1 || { grep -E "error:" "$OUT/sim.log" | head; exit 1; }
 echo "sim build ok"
 [ "${2:-}" = "build-only" ] && exit 0
-APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=app.godsngoats.tvtest
+APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=$(sed -n 's/.*PRODUCT_BUNDLE_IDENTIFIER = "\([^"]*\)".*/\1/p' GodsNGoats.xcodeproj/project.pbxproj | head -1)
 SIM=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']; c=[(k,x['udid'],x['name']) for k in d for x in d[k] if 'iOS' in k and x['name'] in ('iPhone 17','iPhone 18 Pro')]
@@ -28,15 +28,16 @@ xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b | tail -1
 xcrun simctl install "$SIM" "$APP"
 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
 xcrun simctl help io 2>&1 | grep -iA8 "screenConfig" > "$OUT/screenconfig-help.txt"
-: > "$OUT/run.log"; xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest      # straight to a file: a pipe would hold the lines back
-seen=0; end=$((SECONDS+420))
+: > "$OUT/run.log"; rm -rf /tmp/shots; mkdir -p /tmp/shots; SIMCTL_CHILD_SHOTS=/tmp/shots xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest      # straight to a file: a pipe would hold the lines back
+seen=0; end=$((SECONDS+900))
 while [ $SECONDS -lt $end ]; do
   n=$(grep -c "" "$OUT/run.log" 2>/dev/null); n=${n:-0}
   while [ $seen -lt "$n" ]; do seen=$((seen+1)); line=$(sed -n "${seen}p" "$OUT/run.log")
     case "$line" in
-      "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"; sleep 1
+      "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"
         xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
-        xcrun simctl io "$SIM" screenshot --display=2 "$OUT/$s-tv.png" >/dev/null 2>&1 || true ;;
+        grep -q "simulator's TV arrived" "$OUT/run.log" && xcrun simctl io "$SIM" screenshot --display=2 "$OUT/$s-tv.png" >/dev/null 2>&1
+        touch "/tmp/shots/$s.done" ;;
       "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 power on; xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; sleep 3; xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1 ;;
       "SELFTEST TVOFF") xcrun simctl io "$SIM" screenConfig --display=2 power off ;;
       "SELFTEST DONE") end=0 ;;
