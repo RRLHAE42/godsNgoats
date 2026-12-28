@@ -1,0 +1,154 @@
+import UIKit
+import WebKit
+
+/// What the maze says is going on (bridge.js, report()).
+struct Moment: Equatable {
+    enum Mode: String { case wait, card, open, note, play, paused }
+    struct Choice: Equatable { var label: String; var on: Bool }
+    var mode = Mode.wait
+    var title = "", text = "", pick = ""
+    var choices: [Choice] = []
+    var saved = 0, total = 0, follow = 0, faint = 0, lost = 0
+    var season = ""
+
+    init() {}
+    init(_ d: [String: Any]) {
+        func n(_ key: String) -> Int { (d[key] as? NSNumber)?.intValue ?? 0 }
+        mode = Mode(rawValue: d["mode"] as? String ?? "") ?? .wait
+        title = d["title"] as? String ?? ""; text = d["text"] as? String ?? ""; pick = d["pick"] as? String ?? ""
+        choices = (d["buttons"] as? [[String: Any]] ?? []).map {
+            Choice(label: $0["label"] as? String ?? "", on: ($0["on"] as? NSNumber)?.boolValue ?? false)
+        }
+        saved = n("saved"); total = n("total"); follow = n("follow"); faint = n("faint"); lost = n("lost")
+        season = d["season"] as? String ?? ""
+    }
+}
+
+/// The game itself: the level's own page in one web view, which moves between the phone and the TV, so a maze carries on where it was.
+@MainActor
+final class Game: NSObject {
+    static let shared = Game()
+    enum Place { case phone, tv }
+
+    private(set) var place = Place.phone
+    private(set) var moment = Moment()
+    /// Called with the old and the new moment, and whenever the maze moves between the phone and the TV.
+    var changed: ((Moment, Moment) -> Void)?
+    var moved: (() -> Void)?
+
+    let web: WKWebView
+    private weak var phoneHome: UIView?
+    private let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
+    private var stick = CGVector.zero, sent = CGVector.zero, sending = false
+
+    private override init() {
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        web = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        if let url = Bundle.main.url(forResource: "bridge", withExtension: "js"), let js = try? String(contentsOf: url, encoding: .utf8) {
+            config.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        web.configuration.userContentController.add(Weak(self), name: "goats")
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.isOpaque = false
+        web.backgroundColor = Look.deep
+        web.scrollView.backgroundColor = Look.deep
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsLinkPreview = false
+        #if DEBUG
+        web.isInspectable = true
+        #endif
+        load()
+    }
+
+    func load() {
+        moment = Moment()
+        web.loadFileURL(folder.appendingPathComponent("persephone/index.html"), allowingReadAccessTo: folder)
+    }
+
+    // MARK: Where the maze is
+
+    func show(in home: UIView, place: Place) {
+        if place == .phone { phoneHome = home; if self.place == .tv { return } }
+        let wasPlaying = moment.mode == .play
+        if wasPlaying { pause(true) }
+        self.place = place
+        web.removeFromSuperview()
+        web.frame = home.bounds
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.scrollView.isScrollEnabled = place == .phone
+        home.addSubview(web)
+        tellPlace()
+        moved?()
+    }
+
+    func leaveTV() {
+        guard place == .tv else { return }
+        place = .phone
+        if moment.mode == .play { pause(true) }
+        if let phoneHome { show(in: phoneHome, place: .phone) }
+    }
+
+    /// AI assumption: on a TV the maze is laid out as if the picture were 1280 dots wide, about 14 by 8 tiles, and drawn at the TV's full sharpness.
+    func tellPlace() {
+        let onTV = place == .tv
+        let zoom = onTV ? max(1, web.bounds.width / 1280) : 1
+        web.pageZoom = zoom
+        let scale = web.window?.windowScene?.screen.scale ?? 1
+        run("window.GNG_APP&&GNG_APP.tv(\(onTV),\(onTV ? zoom * scale : 0))")
+    }
+
+    // MARK: What the phone tells the maze
+
+    /// The stick, -1 to 1 each way. Sent one at a time, always the newest, so a slow moment never builds up a queue.
+    func steer(_ v: CGVector) { stick = v; pump() }
+    private func pump() {
+        guard !sending, stick != sent else { return }
+        sending = true; sent = stick
+        let v = stick
+        web.evaluateJavaScript(String(format: "window.GNG_APP&&GNG_APP.stick(%.3f,%.3f)", v.dx, v.dy)) { [weak self] _, _ in
+            self?.sending = false; self?.pump()
+        }
+    }
+    func press(_ i: Int) { run("GNG_APP.press(\(i))") }
+    func next() { run("GNG_APP.next()") }
+    func pause(_ on: Bool) { stick = .zero; run("window.GNG_APP&&GNG_APP.pause(\(on))") }
+    func restart() { run("GNG_APP.restart()") }
+    func pauseIfPlaying() { if moment.mode == .play { pause(true) } }
+
+    private func run(_ js: String) { web.evaluateJavaScript(js + ";0") { _, error in
+        #if DEBUG
+        if let error { print("GAME js error:", js, error) }
+        #endif
+    } }
+}
+
+extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any] else { return }
+        if body["ready"] != nil { sent = .zero; stick = .zero; tellPlace(); return }
+        let old = moment; moment = Moment(body)
+        if moment != old { changed?(old, moment) }
+    }
+
+    // Only Persephone is in this test app, so nothing else opens.
+    func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        let ok = action.request.url.map { $0.isFileURL && $0.path.contains("/persephone/") } ?? false
+        decisionHandler(ok ? .allow : .cancel)
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
+
+    // AI assumption: this app steers by thumb only, so the maze doesn't ask to read the phone's tilt.
+    func webView(_ web: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
+                 decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) { decisionHandler(.deny) }
+}
+
+/// The web view keeps its message handler forever; this keeps that from mattering.
+private final class Weak: NSObject, WKScriptMessageHandler {
+    weak var to: (any WKScriptMessageHandler)?
+    init(_ to: any WKScriptMessageHandler) { self.to = to }
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { to?.userContentController(c, didReceive: m) }
+}

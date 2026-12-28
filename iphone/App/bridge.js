@@ -1,0 +1,113 @@
+// Runs inside the game's page, before the page's own scripts. It is the only thing between the phone and the maze.
+//   phone -> maze:  GNG_APP.stick(x, y)  -1..1 each way, length 1 = run      GNG_APP.press(i)  a button on the maze's card
+//                   GNG_APP.next()       skip the opening, close a pause     GNG_APP.pause(on) GNG_APP.restart()
+//                   GNG_APP.tv(on, sharp) the maze is on a TV, and how many screen dots a page dot covers there
+//   maze -> phone:  one small message whenever something changed (see report())
+// No level file is edited for this. If a level offers its own stick (window.GNG_stick), that is used; otherwise
+// the stick is fed in as a finger dragging far outside the picture, so no stick is drawn on the TV.
+(() => {
+  if (window.GNG_APP) return;
+  const root = document.documentElement, send = m => { try { webkit.messageHandlers.goats.postMessage(m); } catch (_) { /* not in the app */ } };
+  let tv = false, sharp = 0, paused = false;
+  root.classList.add("gng-app");
+
+  // On a TV the page is not a phone's page: no upright card, no turned maze.
+  const realMatch = window.matchMedia.bind(window);
+  window.matchMedia = q => {
+    const m = realMatch(q);
+    if (!/pointer:\s*coarse/.test(q)) return m;
+    return { get matches() { return !tv && m.matches; }, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false };
+  };
+  const ownRatio = window.devicePixelRatio || 1;
+  Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => tv && sharp ? sharp : ownRatio });
+  document.addEventListener("DOMContentLoaded", () => {   // the maze fills the TV the way it fills a phone (app/app.js)
+    const was = window.GNG_full || (() => false);
+    window.GNG_full = () => (tv && !cardUp()) || was();
+  });
+  // speech and other sounds play even with the phone's ring switch on silent, while it is on the TV
+  const loud = () => { try { if (navigator.audioSession) navigator.audioSession.type = tv ? "playback" : "auto"; } catch (_) { /* older iOS */ } };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.gng-app .tvmode,.gng-app .tvtip,.gng-app #nav .grid,.gng-app #nav a.main,.gng-app #nav h2{display:none!important}
+.gng-tv,.gng-tv body{overflow:hidden!important;background:#1d3b18}
+.gng-tv .wrap{position:fixed;inset:0;max-width:none;margin:0;padding:0;overflow:hidden}
+.gng-tv header,.gng-tv .note,.gng-tv details,.gng-tv .card .small{display:none!important}
+.gng-tv #stage{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;align-items:center}
+.gng-tv canvas{border-radius:0}
+.gng-tv .hud{position:absolute;z-index:2;top:22px;left:32px;right:30%;margin:0;pointer-events:none}
+.gng-tv .chip{font-size:20px;padding:4px 16px;opacity:.95}
+.gng-tv #msg{position:absolute;z-index:2;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:70%;margin:0;min-height:0;padding:8px 22px;border-radius:20px;background:rgba(11,8,5,.78);color:#fbf6e6;font-size:22px;line-height:1.35;text-align:center}
+.gng-tv #msg:empty{display:none}
+.gng-tv #overlay{border-radius:0;padding:24px}
+.gng-tv #overlay .card{max-width:820px;gap:28px;padding:26px 32px}
+.gng-tv .card img.who{width:220px}
+.gng-tv .card h2{font-size:38px}.gng-tv .card p{font-size:20px}
+.gng-tv .card .levels{pointer-events:none}
+#gngPause{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
+#gngPause[hidden]{display:none}`;
+  document.addEventListener("DOMContentLoaded", () => document.head.append(css));
+
+  const $ = id => document.getElementById(id), G = () => window.GAME || {};
+  const cardUp = () => { const o = $("overlay"); return !!o && !o.hidden; };
+  const cardButtons = () => cardUp() ? [...document.querySelectorAll("#overlay button")].filter(b => !b.disabled && b.getClientRects().length) : [];
+  const mode = () => cardUp() ? "card" : G().state === "open" ? "open" : paused ? "paused" : G().pauseCard ? "note" : G().state === "play" ? "play" : "wait";
+  const text = id => { const e = $(id); return e && !e.hidden ? e.textContent.trim() : ""; };
+
+  // ---------- the stick ----------
+  let finger = false;
+  const far = (type, x, y) => {
+    const cv = $("game"); if (!cv) return;
+    const e = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 90210, pointerType: "touch", isPrimary: true, clientX: -4000 + x * 70, clientY: -4000 + y * 70 });
+    const keep = cv.setPointerCapture; cv.setPointerCapture = () => {};   // there is no real finger to hold on to
+    try { cv.dispatchEvent(e); } finally { if (Object.prototype.hasOwnProperty.call(cv, "setPointerCapture")) delete cv.setPointerCapture; if (cv.setPointerCapture !== keep) cv.setPointerCapture = keep; }
+  };
+  function stick(x, y) {
+    const on = (x || y) && mode() === "play" && !window.levelPaused;
+    if (!on) x = y = 0;
+    if (typeof window.GNG_stick === "function") { window.GNG_stick(x, y); return; }
+    if (on && !finger) { finger = true; far("pointerdown", 0, 0); }
+    if (on) far("pointermove", x, y); else if (finger) { finger = false; far("pointerup", 0, 0); }
+  }
+
+  // ---------- pause ----------
+  let sign = null;
+  function pause(on) {
+    if (on === paused) return;
+    stick(0, 0); paused = on; window.levelPaused = on;
+    if (!sign) { sign = document.createElement("div"); sign.id = "gngPause"; sign.textContent = "Paused"; document.body.append(sign); }
+    sign.hidden = !on || !tv;
+    if (!on) window.dispatchEvent(new Event("levelresume"));
+    report();
+  }
+
+  const key = k => { for (const t of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true, cancelable: true })); };
+  function relayout() { window.dispatchEvent(new Event("resize")); window.dispatchEvent(new Event("orientationchange")); }
+
+  // ---------- what the phone is told ----------
+  let last = "";
+  function report() {
+    const goats = G().goats || [], n = s => goats.filter(g => g.st === s).length;
+    const m = { mode: mode(), title: text("ovTitle"), text: text("ovText"), pick: text("pickLabel"),
+      buttons: cardButtons().map(b => ({ label: b.textContent.trim(), on: b.classList.contains("on") })),
+      saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || "") };
+    if (m.mode !== "card") { m.title = m.text = m.pick = ""; }
+    if (m.mode !== "play" && finger) stick(0, 0);
+    const s = JSON.stringify(m); if (s !== last) { last = s; send(m); }
+  }
+  setInterval(report, 100);
+
+  window.GNG_APP = {
+    stick, pause, next() { key("Enter"); report(); }, restart() { pause(false); key("r"); report(); },
+    press(i) { const b = cardButtons()[i]; if (b) b.click(); report(); },
+    again() { last = ""; report(); },
+    tv(on, dots) {
+      tv = !!on; sharp = dots || 0; root.classList.toggle("gng-tv", tv); loud();
+      if (sign) sign.hidden = !paused || !tv;
+      if (document.readyState !== "loading") relayout();
+      setTimeout(relayout, 250);
+    },
+    peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: g.hero && [g.hero.x, g.hero.y], canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
+  };
+  document.addEventListener("DOMContentLoaded", () => send({ ready: true }));
+})();

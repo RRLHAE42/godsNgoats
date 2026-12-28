@@ -1,0 +1,40 @@
+#!/bin/bash
+# The compile check and a run on a simulated iPhone with a simulated TV. Needs a Mac with Xcode.   check.sh <folder for the results>
+set -uo pipefail
+cd "$(dirname "$0")"; OUT="${1:-/tmp/gng-check}"; mkdir -p "$OUT"; P="-project GodsNGoats.xcodeproj -scheme GodsNGoats"
+xcodebuild -version; swift --version 2>&1 | head -1
+echo "== build for a real iPhone (Release, unsigned)"
+xcodebuild $P -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > "$OUT/device.log" 2>&1; A=$?
+grep -E "error:|warning:|BUILD (SUCC|FAIL)" "$OUT/device.log" | sort -u | head -40
+[ $A = 0 ] || exit 1
+echo "== build for the simulator (Debug)"
+xcodebuild $P -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd build > "$OUT/sim.log" 2>&1 || { grep -E "error:" "$OUT/sim.log" | head; exit 1; }
+echo "sim build ok"
+[ "${2:-}" = "build-only" ] && exit 0
+APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=app.godsngoats.persephone.tvtest
+SIM=$(xcrun simctl list devices available -j | python3 -c "
+import json,sys
+d=json.load(sys.stdin)['devices']; c=[(k,x['udid'],x['name']) for k in d for x in d[k] if 'iOS' in k and x['name'] in ('iPhone 17','iPhone 18 Pro')]
+c.sort(); print(c[-1][1]); print(c[-1],file=sys.stderr)")
+xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b | tail -1
+xcrun simctl install "$SIM" "$APP"
+xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
+( xcrun simctl launch --console-pty "$SIM" $ID -selftest 2>&1 | tr -d '\r' ) > "$OUT/run.log" &
+seen=0; end=$((SECONDS+420))
+while [ $SECONDS -lt $end ]; do
+  n=$(grep -c "" "$OUT/run.log" 2>/dev/null || echo 0)
+  while [ $seen -lt "$n" ]; do seen=$((seen+1)); line=$(sed -n "${seen}p" "$OUT/run.log")
+    case "$line" in
+      "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"; sleep 1
+        xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
+        xcrun simctl io "$SIM" screenshot --display=2 "$OUT/$s-tv.png" >/dev/null 2>&1 || true ;;
+      "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 power on; xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080 ;;
+      "SELFTEST TVOFF") xcrun simctl io "$SIM" screenConfig --display=2 power off ;;
+      "SELFTEST DONE") end=0 ;;
+    esac
+  done; sleep 0.5
+done
+echo "== self test"; grep -E "SELFTEST|error" "$OUT/run.log" | cut -c1-600 | head -80
+( cd "$OUT"; for f in *.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null; done; rm -f *.png; ls )
+xcrun simctl shutdown "$SIM"
+! grep -q "SELFTEST FAIL" "$OUT/run.log" && grep -q "SELFTEST DONE" "$OUT/run.log"
