@@ -57,4 +57,12 @@ final class TVViewController: UIViewController {
         view.addSubview(pick)
         Game.shared.show(in: view, place: .tv)
     }
+
+    // The TV's true size can arrive after the maze does.
+    private var laidOut = CGSize.zero
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard view.bounds.size != laidOut, Game.shared.place == .tv else { return }
+        laidOut = view.bounds.size; Game.shared.tellPlace()
+    }
 }
