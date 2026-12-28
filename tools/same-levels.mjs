@@ -23,7 +23,8 @@ for (const g of gods) {
   const said = files(web).filter(f => /\.(js|html)$/.test(f)).map(f => rd(`${web}/${f}`)).join("\n");
   for (const f of names) {
     if (f === "index.html") continue;
-    if (!has(`${app}/${f}`)) { if (!/^art\//.test(f) || said.includes(f)) diff.push("only on the web: " + f); else extra.push(g.name + "/" + f); }   // a picture that no line of the level names is left out of some app copies else if (!has(`${web}/${f}`)) diff.push("only in the app: " + f);
+    if (!has(`${app}/${f}`)) { if (!/^art\//.test(f) || said.includes(f)) diff.push("only on the web: " + f); else extra.push(g.name + "/" + f); }   // a picture that no line of the level names is left out of some app copies
+    else if (!has(`${web}/${f}`)) diff.push("only in the app: " + f);
     else if (/\.(js|css|svg)$/.test(f)) { const d = lines(rd(`${web}/${f}`), rd(`${app}/${f}`)); if (d.length) diff.push(`${f}: ${d.length} lines, e.g. ${d[0].trim().slice(0, 80)}`); }
     else if (md5(`${web}/${f}`) !== md5(`${app}/${f}`)) diff.push("another picture: " + f);
   }
