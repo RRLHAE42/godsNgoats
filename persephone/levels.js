@@ -179,4 +179,7 @@ window.SPEECH = {
 //   { type: "gng-stick-release" }, { type: "gng-show-stick", on: false }, { type: "gng-tap" }.
 //  URL: ?stick=off  starts with the on-screen stick hidden (the map shows without it).
 //  The TV's tilt steering (Menu > Steer: Tilt, with "Playing on a TV?" on) keeps working as before.
+//  Dec 28: Tilt is kept only once tilt readings arrive (asked from the tap on Tilt, on "Playing on a TV?" or on a map).
+//   On a claude.ai test page the page declares the "motion" capability and asks for it first; inside the Claude app motion
+//   never arrives, so Tilt is greyed out with "Tilt needs Safari". GAME.tilt shows { live, why, line, plat, claude, busy }.
 // ============================================================

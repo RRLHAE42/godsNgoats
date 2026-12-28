@@ -246,21 +246,29 @@ addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCas
 // let go to stop) is the first way to steer. The marble tilt stays in the Menu under "Steer: Thumb or Tilt"; the TV's drone
 // tilt is the same Tilt with "Playing on a TV?" on. AI assumptions: the choice is kept on the phone (localStorage gngSteer);
 // it is offered on Persephone only for now; thumb is the default.
-const STEER_KEY = "gngSteer";
+// Dec 28 (Kelly: "tilt on the TV doesn't work"): Tilt is kept only once the phone's tilt really arrives. Choosing it asks
+// for motion from that tap (iPhone: DeviceOrientationEvent.requestPermission; on a claude.ai test page the page's own
+// "motion" permission first, which reloads the page once allowed). If tilt can't come through, Steer stays on Thumb and
+// one plain line by the choice says why. AI assumptions: those lines; a second and a half of no tilt counts as none.
+const STEER_KEY = "gngSteer", ASK_KEY = "gngTiltAsk";
 const steerMode = () => { try { return localStorage.getItem(STEER_KEY) === "tilt" ? "tilt" : "thumb"; } catch (_) { return window.GNG_STEER === "tilt" ? "tilt" : "thumb"; } };
-function setSteer(m) {
-  window.GNG_STEER = m; try { if (m === "tilt") localStorage.setItem(STEER_KEY, "tilt"); else localStorage.removeItem(STEER_KEY); } catch (_) { /* this page only */ }
-  if (m === "tilt") askTilt(); else { input.tx = input.ty = 0; }
-  zeroTilt(); steerNote(); syncSteerUI();
+function setSteer(m) {   // Thumb at once; Tilt only once tilt arrives (call it from a tap, so an iPhone can ask)
+  if (m === "tilt") { chooseTilt("menu"); return; }
+  keepSteer("thumb"); input.tx = input.ty = 0; tiltWhy = ""; zeroTilt(); steerNote(); syncSteerUI();
 }
+function keepSteer(m) { window.GNG_STEER = m; try { if (m === "tilt") localStorage.setItem(STEER_KEY, "tilt"); else localStorage.removeItem(STEER_KEY); } catch (_) { /* this page only */ } }
+const store = (k, v) => { for (const s of ["sessionStorage", "localStorage"]) try { if (v) window[s].setItem(k, v); else window[s].removeItem(k); } catch (_) { /* not kept here */ } };
+const stored = k => { for (const s of ["sessionStorage", "localStorage"]) try { const v = window[s].getItem(k); if (v) return v; } catch (_) { /* not kept here */ } return ""; };
 
 // ---------- input: phone tilt (only when Steer is Tilt; works where the page is allowed motion, on HTTPS) ----------
-let tiltBase = null, tiltSeen = false, tiltOn = false;
+let tiltBase = null, tiltSeen = false, tiltOn = false, tiltLast = 0, tiltWhy = "", tiltBusy = false;
 const zeroTilt = () => { tiltBase = null; if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.zero) TERRAIN.steer.zero(); };   // "still" is how the phone is held next
 addEventListener("levelresume", () => { zeroTilt(); });   // hold the phone comfortably again after the Menu
+const tiltLive = () => tiltSeen && Date.now() - tiltLast < 3000;   // tilt readings are arriving now
 function onTilt(e) {
-  if (e.beta == null || e.gamma == null || steerMode() !== "tilt") { input.tx = input.ty = 0; return; }
-  tiltSeen = true;
+  if (e.beta == null || e.gamma == null) { input.tx = input.ty = 0; return; }   // a computer sends one empty reading
+  tiltSeen = true; tiltLast = Date.now();
+  if (steerMode() !== "tilt") { input.tx = input.ty = 0; return; }
   if (window.TERRAIN && TERRAIN.steer && TERRAIN.steer.tilt) { [input.tx, input.ty] = TERRAIN.steer.tilt(e.beta, e.gamma, rot, TUNE); return; }   // Dec 27: kept steady when the screen turns (terrain.js)
   let b = e.beta, g = e.gamma;
   const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
@@ -270,14 +278,92 @@ function onTilt(e) {
   const f = v => { const a = Math.abs(v) < TUNE.tiltDead ? 0 : v - Math.sign(v) * TUNE.tiltDead; return Math.max(-1, Math.min(1, a / TUNE.tiltMax)); };
   input.tx = f(g - tiltBase.g); input.ty = f(b - tiltBase.b);
 }
-async function askTilt() {
-  if (tiltOn || !("DeviceOrientationEvent" in window)) return;
+
+// The claude.ai test page: motion is the page's "motion" capability. Its permissions namespace answers state("motion")
+// ("granted", "unavailable" inside the Claude apps, or not asked yet) and request(["motion"]) (asks once; allowing reloads
+// the page). The self-hosted game (Cloudflare) has no window.claude: there the browser's own ask is the only one.
+const onClaude = !!(window.claude && typeof window.claude.use === "function");
+let PERMS = null, platMotion = onClaude ? "unknown" : "none";
+function readPlat() {
+  if (!PERMS || typeof PERMS.state !== "function") return;
+  try { const s = PERMS.state("motion"), put = v => { if (typeof v === "string") { platMotion = v; steerNote(); syncSteerUI(); } };
+    if (s && typeof s.then === "function") s.then(put, () => {}); else put(s); } catch (_) { /* keep what we knew */ }
+}
+if (onClaude) try { Promise.resolve(window.claude.use("permissions")).then(p => { PERMS = p || null; if (!PERMS) platMotion = "none"; if (tiltWhy === "wait") tiltWhy = ""; readPlat(); afterReload(); syncSteerUI(); }, () => { platMotion = "none"; if (tiltWhy === "wait") tiltWhy = ""; syncSteerUI(); }); } catch (_) { platMotion = "none"; }
+
+// the plain lines (AI assumption wording)
+const WHY = {
+  app: "Tilt needs Safari. Open this game in Safari to steer by tilting. The thumb stick still steers.",
+  denied: "Tilt wasn't allowed, so the thumb stick still steers. To ask again, reload this game (or close and reopen Safari) and pick Tilt.",
+  blocked: "Motion is blocked for this game. Allow motion in its Permissions menu on claude.ai, then pick Tilt again.",
+  silent: "No tilt is coming through in this browser, so the thumb stick still steers. Tilt needs Safari on an iPhone.",
+  again: "Motion is allowed. Pick Tilt once more to turn it on.",
+  play: "Motion is allowed. Tilt turns on when you tap a map to start.",
+  asking: "Asking this phone for tilt…",
+  wait: "Still checking this phone for tilt. Pick Tilt again in a moment.",
+  tvThumb: "On a TV, the thumb stick is still steering. To fly by tilting, pick Tilt above."
+};
+function failTilt(why) {
+  tiltBusy = false; keepSteer("thumb"); input.tx = input.ty = 0;
+  tiltWhy = onClaude && (why === "silent" || why === "denied") && platMotion !== "granted" ? "app" : why;
+  steerNote(); syncSteerUI();
+}
+// Ask the phone for tilt and wait for a reading. Call it straight from a tap: an iPhone only asks inside one.
+function askDevice(done) {
+  const hasEv = "DeviceOrientationEvent" in window;
+  if (!hasEv) return done("silent");
+  let p = null;
   try {
-    if (typeof DeviceOrientationEvent.requestPermission === "function") {
-      if (await DeviceOrientationEvent.requestPermission() !== "granted") return;
-    }
-    addEventListener("deviceorientation", onTilt); tiltOn = true;
-  } catch (_) { /* blocked inside a viewer frame; the thumb stick still works */ }
+    const Ev = typeof DeviceOrientationEvent.requestPermission === "function" ? DeviceOrientationEvent
+      : window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function" ? DeviceMotionEvent : null;
+    if (Ev) p = Ev.requestPermission();
+  } catch (_) { return done("silent"); }
+  const listen = () => {
+    if (!tiltOn) { addEventListener("deviceorientation", onTilt); tiltOn = true; }
+    if (tiltLive()) return done("ok");
+    const t0 = Date.now(), look = () => { if (tiltLive()) done("ok"); else if (Date.now() - t0 > 1500) done("silent"); else setTimeout(look, 100); };
+    setTimeout(look, 100);
+  };
+  if (p && typeof p.then === "function") p.then(r => r === "granted" ? listen() : done("denied"), () => done("silent"));   // rejects inside the Claude app
+  else listen();
+}
+function tiltDone(r) {
+  if (r === "ok") { tiltBusy = false; tiltWhy = ""; store(ASK_KEY, ""); keepSteer("tilt"); zeroTilt(); steerNote(); syncSteerUI(); }
+  else failTilt(r);
+}
+// from a tap on Tilt (or on "Playing on a TV?")
+function chooseTilt(from) {
+  if (tiltBusy) return;
+  if (tiltLive()) { tiltDone("ok"); return; }
+  if (platMotion === "unavailable") { failTilt("app"); return; }
+  if (platMotion === "denied") { failTilt("blocked"); return; }
+  if (platMotion === "unknown") { tiltWhy = "wait"; keepSteer("thumb"); syncSteerUI(); return; }   // claude.ai has not said yet
+  if (onClaude && PERMS && platMotion !== "granted" && typeof PERMS.request === "function") {
+    tiltBusy = true; tiltWhy = "asking"; steerNote(); syncSteerUI();
+    store(ASK_KEY, from || "menu");   // if allowing reloads the page, the next tap on a map turns tilt on
+    let r;
+    try { r = PERMS.request(["motion"]); } catch (_) { store(ASK_KEY, ""); failTilt("app"); return; }
+    Promise.resolve(r).then(() => { tiltBusy = false; readPlat();
+      setTimeout(() => { if (platMotion === "granted") { tiltWhy = "again"; steerNote(); syncSteerUI(); } else { store(ASK_KEY, ""); failTilt(platMotion === "unavailable" ? "app" : "blocked"); } }, 150);
+    }, () => { store(ASK_KEY, ""); failTilt("blocked"); });
+    return;
+  }
+  tiltBusy = true; tiltWhy = "asking"; syncSteerUI();
+  askDevice(tiltDone);
+}
+// back from the claude.ai ask (the page reloaded): on a phone that needs a tap to ask, the tap on a map does it
+function afterReload() {
+  if (!stored(ASK_KEY)) return;
+  if (platMotion === "granted") { tiltWhy = "play"; steerNote(); syncSteerUI(); }
+  else if (platMotion !== "unknown") { store(ASK_KEY, ""); tiltWhy = platMotion === "unavailable" ? "app" : platMotion === "denied" ? "blocked" : ""; syncSteerUI(); }
+}
+// a tap on a map: Tilt (kept from before, or just allowed) starts here
+function tiltOnPlay() {
+  const want = steerMode() === "tilt" || (stored(ASK_KEY) && platMotion === "granted");
+  if (!want || tiltBusy) return;
+  if (tiltLive()) { tiltDone("ok"); return; }
+  if (platMotion === "unavailable") { failTilt("app"); return; }
+  tiltBusy = true; askDevice(tiltDone);
 }
 
 function toLocal(x, y) {   // a screen point to canvas pixels (the canvas turns a quarter turn on an upright phone)
@@ -365,29 +451,52 @@ addEventListener("message", e => {
 });
 
 // ---------- the Steer choice in the Menu (nav.js builds the Menu; this adds Thumb or Tilt to it on touch screens) ----------
+// Dec 28: one plain line under the choice says why Tilt isn't on (needs Safari, wasn't allowed, nothing coming through),
+// and turning on "Playing on a TV?" also picks Tilt, asking for it from that same tap. AI assumption: TV on means "fly by
+// tilting" (the TV's drone steering is tilt); if tilt can't come, the thumb stick keeps steering and the line says so.
 const steerUI = [];
-function syncSteerUI() { for (const r of steerUI) r.checked = r.value === steerMode(); }
+let steerWhy = null;
+function syncSteerUI() {
+  const m = steerMode();
+  for (const r of steerUI) { r.checked = r.value === m; if (r.value === "tilt") { r.disabled = platMotion === "unavailable"; r.parentNode.classList.toggle("off", r.disabled); } }
+  if (!steerWhy) return;
+  const tvOn = window.TERRAIN && TERRAIN.steer && TERRAIN.steer.tv ? TERRAIN.steer.tv() : false;
+  const text = tiltWhy ? WHY[tiltWhy] || "" : platMotion === "unavailable" ? WHY.app : tvOn && m === "thumb" ? WHY.tvThumb : "";
+  steerWhy.textContent = text; steerWhy.hidden = !text;
+}
 (function addSteerChoice() {
   const nav = document.getElementById("nav"); if (!nav || !matchMedia("(pointer: coarse)").matches) return;
   const st = document.createElement("style");
   st.textContent = `#nav .steer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px;padding:6px 12px;border:2px solid #0b0805;border-radius:14px;background:#fbf6e6;color:#1d1b18;font:700 15px/1.3 Inter,system-ui,sans-serif}
 #nav .steer label{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}#nav .steer input{width:22px;height:22px;margin:0;accent-color:#2c5424}
-#nav .steer small{flex-basis:100%;font-weight:500;font-size:13px;color:#4a4036}`;
+#nav .steer label.off{opacity:.45;cursor:default}
+#nav .steer small{flex-basis:100%;font-weight:500;font-size:13px;color:#4a4036}
+#nav .steer .why{flex-basis:100%;margin:0;padding:6px 10px;border-radius:10px;background:#f2e3a6;color:#1d1b18;font:600 14px/1.35 Inter,system-ui,sans-serif}
+#nav .steer .why[hidden]{display:none}`;
   document.head.append(st);
   const f = document.createElement("div"); f.className = "steer"; f.setAttribute("role", "radiogroup"); f.setAttribute("aria-label", "Steer");
   const t = document.createElement("span"); t.textContent = "Steer:"; f.append(t);
   for (const [v, name] of [["thumb", "Thumb"], ["tilt", "Tilt"]]) {
     const l = document.createElement("label"), i = document.createElement("input"); i.type = "radio"; i.name = "gngsteer"; i.value = v;
-    i.addEventListener("change", () => { if (i.checked) setSteer(v); }); l.append(i, document.createTextNode(name)); f.append(l); steerUI.push(i);
+    // click, not change: a second tap on Tilt (after "Pick Tilt once more") must ask again
+    i.addEventListener("click", () => setSteer(v)); l.append(i, document.createTextNode(name)); f.append(l); steerUI.push(i);
   }
   const s = document.createElement("small"); s.textContent = "Thumb: a stick appears where you put your thumb on the left half. Tilt: tilt the phone to roll the shepherd (on a TV, turn on Playing on a TV)."; f.append(s);
+  steerWhy = document.createElement("p"); steerWhy.className = "why"; steerWhy.setAttribute("role", "status"); steerWhy.hidden = true; f.append(steerWhy);
   const tv = nav.querySelector(".tvmode"), top = nav.querySelector(".top");
   if (tv) tv.before(f); else if (top) top.after(f); else nav.prepend(f);
+  // "Playing on a TV?" turned on: fly by tilting, asked from this same tap
+  const box = tv && tv.querySelector("input");
+  if (box) box.addEventListener("change", () => { if (box.checked && steerMode() !== "tilt") chooseTilt("tv"); else { if (!box.checked && tiltWhy === "tvThumb") tiltWhy = ""; syncSteerUI(); } });
+  addEventListener("gngtv", () => { steerNote(); syncSteerUI(); });
+  const open = document.getElementById("navOpen"); if (open) open.addEventListener("click", () => { readPlat(); syncSteerUI(); });
   syncSteerUI();
 })();
 function steerNote() {
   const n = $("controlsNote"); if (!n) return;
-  n.textContent = steerMode() === "tilt" && isPhone() ? (TERRAIN.steer ? TERRAIN.steer.how() : "Tilt phone to steer.")
+  const tilt = steerMode() === "tilt" && isPhone();
+  n.textContent = tilt && tiltLive() ? (TERRAIN.steer ? TERRAIN.steer.how() : "Tilt phone to steer.")
+    : tilt ? "Tilt is picked. It turns on when you tap a map to start; if no tilt comes through, the thumb stick steers."
     : isPhone() ? "Put your thumb down on the left half of the maze and push to walk. Push to the edge to run. Tilt is in the Menu."
     : "Arrow keys or WASD to move, Shift to run. R restarts.";
 }
@@ -648,7 +757,7 @@ function drawGate() {   // the pen's gate on its right side: shut in the opening
   ctx.restore();
 }
 function go(i) {
-  level = i; wakeSound(); if (steerMode() === "tilt") askTilt(); lockLandscape(); start(true);
+  level = i; wakeSound(); tiltOnPlay(); lockLandscape(); start(true);
   setTimeout(steerNote, 300);
 }
 document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => go(+b.dataset.level)));
@@ -1311,7 +1420,7 @@ const lineText = ln => { if (!ln) return null; let n = 0; while (n < ln.times.le
 window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get seasonT() { return seasonT; }, get siren() { return siren; }, get per() { return per; }, get pauseShown() { return stopShown; }, get pauseCard() { return stop; }, get clock() { return levelT; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; },
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
-  get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input,
+  get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },
   get openT() { return opn ? opn.t : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
   get rects() { return { line: talk && talk.rect, siren: stop && stop.siren.rect, rule: stop && stop.rule.rect }; } };
 }
