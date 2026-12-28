@@ -15,7 +15,7 @@ window.GOD = PACK.god({
   init(K) { K.dark({ r: [6, 5.4, 4.8], a: .4, tint: "24,18,60" }); },
   step(K, dt) { const h = K.hero; if (Math.hypot(h.vx, h.vy) < .2) { K.flags.st = (K.flags.st || 0) + dt; if (K.flags.st > 5) { K.flags.st = 0; if (K.all("Md").length < K.lv([4, 6, 8])) { const s = K.open(h, 2, 5); K.thing("d", s.x, s.y); K.E.pop(h.x, h.y - .5, "zzz"); if (K.seenOnce("nod")) K.say("You nodded off for a moment, and there's another dream goat."); } } } else K.flags.st = 0; },
   turn(K, id, first) { if (first || id !== "clock") return; K.E.shake = .15; K.reshape(K.lv([3, 5, 7]), { x: K.hero.x, y: K.hero.y, r: 12 }); K.E.popBig(K.hero.x, K.hero.y - .6, "tick"); if (K.seenOnce("tick")) K.say("The clockwork turns one notch and the walls move with it."); if (K.all("Md").length < K.lv([3, 4, 6])) { const s = K.open(K.hero, 3, 7); K.thing("d", s.x, s.y); } },
-  stop: { at: "Md", range: 4.4 }, food: {}, maze: { place: {} },
+  stop: { at: "Md", range: 4.4 }, food: { name: "moon cheese" }, maze: { place: {} },
   lines: { foe: "Baa. (No reflection.)", far: "I fainted in the dream too." },
   end: "Everyone is home. All of them real.",
   text: { goal: "Bring the real goats home by moonlight.", rule: "Dream goats look almost real, and real goats follow them. Touch one and it's gone. Step up to a moon pool and every dream goat nearby fades. Stand still too long and you nod off, and another one appears. The clockwork moves some hedges on the clock." },

@@ -16,7 +16,7 @@ window.GOD = PACK.god({
   step(K, dt) { const E = K.E, h = K.hero, i = E.idx(h.x, h.y), c = K.flags.cut ||= {}; for (const j of [i, i + 1, i - 1, i + E.W, i - E.W]) if (E.grid[j] === "twin wall") { c[j] = (c[j] || 0) + dt; if (c[j] > .8) { E.grid[j] = "floor"; E.popBig(j % E.W + .5, ((j / E.W) | 0) + .5, "push"); let b = -1, bd = 1e9; E.grid.forEach((t, k) => { if (t === "twin wall") { const d = Math.abs(k % E.W - j % E.W); if (d < bd) { bd = d; b = k; } } }); if (b >= 0) { E.grid[b] = "floor"; E.puff(b % E.W + .5, ((b / E.W) | 0) + .5); if (K.seenOnce("twin")) K.say("You pushed one wall and its twin moved too."); } K.fields = {}; } }
     if (K.phase === "discord") { const [u, d] = sides(K); if (Math.abs(u - d) > 1) for (const g of K.goats) if (K.free(g) && E.dist(g, h) < 12 && (u > d) === (g.y < 3.5)) g.fear = Math.min(88, g.fear + K.lv([14, 15.5, 17]) * dt); } },
   chip: K => { const [u, d] = sides(K); return `Goats near you: ${u} above, ${d} below${Math.abs(u - d) > 1 ? " · out of tune" : " · in tune"}`; },
-  stop: { at: "M", range: 10, through: true }, food: {}, maze: { place: {} },
+  stop: { at: "M", range: 10, through: true }, food: { name: "honey" }, maze: { place: {} },
   lines: { foe: "Bwaaamp.", far: "I sing bass." },
   end: "Everyone is home, in harmony.",
   text: { goal: "Bring your goats home, and keep the two halves of the maze in balance.", rule: "Your mirror twin walks on the other side and calms goats there. When discord comes, count the goats near you above and below the middle: the side with too many gets jumpy. Lead some across to even it out. Push one twin wall and the other opens too." },

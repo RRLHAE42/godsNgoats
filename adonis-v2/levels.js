@@ -41,7 +41,7 @@ window.LEVELS = [
       "####################################################################################"
     ] }
 ];
-window.STORY = { premise: "Goats are dumb. The world is dangerous. Get them home.", goat: { name: "Damascus goats" }, food: { name: "my own shampoo" }, halves: [{"label":"Bare road","secs":32},{"label":"The boar","secs":14}], ring: 1.6 };
+window.STORY = { premise: "Goats are dumb. The world is dangerous. Get them home.", goat: { name: "Damascus goats" }, food: { name: "their own shampoo" }, halves: [{"label":"Bare road","secs":32},{"label":"The boar","secs":14}], ring: 1.6 };
 window.SPEECH = {
   voices: {
     storyteller: {"row":"bottom","bg":"#f2e3a6","line":"#0b0805","pace":{"word":0.2,"gap":0.6},"sound":null},

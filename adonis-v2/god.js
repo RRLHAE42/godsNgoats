@@ -17,7 +17,7 @@ window.GOD = PACK.god({
   todo(K) { const l = K.all("a").filter(a => !a.used); return K.locked() && K.flock.length && l.length ? Object.assign(l, { herd: true }) : null; },
   step(K, dt) { const E = K.E, h = K.hero, i = E.idx(h.x, h.y), c = K.flags.cut ||= {}; for (const g of K.goats) { if (g.st === "fainted" && !g.cnt) { g.cnt = 1; bloomAt(K, g.x, g.y); } else if (g.st !== "fainted") g.cnt = 0; } for (const j of [i, i + 1, i - 1, i + E.W, i - E.W]) if (E.grid[j] === "flower wall") { c[j] = (c[j] || 0) + dt; if (c[j] > 2.4) { E.grid[j] = "floor"; K.fields = {}; E.pop(j % E.W + .5, ((j / E.W) | 0) + .5, "excuse me"); } } },
   under(K) { const im = K.E.art("art/anemone-patch.png"), { ctx, T } = K.E; for (const [x, y] of K.flags.fl || []) { ctx.save(); ctx.fillStyle = "rgba(220,30,50,.45)"; ctx.beginPath(); ctx.ellipse(x * T, (y + .2) * T, T * .7, T * .35, 0, 0, 7); ctx.fill(); if (im) ctx.drawImage(im, (x - .6) * T, (y - .2) * T, T * 1.2, T * 1.2 * im.height / im.width); ctx.restore(); } },
-  stop: { at: "M", range: 6 }, food: {}, maze: { place: {} },
+  stop: { at: "M", range: 6 }, food: { name: "their own shampoo" }, maze: { place: {} },
   lines: { foe: "SNORT.", far: "I fainted, but gracefully." },
   end: "Everyone is home, looking wonderful.",
   text: { goal: "Here fainting helps. Make enough red patches on the road and the pen opens.", rule: "Wherever a goat falls over, red anemones grow and flower walls nearby open. The boar charges in straight lines and bowls goats over, so let it. Walk a goat to an anemone patch and it swoons there too. Everyone stops to pose when Adonis walks by." },

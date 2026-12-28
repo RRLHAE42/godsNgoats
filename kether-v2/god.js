@@ -14,7 +14,7 @@ window.GOD = PACK.god({
   step(K, dt) { if (K.phase !== "turn") return; const E = K.E, v = K.lv([.45, .6, .75]), dir = y => Math.floor(y) === 3 ? -1 : [1, 5].includes(Math.floor(y)) ? 1 : 0; for (const g of K.goats) if (K.free(g)) E.goatMove(g, dir(g.y) * v * dt, 0); K.hero.vx += dir(K.hero.y) * v * dt * 2.4; },
   turn(K, id, first) { if (id !== "gaps" || first) return; const x = Math.floor(K.hero.x), s = K.lv([14, 14, 14]); for (const y of [2, 4]) for (const d of [-9, -4, 1, 6, 11]) K.lane(y, x + d, x + d + 1, s); if (K.seenOnce("gaps")) K.say("The gaps line up. For a moment there's a straight way through."); },
   under(K) { if (K.phase !== "turn") return; const { ctx, T, W, time } = K.E; ctx.save(); ctx.strokeStyle = "rgba(150,155,190,.55)"; ctx.lineWidth = T * .05; for (const [y, d] of [[1, 1], [3, -1], [5, 1]]) for (let x = 0; x < W; x += 2) { const px = ((x + time * .7 * d) % W + W) % W; ctx.beginPath(); ctx.moveTo((px - .2 * d) * T, (y + .3) * T); ctx.lineTo((px + .1 * d) * T, (y + .5) * T); ctx.lineTo((px - .2 * d) * T, (y + .7) * T); ctx.stroke(); } ctx.restore(); },
-  stop: { at: "M", range: 4, through: true }, food: {}, maze: { place: {} },
+  stop: { at: "M", range: 4, through: true }, food: { name: "absolutely nothing" }, maze: { place: {} },
   lines: { foe: "Whoooosh.", far: "I'm dizzy. I like it." },
   end: "Everyone is home, at the point where it all begins.",
   text: { goal: "Stand at each point of light until it's lit. Then the pen opens.", rule: "The rings turn: the top and bottom lanes carry everyone right, the middle lane carries everyone left. Then the rings stop, the gaps in the hedges line up and you can walk straight through." },

@@ -42,7 +42,7 @@ window.LEVELS = [
       "####################################################################################"
     ] }
 ];
-window.STORY = { premise: "Goats are dumb. The world is dangerous. Get them home.", goat: { name: "Alpine goats" }, food: { name: "or am i dreaming" }, halves: [{"label":"The moon shines","secs":30},{"label":"The clockwork turns","secs":14}], ring: 1.4 };
+window.STORY = { premise: "Goats are dumb. The world is dangerous. Get them home.", goat: { name: "Alpine goats" }, food: { name: "moon cheese" }, halves: [{"label":"The moon shines","secs":30},{"label":"The clockwork turns","secs":14}], ring: 1.4 };
 window.SPEECH = {
   voices: {
     storyteller: {"row":"bottom","bg":"#f2e3a6","line":"#0b0805","pace":{"word":0.2,"gap":0.6},"sound":null},

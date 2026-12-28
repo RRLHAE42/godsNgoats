@@ -42,7 +42,7 @@ window.LEVELS = [
       "####################################################################################"
     ] }
 ];
-window.STORY = { premise: "Goats are dumb. The world is dangerous. Get them home.", goat: { name: "Golden Guernsey goats" }, food: { name: "honey? in c" }, halves: [{"label":"In tune","secs":35},{"label":"Discord","secs":14}], ring: 1.3 };
+window.STORY = { premise: "Goats are dumb. The world is dangerous. Get them home.", goat: { name: "Golden Guernsey goats" }, food: { name: "honey" }, halves: [{"label":"In tune","secs":35},{"label":"Discord","secs":14}], ring: 1.3 };
 window.SPEECH = {
   voices: {
     storyteller: {"row":"bottom","bg":"#f2e3a6","line":"#0b0805","pace":{"word":0.2,"gap":0.6},"sound":null},
