@@ -6,6 +6,7 @@ import UIKit
 @MainActor
 enum SelfTest {
     static func startIfAsked(_ pad: ControllerView) {
+        if ProcessInfo.processInfo.arguments.contains("-tvtest") { Task { await tvOnly(pad) }; return }
         guard ProcessInfo.processInfo.arguments.contains("-selftest") else { return }
         Task { await run(pad) }
     }
@@ -170,6 +171,36 @@ enum SelfTest {
             game.choose(nil); await wait(0.8); game.choose(god)
             guard await until("\(god.name): card on the phone alone", 60, { game.god == god && game.moment.mode == .card && game.place == .phone }) else { return done() }
             await wait(1); await picture("phone-\(god.id)")
+        }
+        done()
+    }
+    /// Only the TV coming and going, three times, with everything iOS says about it.
+    private static func tvOnly(_ pad: ControllerView) async {
+        let game = Game.shared, t0 = Date()
+        func log(_ x: String) { say(String(format: "%6.1f ", Date().timeIntervalSince(t0)) + x) }
+        for n in [UIScene.willConnectNotification, UIScene.didDisconnectNotification, UIScene.didActivateNotification, UIScene.willDeactivateNotification,
+                  UIScene.didEnterBackgroundNotification, UIScene.willEnterForegroundNotification, UIScreen.didConnectNotification, UIScreen.didDisconnectNotification, UIScreen.modeDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { note in
+                MainActor.assumeIsolated { log("NOTE \(n.rawValue) \((note.object as? UIScene)?.session.role.rawValue.suffix(24) ?? "screen")") }
+            }
+        }
+        func now() -> String {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.map { "\($0.session.role.rawValue.suffix(14)):\($0.activationState.rawValue):\(Int($0.screen.bounds.width))" }.sorted()
+            return "place \(game.place) scenes \(scenes) screens \(UIScreen.screens.count) web in \(game.web.window?.windowScene.map { "\($0.activationState.rawValue)" } ?? "none")"
+        }
+        func watch(_ limit: Double, _ stop: () -> Bool) async -> Bool {
+            var last = "", t = 0.0
+            while t < limit { let x = now(); if x != last { log(x); last = x }; if stop() { return true }; await wait(0.25); t += 0.25 }
+            return false
+        }
+        await wait(1); if let p = pad.window?.rootViewController as? PhoneViewController { p.use(Controls()) }
+        for round in 1...3 {
+            game.choose(God.all.first); _ = await watch(60) { game.moment.mode == .card }
+            log("ROUND \(round)"); say("TVON"); log(await watch(40) { game.place == .tv } ? "arrived" : "never arrived")
+            _ = await watch(8) { false }
+            if round > 1 { (pad.window?.rootViewController as? PhoneViewController)?.turnNow(); await wait(2); log("playing \(await start(pad))"); _ = await watch(8) { false } }
+            say("TVOFF"); log(await watch(90) { game.place == .phone } ? "GONE ok" : "STILL THERE after 90 s")
+            _ = await watch(5) { false }
         }
         done()
     }

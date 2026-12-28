@@ -1,0 +1,28 @@
+# Compile check for the iPhone test app (iphone/). Only runs when the app changes on its own branch.
+# Standard runners are free for a public repository.
+name: iPhone TV test
+on:
+  push:
+    branches: [iphone-app-tvtest]
+    paths: ["iphone/**", ".github/workflows/iphone-tvtest.yml"]
+permissions:
+  contents: read
+concurrency: { group: iphone-tvtest, cancel-in-progress: false }
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: xcode-27, xcode: /Applications/Xcode_27.2.app }
+          - { os: macos-26, xcode: /Applications/Xcode_26.6.app }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env: { DEVELOPER_DIR: "${{ matrix.xcode }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: iphone/get-levels.sh
+      - run: iphone/tvtest.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "tvtest-${{ matrix.os }}", path: "${{ runner.temp }}/out", retention-days: 7 }
