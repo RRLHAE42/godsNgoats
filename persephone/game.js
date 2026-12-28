@@ -1130,7 +1130,7 @@ function loseToHades() {
   let n = 0; for (const s of ["localStorage", "sessionStorage"]) try { n = Math.max(n, +window[s].getItem(LOST_KEY) || 0); } catch (_) { /* not kept here */ }
   n = Math.max(n, window.GNG_LOST || 0) + 1; window.GNG_LOST = n;
   for (const s of ["localStorage", "sessionStorage"]) try { window[s].setItem(LOST_KEY, String(n)); } catch (_) { /* not kept here */ }
-  const a = $("nextGod"); if (a) a.href = "../hades-v2/?lost=" + n;   // and in the link, for a browser that keeps nothing
+  const a = $("nextGod"); if (a) a.href = "../hades-v2/#lost-" + n;   // and in the link, for a browser that keeps nothing
 }
 function teleport(g, at, quiet) {
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);

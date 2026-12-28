@@ -11,7 +11,7 @@
 // ============================================================
 (() => {
   const G = window.GOD, KEY = "gngHadesGoats", SHOW = 8; let E = null, lost = [], t = 0, saidT = 0;
-  const count = () => { let n = +((/[?&]lost=(\d+)/.exec(location.search || "") || [])[1] || 0); for (const s of ["localStorage", "sessionStorage"]) try { n = Math.max(n, +window[s].getItem(KEY) || 0); } catch (_) { /* not kept here */ } return Math.min(99, n); };
+  const count = () => { let n = +((/lost[-=](\d+)/.exec((location.search || "") + (location.hash || "")) || [])[1] || 0); for (const s of ["localStorage", "sessionStorage"]) try { n = Math.max(n, +window[s].getItem(KEY) || 0); } catch (_) { /* not kept here */ } return Math.min(99, n); };
   if (window.SPEECH) SPEECH.lines.lost = { who: "storyteller", text: ["That one ate a pomegranate.", "It's the King's goat now."], when: "the first time you come near a goat Hades keeps" };
   const init = G.init, step = G.step, drawables = G.drawables;
   G.init = e => {
