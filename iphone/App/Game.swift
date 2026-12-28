@@ -122,7 +122,7 @@ final class Game: NSObject {
     /// AI assumption: on a TV the maze is laid out as if the picture were 1120 dots wide, so seven rows of tiles fill it from top to bottom, and drawn at the TV's full sharpness.
     func tellPlace() {
         let onTV = place == .tv
-        let zoom = onTV ? max(1, web.bounds.width / 1120) : 1
+        let zoom = onTV ? max(0.5, web.bounds.width / 1120) : 1
         web.pageZoom = zoom
         let scale = web.window?.windowScene?.screen.scale ?? 1
         run("window.GNG_APP&&GNG_APP.tv(\(onTV),\(onTV ? zoom * scale : 0))")

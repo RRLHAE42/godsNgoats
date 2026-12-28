@@ -22,7 +22,12 @@ enum SelfTest {
     private static func hero() async -> CGPoint {
         let h = await peek()["hero"] as? [NSNumber] ?? [0, 0]; return CGPoint(x: h[0].doubleValue, y: h[1].doubleValue)
     }
-    private static func shot(_ name: String) async { say("SHOT \(name)"); await wait(8) }
+    /// When the simulator doesn't hand the app a TV, the TV's screen is shown over the phone's, and hidden for the phone's picture.
+    private static var standIn: UIWindow?
+    private static func shot(_ name: String) async {
+        say("SHOT \(name)"); await wait(5)
+        if let standIn { standIn.isHidden = true; await wait(0.5); say("SHOT \(name)-pad"); await wait(5); standIn.isHidden = false; await wait(0.5) }
+    }
 
     private static func tap(_ pad: ControllerView, _ k: ControllerView.Key) async { pad.press(k); await wait(0.12); pad.lift(k); await wait(0.5) }
     private static func tap(_ pad: ControllerView, _ x: Int, _ y: Int) async { pad.set(.init(x: x, y: y)); await wait(0.12); pad.set(.none); await wait(0.3) }
@@ -55,7 +60,15 @@ enum SelfTest {
         guard await until("card on the phone", 60, { game.moment.mode == .card && game.place == .phone }) else { return done() }
         await shot("1-phone-card")
         say("TVON")
-        guard await until("maze moved to the TV", 60, { game.place == .tv }) else { return done() }
+        var t = 0.0; while game.place != .tv && t < 25 { await wait(0.5); t += 0.5 }
+        if game.place == .tv { say("ok the simulator's TV arrived") } else if let scene = pad.window?.windowScene {
+            say("note: no TV from the simulator, so a window stands in for it")
+            game.show(in: pad, place: .tv); await wait(3)              // turns the phone first, so the window gets its sideways size
+            let b = scene.coordinateSpace.bounds, h = min(b.height, b.width * 9 / 16), tv = UIWindow(windowScene: scene)
+            tv.frame = CGRect(x: (b.width - h * 16 / 9) / 2, y: (b.height - h) / 2, width: h * 16 / 9, height: h)
+            tv.windowLevel = .normal + 1; tv.rootViewController = TVViewController(); tv.isHidden = false; standIn = tv
+        }
+        guard await until("maze moved to the TV", 5, { game.place == .tv }) else { return done() }
         await wait(3); say("tv page \(await peek())"); say("choices \(game.moment.choices.map(\.label))")
         say(pad.bounds.width > pad.bounds.height ? "ok the phone is sideways" : "FAIL the phone is still upright \(pad.bounds.size)")
         say("size \(pad.bounds.size) safe \(pad.safeAreaInsets) spots \(pad.spots)")
@@ -83,7 +96,7 @@ enum SelfTest {
             guard await until("second god's card", 60, { game.god == God.all[1] && game.moment.mode == .card }) else { return done() }
             await wait(1); guard await start(pad) else { return done() }
         }
-        say("TVOFF")
+        say("TVOFF"); if standIn != nil { game.leaveTV(); standIn?.isHidden = true; standIn = nil }
         guard await until("maze back on the phone", 30, { game.place == .phone }) else { return done() }
         await wait(1); say(game.moment.mode == .paused ? "ok paused when the TV went" : "FAIL not paused when the TV went: \(game.moment.mode)")
         await shot("7-tv-gone"); game.pause(false); await wait(1.5); say("phone page \(await peek())"); await shot("8-phone-playing")
