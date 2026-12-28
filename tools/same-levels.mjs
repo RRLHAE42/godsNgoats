@@ -14,7 +14,7 @@ const md5 = f => { const b = fs.readFileSync(f), h = crypto.createHash("md5"); i
 const plain = s => s.replace(/<metadata>[\s\S]*?<\/metadata>\n?/g, "").replace(/ xmlns:c2pa="[^"]*"/g, "").replace(/\.\.\/v2[a-z]?\//g, "../").replace(/-v2\//g, "/").replace(/\.\.\/gods\//g, "../").replace(/ - \(window\.GNG_INSET \|\| 0\)/g, "").replace(/\bnext: \{ href: "[^"]*", name: "[^"]*" \}/g, "next");   // which god comes next is each list's own
 const SHELL = /GNG_full|GNG_edge|GNG_cl|GNG_fill|GNG_INSET|humb stick|humb controls|Thumb: a stick|\["thumb"|arrows or the joystick|return \{ x: E && W|const clampView|availW = Math\.min|left half of the maze/;
 const lines = (a, b) => { const A = new Set(plain(a).split("\n")), B = new Set(plain(b).split("\n")); return [...[...A].filter(l => !B.has(l)), ...[...B].filter(l => !A.has(l))].filter(l => l.trim() && !SHELL.test(l)); };
-const gods = JSON.parse(rd(APP + "/gods.json")), out = {}, extra = []; let bad = 0;
+const gods = JSON.parse(rd(APP + "/gods.json")).filter(g => g.page), out = {}, extra = []; let bad = 0;
 for (const g of gods) {
   const app = path.dirname(path.join(APP, g.page)), base = path.dirname(app), web = path.join(WEB, g.id), diff = [];
   if (!has(web + "/index.html") || !/\/pad\.js/.test(rd(web + "/index.html"))) { out[g.name] = ["the web has " + (has(web) ? "an older level" : "no level")]; bad++; continue; }

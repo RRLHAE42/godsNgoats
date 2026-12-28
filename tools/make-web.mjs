@@ -108,6 +108,15 @@ for (const s of sets) {
   if (!fs.existsSync(to + "/pad.js")) wr(to + "/pad.js", names(rd(REPO + "/v2/pad.js")));
   wr(to + "/nav.js", swap(names(rd(from + "/nav.js")).replace(GODS, () => rows), 'const MENU = "../gods/";', 'const MENU = "../";', "nav.js: MENU"));
 }
+// A god's own move gets its own button beside the thumb controls, in the corner where Heracles' Call button sits (batch 3's notes: the move also answers to GNG.<move>())
+const OWN = { gaia: { move: "stamp", word: "Stamp", say: "Stamp on a hill spot", was: "Tap the maze twice with your other thumb to stamp.", now: "Tap Stamp on a hill spot to raise a hill." },
+  psyche: { move: "lamp", word: "Lamp", say: "Light your lamp", was: "Your lamp: tap the maze away from the controls.", now: "Tap Lamp to light your lamp." } };
+function ownButton(s, g) {
+  const o = OWN[g.id]; s = swap(s, o.was, o.now, g.name + ": its button in the help"); if (!s.includes('<div id="stage"')) stop(g.name + ": no place for its button");
+  s = s.replace("</head>", `<style>#ownBtn{display:none;position:absolute;right:10px;bottom:10px;z-index:5;align-items:center;justify-content:center;min-height:48px;min-width:84px;padding:4px 16px;border:3px solid var(--line);border-radius:999px;background:var(--gold);color:#1d1b18;font:800 16px Inter,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;box-shadow:0 4px 0 rgba(11,8,5,.45)}#ownBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(11,8,5,.45)}body.playing.ownmove #ownBtn{display:inline-flex}body.phone.playing #ownBtn{right:8px;bottom:6px;min-height:44px}</style>\n</head>`);
+  s = s.replace(/<div id="stage"[^>]*>/, m => `${m}\n    <button id="ownBtn" type="button" aria-label="${o.say}">${o.word}</button>`);
+  return s.replace("</body>", () => `<script>(() => { const b = document.getElementById("ownBtn"); b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); GNG.${o.move}(); }); setInterval(() => document.body.classList.toggle("ownmove", GNG.state === "play"), 200); })();</script>\n</body>`);
+}
 list.forEach((g, i) => {
   const from = path.join(tmp, g.id, g.home), to = path.join(P, g.id), next = list[i + 1]; fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true });
   for (const f of files(to)) if (f.endsWith(".md")) fs.rmSync(path.join(to, f)); else if (isText(f)) wr(path.join(to, f), paths(names(rd(path.join(to, f))), g.set));
@@ -119,6 +128,7 @@ list.forEach((g, i) => {
   if (!/id="nextGod" href="[^"]*" hidden>[^<]*</.test(s)) stop(g.name + ": the Next link");
   s = s.replace(/id="nextGod" href="[^"]*" hidden>[^<]*</, next ? `id="nextGod" href="../${next.id}/" hidden>Next: ${next.name}<` : 'id="nextGod" href="../" hidden>Next: pick another god<');
   if (!s.includes("/pad.js")) s = swap(s, "</script>\n</body>", `</script>\n<script src="../${g.set}/pad.js"></script>\n</body>`, g.name + ": page end");
+  if (OWN[g.id]) s = ownButton(s, g);
   if (/-v2\//.test(s)) stop(g.name + ": a link to a version 2 folder is left"); wr(to + "/index.html", s);
 });
 // 5. the levels not on the list: only the notes hidden, the block word for word from the repo's nav.js
