@@ -270,6 +270,7 @@
         const moving = new Set(slides.map(s => s.to));
         for (const i of at.keys()) if (!moving.has(i)) { let x = i % W, y = (i / W) | 0; if (i === holdI && holdD) { x += holdD[0] * lean; y += holdD[1] * lean; }
           if (i === shakeI && shakeT > 0 && holdD) { const w = Math.sin(shakeT * 55) * .05 * (shakeT / .35); x += holdD[1] * w; y += holdD[0] * w; }   // won't budge: one short shake
+          if (P.nudge && i === P.nudge.i) { x += P.nudge.d[0] * P.nudge.k * .12; y += P.nudge.d[1] * P.nudge.k * .12; }   // Dec 28: a goat butting the wall (terrain/treats.js); unset everywhere else
           one(x, y); }
         for (const s of slides) { const e = 1 - Math.pow(1 - Math.min(1, s.t), 2), fx = s.from % W, fy = (s.from / W) | 0, tx = s.to % W, ty = (s.to / W) | 0; one(fx + (tx - fx) * e, fy + (ty - fy) * e); }
       },

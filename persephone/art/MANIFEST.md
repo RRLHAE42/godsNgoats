@@ -73,3 +73,8 @@ rails and flowering vine (snow caps in winter), posts on the tile edges so a run
 for a fence between hedges above and below, so it no longer stands face-on across a sideways lane. Her `fence.png`,
 `fence-winter.png` and the corner pieces are kept. AI assumption: the v2 drawing and the along piece. Check image:
 /home/user/floorcheck/fence-old-vs-v2.png.
+
+## Dec 28: treats, power-ups and pomegranates
+- `treats/pomegranate.png`: Kelly's own, cut from the Pomegranate column (Greece file 17:178357, Hades walls) and enlarged.
+- `bones/skeleton-*.png`: Kelly's Hades skeleton goat (greek-v2-for-app/goats/hades).
+- Stand-ins drawn in code or SVG until Kelly draws them: `treats/carrot.svg`, `treats/flower-crown.svg`, `treats/narcissus.svg`, `treats/wheat.svg`; the 2 x 2 shrine is Kelly's one-tile shrine scaled up.

@@ -15,7 +15,8 @@
 //  One row of letters per maze row.
 //    #  hedge wall      .  path          F  fence (shepherd hops it, goats can't)
 //    O  pond (water in summer, ice in winter)
-//    S  shrine (goats brought here are sent to the pen)
+//    S  shrine, 2 x 2 like the pen (goats brought here are sent to the pen). Kelly (Dec 28): "I kind of want the shrines to be
+//       four blocks like the pen." A lane always runs past each one, so goats can be led by without going in (AI assumption).
 //    P  pen, 2 x 2 (goats here are saved). Kelly's pen art has its gate on
 //       the right, so only the column to the right of the pen is open; keep
 //       hedges on its other three sides.
@@ -47,46 +48,55 @@
 window.LEVELS = [
   {
     name: "Persephone's garden", difficulty: "Easy",
-    summer: 35, winter: 25, time: 150,
-    siren: { radius: 1.6, speed: 0.5, range: 4 }, pond: null,
+    summer: 35, winter: 25, time: 210,
+    siren: { radius: 1.6, speed: 0.5, range: 3 }, pond: null,
     persephone: { radius: 2, speed: 0.7, range: 5, every: 4, max: 4 },
+    poms: [[23, 1], [33, 5]],
+    treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
+      hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,4": "narcissus", "42,2": "treat" } },
     map: [
       "##############################################",
-      "####...#.....#....#...mmm.#...#......#.....#g#",
-      "#PP.@..#.###.#.#..#.#.###.#.#.X.#.##.#.OO.#..#",
-      "#PP..#...#...#..S...#..E....#..g#S.....OO.#.##",
-      "####.#.#.###.#.#..#.###.#I#.###.#.X.##...X#.##",
-      "####...#..g..g.#..g...#...#...F.....#..#M...g#",
+      "####...#.....#....#...mmm.#...#......#......g#",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#.OO.I..#",
+      "#PP..#..gI...#..SS..#..E....#..g#SS....OO.#.##",
+      "####.#.#.###.#.#..I.###.#I#.###.#.X.#I...X#.##",
+      "####...#.....g....g...#...#...F.....#..#M...g#",
       "##############################################"
     ]
   },
   {
     name: "Persephone's garden", difficulty: "Medium",
-    summer: 35, winter: 25, time: 180,
+    summer: 35, winter: 25, time: 240,
     siren: { radius: 1.6, speed: 0.6, range: 5 }, pond: "medium",
     persephone: { radius: 2, speed: 0.7, range: 5, every: 5, max: 4 },
+    poms: [[23, 1], [34, 5], [46, 1]],
+    treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
+      hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat" } },
     map: [
       "####################################################################",
-      "####...#.....#....#...mmm.#...#....#...g...#.....#....#...mm...#.g.#",
-      "#PP.@..#.###.#.#..#.#.###.#.#.X.#..#.#####.#.###.#..#.#.OOOO.#.#.#.#",
-      "#PP..#...#...#..S...#..E....#..g#S...#...M...#....S.#...OOOO.....#.#",
-      "####.#.#.###.#.#..#.###.#I#.###.#..#.#.###.#.#.###..#.#.....#.##.#.#",
-      "####...#..g..g.#..g...#...#...F........#...#..g.......#...#...X#.g.#",
+      "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.#",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#####.#.###.#SS#.I.OOOO.I.#.#.#",
+      "#PP..#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#",
+      "####.#.#.###.#.#..I.###.#I#.###.#..#.#.###.#.#.I##..#.#.....#.##.#.#",
+      "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g.#",
       "####################################################################"
     ]
   },
   {
     name: "Persephone's garden", difficulty: "Hard",
-    summer: 35, winter: 25, time: 210,
+    summer: 35, winter: 25, time: 270,
     siren: { radius: 1.6, speed: 0.75, range: 6 }, pond: "medium",
     persephone: { radius: 2, speed: 0.75, range: 5, every: 6, max: 4 },
+    poms: [[23, 1], [34, 5], [46, 1], [56, 5]],
+    treats: { open: [[12, 1], [33, 1], [70, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
+      hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat", "73,2": "crown", "78,3": "treat2" } },
     map: [
       "####################################################################################",
-      "####...#.....#....#...mmm.#...#....#...g...#.....#....#...mm...#.g.....#....#...mmm#",
-      "#PP.@..#.###.#.#..#.#.###.#.#.X.#..#.#####.#.###.#..#.#.OOOO.#.#.#.###.#.#..#.#.####",
-      "#PP..#...#...#..S...#..E....#..g#S...#...M...#....S.#...OOOO.....#.#...#..F...#....#",
-      "####.#.#.###.#.#..#.###.#I#.###.#..#.#.###.#.#.###..#.#.....#.##.#.###.#.#..#.###.##",
-      "####...#..g..g.#..g...#...#...F........#...#..g.......#...#...X#.g..g....#..g...#.X#",
+      "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.....#....#...mmm#",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#####.#.###.#SS#.I.OOOO.I.#.#.###.#.I..#.#.####",
+      "#PP..#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#...#..F...I....#",
+      "####.#.#.###.#.#..I.###.#I#.###.#..#.#.###.#.#.I##..#.#.....#.##.#.###.#.#..#.###.##",
+      "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g..g....#..g...#.X#",
       "####################################################################################"
     ]
   }
@@ -109,6 +119,40 @@ window.STORY = {
   premise: "Goats are dumb. The world is dangerous. Get them home.",
   goat: { name: "fainting goats" },
   food: { name: "pomegranates", icon: "pomegranate" }
+};
+
+// ============================================================
+//  TREATS AND POWER-UPS (Dec 28). The shared rules are in ../terrain/treats.js; take out a level's `treats` block to switch them off.
+//  Kelly: "So power ups should be God and level specific." So these three come from Persephone's own story (AI assumption):
+//   crown      she was picking flowers in a meadow. Run with your goats for 12 s: nobody is scared and nobody drops off.
+//   narcissus  the flower that lured her. The Siren stares at it for 12 s and stops singing.
+//   wheat      her mother Demeter's. The next time the season turns, the goats with you don't faint.
+//  Treat: a carrot (AI assumption): long, orange and green-topped, so nobody mixes it up with a round red pomegranate.
+//  The carrot and the three power-up pictures are stand-ins until Kelly draws them.
+//
+//  POMEGRANATES (Dec 28). Kelly: "we want to add pomegranates to her level, and when the goats eat the pomegranates, um, they turn
+//   into the little skeleton goats and run off the map, and so they end up in Hades level." "And it should explain the myth when
+//   that happens, at least for the first time it happens." "those skeleton goats then belong to King Hades now. You can't save
+//   them, they just wander his map."
+//   AI assumptions: a goat goes for one from a square away (poms: [[x, y], ...]); each is eaten once; none ever lies on the only way
+//   home; the myth is told the first time in each game (the game waits; a tap moves it on), after that just a tag. The picture is
+//   Kelly's own pomegranate, cut from the Pomegranate column. Lost goats are counted on this device (localStorage gngHadesGoats).
+//
+//  THE GOAL IS THE NUMBER YOU STARTED WITH (Dec 28). Kelly: "if you save a bunch of goats, but some get eaten and some run away, then
+//   the map should still prompt you to try to get the same number of goats as you started with. So, you'll want to try to lead
+//   goats to Persephone. So, you'll need to be able to go to the pen and pull them out to make more goats if you need to."
+//   AI assumptions: when you're short, walk into the pen with no goats and stand still: they come to you one at a time, up to four.
+//   A visit that brings goats in never lets any out. It costs no treats, and goats you take out can be lost again. While you're
+//   short Persephone keeps making goats (her limit of 4 is lifted). With everyone left at home you may finish with fewer.
+//   With no goats left at all the round is over. The clock still ends the round; each map has a minute more for all this.
+// ============================================================
+window.TREATS = {
+  name: "carrot", art: "art/treats/carrot.svg", scent: "#e8862a",
+  powers: {
+    crown: { name: "Flower crown", art: "art/treats/flower-crown.svg", secs: 12, tag: "Flower crown!" },
+    narcissus: { name: "Narcissus", art: "art/treats/narcissus.svg", secs: 12, tag: "Ooh, pretty!" },
+    wheat: { name: "Demeter's wheat", art: "art/treats/wheat.svg", secs: 0, tag: "Still standing!" }
+  }
 };
 
 // ============================================================
@@ -162,6 +206,18 @@ window.SPEECH = {
     wet: { who: "goat", face: "blank", text: ["Is this floor... wet?"], when: "a goat of yours first walks on the frozen pond" },
     spring: { who: "persephone", face: "glad", text: ["Back in spring!", "Miss me?"], when: "the first thaw" },
     home: { who: "goat", face: "blank", text: ["Home! What's for dinner?"], when: "the first goat you walk into the pen" },
+    // treats and power-ups (Dec 28), all AI assumptions
+    wall: { who: "goat", face: "blank", text: ["Sniff. Sniff.", "Lunch is in the wall."], when: "you come near the first goat, nose to the first movable wall" },
+    snub: { who: "goat", face: "blank", text: ["No snack?", "Then no goat."], when: "the first time you reach a goat with no treat" },
+    crown: { who: "storyteller", text: ["Persephone's flower crown.", "Run with your goats. They won't mind."], when: "you find it" },
+    narcissus: { who: "storyteller", text: ["A narcissus. The Siren", "can't look away from one."], when: "you find it" },
+    warn: { who: "persephone", face: "plain", text: ["Not the pomegranates!", "Trust me on this one."], when: "you first come near a pomegranate, in summer" },
+    myth1: { who: "storyteller", text: ["Persephone once ate pomegranate seeds", "down in the underworld."], when: "the first goat that eats one (the game waits)" },
+    myth2: { who: "storyteller", text: ["So part of every year she's Hades' queen.", "Now he gets your goat, too."], when: "right after" },
+    short: { who: "storyteller", text: ["You're short on goats now.", "Persephone can make more."], when: "the first goat you lose, in summer" },
+    shortWinter: { who: "storyteller", text: ["You're short on goats now. In spring,", "Persephone can make more."], when: "the same, in winter" },
+    pull: { who: "storyteller", text: ["Stand still in the pen and a few", "will come out. Take them to Persephone."], when: "you're short and every goat left is in the pen; again every 20 seconds" },
+    wheat: { who: "storyteller", text: ["Demeter's wheat. The next season", "won't knock your goats over."], when: "you find it" },
     end: { who: "storyteller", text: ["Goats are still dumb.", "But they're home."], when: "the end card, when every goat is home" }
   }
 };
