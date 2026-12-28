@@ -36,7 +36,7 @@ while [ $SECONDS -lt $end ]; do
     esac
   done; sleep 0.5
 done
-echo "== self test"; grep -E "SELFTEST|error" "$OUT/run.log" | cut -c1-600 | head -80
+echo "== self test"; grep -E "SELFTEST|error" "$OUT/run.log" | cut -c1-600 | head -200
 echo "== other lines"; grep -v SELFTEST "$OUT/run.log" | head -10 | cut -c1-300; tail -15 "$OUT/err.log" | cut -c1-300; head -40 "$OUT/displays.txt"; cat "$OUT/screenconfig-help.txt" | head -20
 ( cd "$OUT"; for f in *.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null; done; rm -f *.png; ls
   # the pictures again, small, as text in the log

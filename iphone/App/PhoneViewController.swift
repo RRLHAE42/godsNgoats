@@ -13,6 +13,7 @@ final class PhoneViewController: UIViewController {
     // what the controller can choose from right now: the gods, a card's buttons, or the pause menu
     private var rows: [(name: String, go: () -> Void)] = [], at = 0, rowsKey = "", rowsSince = Date.distantPast
     private var tvRegistration: AnyObject?
+    private var toEdge = NSLayoutConstraint(), toButtons = NSLayoutConstraint()
     /// A list that opens over whatever is on: the small menu of a card or the god list, or the choice of controls.
     private enum Over { case nothing, menu, controls }
     private var over = Controls.asked ? Over.nothing : .controls
@@ -31,7 +32,11 @@ final class PhoneViewController: UIViewController {
                 v.topAnchor.constraint(equalTo: g?.topAnchor ?? view.topAnchor), v.bottomAnchor.constraint(equalTo: g?.bottomAnchor ?? view.bottomAnchor),
                 v.leadingAnchor.constraint(equalTo: g?.leadingAnchor ?? view.leadingAnchor), v.trailingAnchor.constraint(equalTo: g?.trailingAnchor ?? view.trailingAnchor)])
         }
-        fill(mazeHome, safe); fill(pad); fill(shade); fill(scroll, safe)
+        fill(pad)
+        toEdge = mazeHome.bottomAnchor.constraint(equalTo: safe.bottomAnchor); toButtons = mazeHome.bottomAnchor.constraint(equalTo: bottom.topAnchor, constant: -8)
+        NSLayoutConstraint.activate([mazeHome.topAnchor.constraint(equalTo: safe.topAnchor), mazeHome.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+                                     mazeHome.trailingAnchor.constraint(equalTo: safe.trailingAnchor), toEdge])
+        fill(shade); fill(scroll, safe)
         shade.backgroundColor = UIColor.black.withAlphaComponent(0.6)
         pad.wayChanged = { [weak self] in self?.padMoved($0) }
         pad.keyChanged = { [weak self] in self?.pressed($0, $1) }
@@ -89,7 +94,8 @@ final class PhoneViewController: UIViewController {
         pad.isHidden = !ready; turn.isHidden = !tv || ready
         tvButton.isHidden = tv || over == .controls || !(noGod || m.mode == .card)
         godsButton.isHidden = tv || noGod || God.all.count < 2 || m.mode != .card
-        mazeHomeBottom(tvButton.isHidden ? 0 : 70)
+        let above = !tvButton.isHidden      // a level's card ends above the two buttons, so they never cover its words
+        if above != toButtons.isActive { (above ? toEdge : toButtons).isActive = false; (above ? toButtons : toEdge).isActive = true }
         if m.mode == .play { justMoved = false }
         fillPanel(m, tv)
         controller(m, tv, noGod)
@@ -185,10 +191,6 @@ final class PhoneViewController: UIViewController {
                 if key == .menu && !listAll { listAll = true; refresh() } else { game.pause(false) }
             } else if mode != .wait { listAll = key == .menu; game.pause(true) }
         }
-    }
-
-    private func mazeHomeBottom(_ inset: CGFloat) {       // the level's card scrolls clear of the TV button
-        if game.place == .phone { game.web.scrollView.contentInset.bottom = inset }
     }
 
     private var panelNow = ""

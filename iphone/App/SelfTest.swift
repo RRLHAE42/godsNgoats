@@ -126,7 +126,8 @@ enum SelfTest {
         }
         if let scene = pad.window?.windowScene {
             let b = scene.coordinateSpace.bounds, h = min(b.height, b.width * 9 / 16), tv = UIWindow(windowScene: scene)
-            tv.frame = CGRect(x: (b.width - h * 16 / 9) / 2, y: (b.height - h) / 2, width: h * 16 / 9, height: h)
+            tv.bounds = CGRect(x: 0, y: 0, width: 1280, height: 720); tv.center = CGPoint(x: b.midX, y: b.midY)      // a TV's own size, shown smaller
+            tv.transform = CGAffineTransform(scaleX: h / 720, y: h / 720)
             tv.windowLevel = .normal + 1; tv.rootViewController = TVViewController(); tv.isHidden = false; standIn = tv
         }
         guard await until("maze moved to the TV", 5, { game.place == .tv }) else { return done() }
