@@ -29,8 +29,8 @@
     J: ["stone", "crate", "amphora", "trellis"].map(n => P + n + ".png"),
     I: P + "barrel-cracked.png"
   };
-  const shared = { land: "vineyard", floor: ["../terrain/art/vineyard-path-1.png", "../terrain/art/vineyard-path-2.png"], mud: "../terrain/art/mud.png",
-    wine: "../terrain/art/wine-puddle.png", fence: "art/fence-v2.png", fenceAlong: "art/fence-v2-along.png", pen: "art/pen.png", shrine: "art/shrine.png",
+  const shared = { land: "vineyard", ground: { path: "vineyard-path", on: { mud: "mud", wine: "spilled-wine" } },   // the new floor pack (terrain/floors.js, Dec 28)
+    fence: "art/fence-v2.png", fenceAlong: "art/fence-v2-along.png", pen: "art/pen.png", shrine: "art/shrine.png",
     walls, wallList: [walls.edge, walls.inside, walls.column, walls.vat, walls.I, ...walls.J] };
   window.ASSETS = {
     leafy: Object.assign({}, shared, { icon: "art/clean/dionysus.png", tint: null }),

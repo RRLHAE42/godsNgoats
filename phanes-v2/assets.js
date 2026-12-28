@@ -26,7 +26,7 @@
     push: ["art/push/shell-piece.png", "art/push/star-block.png", "art/push/sun-block.png"]
   };
   const shared = {
-    land: "egg", floor: ["art/meadow-path.png"], mud: "art/mud.png", pen: "art/pen.png",
+    land: "egg", ground: { path: "egg-path", on: { mud: "mud" } }, pen: "art/pen.png",
     fence: S + "fence.png", shrine: S + "shrine.png", egg: S + "egg.png", eggHatch: S + "egg-hatch.png",
     walls, wallList: [...walls.edge, ...walls.inside, ...walls.x, walls.cracked, ...walls.push]
   };

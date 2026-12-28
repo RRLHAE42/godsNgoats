@@ -25,9 +25,9 @@
   };
   const shared = {
     land: "night-hill",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "art/mud.png", fence: "art/standin/rope.png", shrine: "art/standin/moonbowl.png", pen: "art/pen.png",
-    pool: "art/standin/pool.png", fleece: "art/standin/fleece.png", walls,
+    ground: { path: "night-path", on: { mud: "mud", pool: "moonlight-pool-clear" } },   // the new floor pack (terrain/floors.js, Dec 28)
+    fence: "art/standin/rope.png", shrine: "art/standin/moonbowl.png", pen: "art/pen.png",
+    fleece: "art/standin/fleece.png", walls,
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };
   window.ASSETS = {

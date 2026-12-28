@@ -1236,11 +1236,12 @@ function drawFit(im, x, y, w, h) {
 }
 
 function drawTiles() {
-  const A = ASSETS[season], floors = [].concat(A.floor), mud = art(A.mud), fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
+  const A = ASSETS[season], fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
+  // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28)
+  const isWall = (x, y) => grid[y * W + x] === "wall" && !PUSHW.has(y * W + x), under = (x, y) => PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x];
+  FLOORS.paint(ctx, { T, W, H, path: A.ground.path, on: A.ground.on, kind: under, wall: isWall });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x], px = x * T, py = y * T;   // a pushable wall: its floor here, the wall after the tiles
-    const floor = k === "mud" && mud ? mud : art(floors[tileHash(x, y) % floors.length]);
-    if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = season === "summer" ? "#dacf64" : "#eaf1f6"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
       if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
         const pr = [].concat(A.prop || []); shadow(px + T / 2, py + T * .84, T * .42);
@@ -1252,7 +1253,7 @@ function drawTiles() {
   }
   // the pond is squared to the tiles: water in summer, ice in winter, inked on its outer edges
   const big = pondBox && L.pond && art(ASSETS[season]["pond" + (L.pond === "large" ? "Large" : "Medium")]);
-  if (big) drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24);
+  if (big) { drawPondWater(pondBox.x, pondBox.y, pondBox.w, pondBox.h, .12); drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24); }
   else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === "pond") drawPondTile(x, y);
   if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1268,7 +1269,16 @@ function drawTiles() {
   PUSHW.draw(ctx, T, art(PUSH_ART));   // pushable walls (Dec 25)
 }
 
+// the new water, ice or in between, a square at a time under Kelly's stone edge (inset so nothing shows past the stones)
+function drawPondWater(bx, by, w, h, inset) {
+  const kind = season === "winter" ? "pond-frozen" : seasonT <= 5 && state === "play" ? "pond-freezing" : "deep-water";   // AI assumption: it starts to freeze 5 seconds before winter, when the clock turns gold
+  const land = (x, y) => tileAt(x, y) !== "pond", l = land(bx - 1, by) ? inset : 0, r = land(bx + w, by) ? inset : 0, t = land(bx, by - 1) ? inset : 0, b = land(bx, by + h) ? inset : 0;
+  ctx.save(); ctx.beginPath(); ctx.rect((bx + l) * T, (by + t) * T, (w - l - r) * T + .5, (h - t - b) * T + .5); ctx.clip();
+  for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++) if (!FLOORS.one(ctx, kind, x, y, T, .5)) { ctx.fillStyle = FLOORS.F[kind][1]; ctx.fillRect(x * T, y * T, T + .5, T + .5); }
+  ctx.restore();
+}
 function drawPondTile(x, y) {
+  drawPondWater(x, y, 1, 1, .05);
   const im = art(ASSETS[season].pond), px = x * T, py = y * T;
   if (!im) { ctx.fillStyle = season === "winter" ? "#cfe9f5" : "#58bfe6"; ctx.fillRect(px, py, T + .5, T + .5); return; }
   // Kelly's pond art is one tile with a stone rim. Each quarter of a tile takes the rim

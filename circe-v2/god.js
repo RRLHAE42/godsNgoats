@@ -398,12 +398,10 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floors = [].concat(A.floor), honey = E.art(A.mud);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push;
+      FLOORS.engine(E);   // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28)
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = push.has(i) ? push.under(i) : E.grid[i], px = x * T, py = y * T;
-        const floor = E.art(floors[E.tileHash(x, y) % floors.length]);
-        if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = "#dacf64"; ctx.fillRect(px, py, T + .5, T + .5); }
-        if (k === "mud") { if (honey) ctx.drawImage(honey, px, py, T + .5, T + .5); else { ctx.fillStyle = "#e0a838"; ctx.fillRect(px, py, T + .5, T + .5); } continue; }
         if (k === "gap") {
           const busy = [E.hero, ...E.goats.filter(live)].some(o => E.idx(o.x, o.y) === i);
           const im = E.art(busy ? A.walls.gapInUse : A.walls.gap); if (im) ctx.drawImage(im, px, py, T + .5, T + .5);

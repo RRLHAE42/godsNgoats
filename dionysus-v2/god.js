@@ -387,14 +387,11 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floors = [].concat(A.floor), mud = E.art(A.mud), wi = E.art(A.wine);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push;
+      FLOORS.engine(E);   // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28)
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = push.has(i) ? push.under(i) : E.grid[i], px = x * T, py = y * T;
-        const fl = E.art(floors[E.tileHash(x, y) % floors.length]);
-        if (k === "mud" && mud) ctx.drawImage(mud, px, py, T + .5, T + .5);
-        else if (fl) ctx.drawImage(fl, px, py, T + .5, T + .5); else { ctx.fillStyle = "#b98d5c"; ctx.fillRect(px, py, T + .5, T + .5); }
-        if (k === "wine") { if (wi) ctx.drawImage(wi, px, py, T + .5, T + .5); else { ctx.fillStyle = "rgba(110,20,80,.6)"; ctx.fillRect(px, py, T + .5, T + .5); } }
-        else if (k === "wall" && !push.has(i)) drawWall(i, px, py);
+        if (k === "wall" && !push.has(i)) drawWall(i, px, py);
       }
       E.drawKit();
     },

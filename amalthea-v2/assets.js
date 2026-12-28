@@ -28,8 +28,8 @@
   };
   const shared = {
     land: "mountain",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "../terrain/art/mud.png", fence: S("rope"), shrine: S("milk-shrine"), pen: "art/pen.png", cave: S("cave-cradle"),
+    ground: { path: "mountain-path", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28)
+    fence: S("rope"), shrine: S("milk-shrine"), pen: "art/pen.png", cave: S("cave-cradle"),
     walls, wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };
   window.ASSETS = {

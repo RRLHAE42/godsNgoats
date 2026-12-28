@@ -26,8 +26,8 @@
   };
   const shared = {
     land: "track",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "../terrain/art/mud.png", fence: "art/stand-ins/flagrope.png", shrine: "art/stand-ins/torchaltar.png", pen: "art/pen.png",
+    ground: { path: "race-track", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28)
+    fence: "art/stand-ins/flagrope.png", shrine: "art/stand-ins/torchaltar.png", pen: "art/pen.png",
     finish: "art/stand-ins/finishline.png", wreath: "art/clean/wreath.png", walls,
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };

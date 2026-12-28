@@ -345,15 +345,13 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floor = E.art(A.floor[0]), mud = E.art(A.mud);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push;
+      FLOORS.engine(E);   // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28)
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = push.has(i) ? push.under(i) : E.grid[i], px = x * T, py = y * T, c = L.map[y][x];
         const slot = c === "W" || c === "V";
-        if (k === "mud" && mud) ctx.drawImage(mud, px, py, T + .5, T + .5);
-        else if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = "#dca85a"; ctx.fillRect(px, py, T + .5, T + .5); }
-        if (k === "web") drawStand(A.web, px, py, .86);
         if (slot && k !== "wall") drawStand(A.slot, px, py, .8);
-        if (agora && i === agora.i && !planted) drawStand(A.agora, px, py, .92);
+        if (agora && i === agora.i && !planted) FLOORS.one(ctx, "agora-floor", x, y, T);
         if (k === "wall" && !push.has(i)) {
           if (slot) { E.shadow(px + T / 2, py + T * .88, T * .42); E.drawFit(E.art(A.walls.weave), px - T * .02, py - T * .04, T * 1.04, T * 1.04); }
           else if (c === "Y") drawGorgon(i, px, py);

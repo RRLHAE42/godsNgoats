@@ -236,17 +236,13 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floor = E.art([].concat(A.floor)[0]);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push;
+      // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28). Lava is hot while he is alone; with
+      // Persephone here it is pink at first, then cooled and safe to walk
+      FLOORS.engine(E, { on: { mud: "underworld-mud", lava: !together() ? "lava" : pinkT > 0 ? "pink-lava" : "cooled-lava" } });
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = push.has(i) ? push.under(i) : E.grid[i], px = x * T, py = y * T;
-        if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = "#aca2ac"; ctx.fillRect(px, py, T + .5, T + .5); }
-        if (k === "lava") { const la = E.art(together() ? (pinkT > 0 ? A.lavaPink : A.lava) : A.lava); if (la) ctx.drawImage(la, px, py, T + .5, T + .5); }
-        else if (k === "mud") {   // Underworld mud: still to make; the labeled stand-in (design: "use the labeled placeholder until then")
-          ctx.save(); ctx.fillStyle = "#efe6f8"; ctx.fillRect(px + 1, py + 1, T - 2, T - 2);
-          ctx.setLineDash([T * .08, T * .06]); ctx.strokeStyle = "#6b3fa0"; ctx.lineWidth = Math.max(1, T / 40); ctx.strokeRect(px + T * .06, py + T * .06, T * .88, T * .88); ctx.setLineDash([]);
-          ctx.fillStyle = "#c9b6dd"; ctx.beginPath(); ctx.ellipse(px + T / 2, py + T * .45, T * .24, T * .13, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#6b3fa0"; ctx.stroke();
-          ctx.fillStyle = "#6b3fa0"; ctx.font = `700 ${Math.max(8, T * .16)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Mud", px + T / 2, py + T * .76); ctx.restore();
-        } else if (k === "wall" && !push.has(i)) {
+        if (k === "wall" && !push.has(i)) {
           const w = wallArt[i] || { kind: "inside", src: A.walls.inside[0] };
           if (w.kind === "column") { E.shadow(px + T / 2, py + T * .86, T * .42); E.drawFit(E.art(w.src), px - T * .04, py - T * .06, T * 1.08, T * 1.08); }
           else if (w.kind === "lane") { ctx.fillStyle = together() ? "#4a1d1d" : "#2a1414"; ctx.fillRect(px + T * .08, py + T * .2, T * .84, T * .7); E.drawFit(E.art(A.lane), px - T * .04, py - T * .02, T * 1.08, T * 1.04); }

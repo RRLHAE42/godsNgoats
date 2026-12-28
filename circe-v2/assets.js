@@ -31,14 +31,15 @@
   };
   const shared = {
     land: "oakwood",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
+    // the ground is the new floor pack (terrain/floors.js, Dec 28): Forest path; m is Spilled honey, and Toffee during the spell
     fence: "art/walls/fence-pigyard.png", shrine: "art/stand-ins/shrine.png", pen: "art/pen.png",
     cake: "art/clean/cake.png", moly: "art/clean/moly.png", walls,
     pictures: [...walls.edge, ...walls.inside, ...walls.x, ...walls.push, walls.gap, walls.gapInUse, "art/clean/none.png"]
   };
+  if (window.FLOORS) FLOORS.preload(["spilled-honey", "toffee"]);
   window.ASSETS = {
-    quiet: Object.assign({}, shared, { mud: "art/stand-ins/spilled-honey.png", tint: null }),
-    spell: Object.assign({}, shared, { mud: "art/stand-ins/toffee.png", tint: "rgba(120,60,170,0.08)" }),
+    quiet: Object.assign({}, shared, { ground: { path: "forest-path", on: { mud: "spilled-honey" } }, tint: null }),
+    spell: Object.assign({}, shared, { ground: { path: "forest-path", on: { mud: "toffee" } }, tint: "rgba(120,60,170,0.08)" }),
     sprites: {
       shepWalk: { frames: ["art/clean/shep-walk-1.png", "art/clean/shep-walk-2.png"], fps: 6 },
       shepBack: { frames: ["art/clean/shep-back-a.png", "art/clean/shep-back-b.png"], fps: 6 },

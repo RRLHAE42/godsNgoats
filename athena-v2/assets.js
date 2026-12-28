@@ -25,9 +25,9 @@
   };
   const S = "art/standin/";
   const shared = {
-    land: "grove", floor: ["art/meadow-path.png"], mud: "art/mud.png", pen: "art/pen.png", marble: "art/marble.png",
-    fence: S + "fence.png", shrine: S + "shrine.png", slot: S + "loomslot.png", gorgon: S + "gorgon.png", web: S + "web.png",
-    agora: S + "agora.png", tree: S + "olivetree.png", sapling: S + "sapling.png", feather: S + "feather.png", arachne: S + "arachne.png",
+    land: "grove", ground: { path: "meadow-path", on: { mud: "mud", web: "web-clear" } }, pen: "art/pen.png", marble: "art/marble.png",
+    fence: S + "fence.png", shrine: S + "shrine.png", slot: S + "loomslot.png", gorgon: S + "gorgon.png",
+    tree: S + "olivetree.png", sapling: S + "sapling.png", feather: S + "feather.png", arachne: S + "arachne.png",
     walls, wallList: [...walls.edge, ...walls.inside, ...walls.x, walls.webbed, walls.purple, walls.weave]
   };
   window.ASSETS = {

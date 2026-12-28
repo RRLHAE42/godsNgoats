@@ -21,14 +21,15 @@
 (() => {
   const walls = { edge: ["art/walls/goat-wall.png"], inside: ["art/hedge.png"], x: ["art/walls/fallen-column.png", "art/walls/boulder.png"] };
   const shared = {
-    land: "meadow", floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "../terrain/art/mud.png", fence: "art/fence.png", pen: "art/pen.png", shrine: "art/shrine.png",
+    land: "meadow", ground: { path: "meadow-path" },   // the meadow path is Kelly's keeper; mud and the dance floor: terrain/floors.js
+    fence: "art/fence.png", pen: "art/pen.png", shrine: "art/shrine.png",
     honey: "art/honey-jar.png",   // Kelly's honey jar (made for Circe, saved Dec 28); for the honey pot in the opening (AI assumption)
     pond: { small: "art/pond-small.png", medium: "art/pond-medium.png", large: "art/pond-large.png" }, walls
   };
+  if (window.FLOORS) FLOORS.preload(["mud", "dance-floor"]);
   window.ASSETS = {
     quiet: Object.assign({}, shared, { tint: "rgba(255,230,120,0)" }),
-    dance: Object.assign({}, shared, { danceFloor: "art/dance-floor-standin.png", tint: "rgba(120,160,255,0.06)" }),
+    dance: Object.assign({}, shared, { tint: "rgba(120,160,255,0.06)" }),
     sprites: {
       shepWalk: { frames: ["art/clean/shep-walk-1.png", "art/clean/shep-walk-2.png"], fps: 6 },
       shepBack: { frames: ["art/clean/shep-back-a.png", "art/clean/shep-back-b.png"], fps: 6 },

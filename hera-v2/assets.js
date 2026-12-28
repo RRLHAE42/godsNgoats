@@ -23,8 +23,8 @@
   };
   const shared = {
     land: "orchard",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "../terrain/art/mud.png", fence: "art/stand-ins/gold-railing.png", shrine: "art/stand-ins/shrine.png", pen: "art/pen.png",
+    ground: { path: "orchard-path", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28)
+    fence: "art/stand-ins/gold-railing.png", shrine: "art/stand-ins/shrine.png", pen: "art/pen.png",
     tree: "art/apple-tree.png", walls,
     // Kelly's golden apples and giant eye (Hera page, saved Dec 28; art/MANIFEST.md). Which apple shows where is an AI assumption:
     // the heap in the opening = her apple pile; a tree's apples-left count = her whole apple, an eaten one = her apple core.

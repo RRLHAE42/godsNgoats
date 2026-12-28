@@ -255,11 +255,11 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floor = E.art(A.floor[0]), mud = E.art(A.mud);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push;
+      // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28); under the coil, the ground he lies on
+      FLOORS.engine(E, { kind: (x, y) => { const i = y * W + x, raw = push.has(i) ? push.under(i) : E.grid[i]; return raw === "coil" ? coil.under : raw; } });
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, raw = push.has(i) ? push.under(i) : E.grid[i], k = raw === "coil" ? coil.under : raw, px = x * T, py = y * T, c = L.map[y][x];
-        if (k === "mud" && mud) ctx.drawImage(mud, px, py, T + .5, T + .5);
-        else if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = "#e9dcc0"; ctx.fillRect(px, py, T + .5, T + .5); }
         if (k !== "wall" || push.has(i)) continue;
         if (c === "D") { drawStand(A.walls.cracked, px, py, 1.0); continue; }
         const w = wallArt[i] || { kind: "inside", src: A.walls.inside[0] }, im = E.art(w.src);
