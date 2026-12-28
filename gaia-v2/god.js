@@ -345,13 +345,21 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floors = [].concat(A.floor), mud = E.art(A.mud);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push;
+      // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28). A patch runs on under a wall beside it
+      // only where that wall is a hedge: Kelly's Ruined wall and the Broken column have gaps, and a patch under them showed through
+      const ground = () => FLOORS.paint(ctx, { T, W, H, path: A.ground.path, on: A.ground.on, kind: (x, y) => { const i = y * W + x; return push.has(i) ? push.under(i) : E.grid[i]; },
+        wall: (x, y) => { const i = y * W + x; return E.grid[i] === "wall" && !push.has(i) && (wallArt[i] || { kind: "inside" }).kind === "inside"; } });
+      ground();
+      // the ripple: floor tiles ride a wave across the maze when Gaia stretches (design: "The floor in a wave"). With the floor pack,
+      // each column on the wave is painted again, lifted, inside its own column; walls stay where they are, as before
+      if (rippleT > 0 && gaia) for (let x = 0; x < W; x++) {
+        const wave = Math.max(0, 1 - Math.abs(Math.abs(x + .5 - gaia.x) - (1 - rippleT / RULES.ripple) * W) / 2.5), lift = wave * T * .14;
+        if (lift < .5) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(x * T, -T, T + .5, (H + 2) * T); ctx.clip(); ctx.translate(0, -lift); ground(); ctx.restore();
+      }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = push.has(i) ? push.under(i) : E.grid[i], px = x * T, py = y * T;
-        const floor = k === "mud" && mud ? mud : E.art(floors[E.tileHash(x, y) % floors.length]);
-        // the ripple: floor tiles ride a wave across the maze when Gaia stretches (design: "The floor in a wave")
-        const wave = rippleT > 0 && gaia ? Math.max(0, 1 - Math.abs(Math.abs(x + .5 - gaia.x) - (1 - rippleT / RULES.ripple) * W) / 2.5) : 0, lift = wave * T * .14;
-        if (floor) ctx.drawImage(floor, px, py - lift, T + .5, T + .5); else { ctx.fillStyle = "#b9b07a"; ctx.fillRect(px, py - lift, T + .5, T + .5); }
         if (k !== "wall" || push.has(i)) continue;
         const w = wallArt[i] || { kind: "inside", src: A.walls.inside[0] };
         if (w.kind === "column") { E.shadow(px + T / 2, py + T * .86, T * .42); E.drawFit(E.art(w.src), px - T * .04, py - T * .06, T * 1.08, T * 1.08); }

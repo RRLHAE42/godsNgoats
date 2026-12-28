@@ -11,7 +11,8 @@
 //   inside:  every inside wall: Laurel hedge
 //   columns: the X squares: 0 Tripod bowl, 1 Rule tablet, 2 Scroll column
 //   push:    the I squares (they slide): 0 Small weight, 1 Medium weight, 2 Big weight (they weigh 1, 2 and 3 goats on a pan)
-//  The ground: the shared Meadow path (the design: "Until it is made, the maps show the shared meadow path").
+//  The ground: the new floor pack (terrain/floors.js, Dec 28; Kelly: "I love your new floor packs. Use them throughout."), round edges,
+//  Mud A. The design's meadow path stood in before. Which floor: an AI pick, see "ground" below. Pictures only: no rule changed.
 //  Still to make (design: "use the labeled placeholder until then"): Balance gate, Stone rail, Small weight, Medium weight,
 //  Big weight, Tripod bowl, Rule tablet, Scale pan, Oracle tripod. Their labeled stand-ins are exported from the design as they
 //  are (art/standin/, art/push/). Themis and Python show the design's map sketches ("use the sketch until then").
@@ -25,8 +26,8 @@
   };
   const shared = {
     land: "law-court",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "art/mud.png", fence: "art/standin/rail.png", shrine: "art/standin/oracle.png", pen: "art/pen.png",
+    ground: { path: "sand-path", on: { mud: "mud", pan: "agora-floor" } },   // the new floor pack (terrain/floors.js, Dec 28): Sand path for the law court, the Agora stone under each scale pan (AI picks)
+    fence: "art/standin/rail.png", shrine: "art/standin/oracle.png", pen: "art/pen.png",
     pan: "art/standin/scalepan.png", gate: "art/standin/gate.png", walls,
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };

@@ -11,7 +11,8 @@
 //   inside:  every inside wall: Purple spire hedge
 //   columns: the X squares: 0 Boulder, 1 Clay jar, 2 Broken column
 //   push:    the I squares (they slide): 0 Mossy boulder, 1 Round stone, 2 Clay ball
-//  The ground: the shared Meadow path (the design: "Until it is made, the maps show the shared meadow path").
+//  The ground: the new floor pack (terrain/floors.js, Dec 28; Kelly: "I love your new floor packs. Use them throughout."), round edges,
+//  Mud A. The design's meadow path stood in before. Which floor: an AI pick, see "ground" below. Pictures only: no rule changed.
 //  Still to make (design: "use the labeled placeholder until then"): Root rail, Mossy boulder, Round stone, Clay ball,
 //  Boulder, Clay jar, Rising hill, Fruit mound. Their labeled stand-ins are exported from the design as they are (art/standin/,
 //  art/push/). Gaia and the little giant show the design's map sketches ("use the sketch until then").
@@ -25,8 +26,8 @@
   };
   const shared = {
     land: "mountain-meadow",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "art/mud.png", fence: "art/standin/rootrail.svg", shrine: "art/standin/fruitmound.svg", pen: "art/pen.png",
+    ground: { path: "mountain-path", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28): Mountain path for the mountain meadow (AI pick)
+    fence: "art/standin/rootrail.svg", shrine: "art/standin/fruitmound.svg", pen: "art/pen.png",
     hill: "art/standin/hill.svg", ripple: "art/standin/ripple.svg", walls,
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };

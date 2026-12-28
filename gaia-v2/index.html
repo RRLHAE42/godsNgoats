@@ -120,7 +120,7 @@ body.phone.playing{overflow:hidden}
           <div class="icons" id="ovIcons"><img src="art/standin/gaia.svg" alt="Gaia"><img src="art/standin/giant.svg" alt="Little giant"><img src="art/standin/hill.svg" alt="Rising hill"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run; tap twice with your other thumb to stamp. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, Space twice stamps, 1 2 3 picks a map, R restarts.</p>
+          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Tap the maze twice with your other thumb to stamp. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, Space twice stamps, 1 2 3 picks a map, R restarts.</p>
         </div>
       </div>
     </div>
@@ -140,7 +140,7 @@ body.phone.playing{overflow:hidden}
       <li>Kelly's rule: you can walk straight past the little giants and Gaia; nothing blocks or pushes you. Only the goats get hugged.</li>
       <li>Kelly's rule: shrines send the goats with you straight to the pen, going out or coming back, and you stay where you are. AI assumption: a used shrine turns gold and keeps working.</li>
       <li>Kelly's rule: a long herd drops goats. About four keep up; the rest stop, say "baa?" and wait for you.</li>
-      <li>Kelly's rule: on a phone, put your thumb down anywhere on the left half and a stick appears there: push to walk, push to the edge and you run. Tilt and the TV's drone tilt are in the Menu under Steer. AI assumption (the design's): stamp by tapping twice with your other thumb.</li>
+      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer. AI assumption (the design's): stamp by tapping twice with your other thumb.</li>
       <li>Kelly's rule: run and the goats shake, faint or scatter. Bumping walls hard scares them too.</li>
       <li>Kelly's rule: speech arrives word by word on the wall rows. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
       <li>The one stop (AI assumption, the design's): the first time you meet a little giant, it speaks, then the rule in one line, and a tap goes on.</li>
@@ -151,9 +151,11 @@ body.phone.playing{overflow:hidden}
 </div>
 <script src="../nav.js"></script>
 <script src="../terrain/terrain.js"></script>
+<script src="../terrain/floors.js"></script>
 <script src="assets.js"></script>
 <script src="levels.js"></script>
 <script src="god.js"></script>
 <script src="../v2/engine.js"></script>
+<script src="../v2/pad.js"></script>
 </body>
 </html>

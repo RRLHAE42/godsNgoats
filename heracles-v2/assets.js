@@ -11,9 +11,10 @@
 //   inside:  every inside wall: Olive hedge
 //   columns: the X squares: 0 Resting rock, 1 Spare club, 2 Water jar
 //   push:    the I squares (they slide): 0 Boulder, 1 Fallen column, 2 Cracked stone
-//  Walls up: L, the wall he can lift, becomes Meadow path.
-//  The ground: the shared Meadow path (the design: "Until it is made, the maps show the shared meadow path"; Dry path is not
-//  drawn yet).
+//  Walls up: L, the wall he can lift, becomes the path.
+//  The ground: the new floor pack (terrain/floors.js, Dec 28; Kelly: "I love your new floor packs. Use them throughout."), round
+//  edges, Mud A; Orchard path (an AI pick) until the design's Dry path is drawn. Before, the shared meadow path stood in. Pictures only.
+//
 //  Still to make (design: "use the labeled placeholder until then"): Two-door cave, Wall he can lift, Log fence, Boulder,
 //  Cracked stone, Resting rock, Spare club, Water jar, Lion altar. Their labeled stand-ins are exported from the design as they
 //  are (art/standin/, art/push/). Heracles and the Nemean lion show the design's map sketches ("use the sketch until then").
@@ -27,8 +28,8 @@
   };
   const shared = {
     land: "olive-grove",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "art/mud.png", fence: "art/standin/fence.png", shrine: "art/standin/altar.png", pen: "art/pen.png",
+    ground: { path: "orchard-path", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28): Orchard path for the olive grove (AI pick; the design's Dry path is not drawn yet)
+    fence: "art/standin/fence.png", shrine: "art/standin/altar.png", pen: "art/pen.png",
     lift: "art/standin/lift-wall.png", cave: "art/standin/cave.png", stone: "art/push/boulder.png", walls,
     icon: "art/standin/heracles.png",
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]

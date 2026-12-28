@@ -11,7 +11,8 @@
 //   inside:  every inside wall: Wave wall
 //   columns: the X squares: 0 Anchor stone, 1 Small boat, 2 Scroll column
 //   push:    the I squares (they slide): 0 Wind chest, 1 Tall jar, 2 Folded sail
-//  The ground: the shared Meadow path (the design: "Until it is made, the maps show the shared meadow path").
+//  The ground: the new floor pack (terrain/floors.js, Dec 28; Kelly: "I love your new floor packs. Use them throughout."), round edges,
+//  Mud A. The design's meadow path stood in before. Which floor: an AI pick, see "ground" below. Pictures only: no rule changed.
 //  Still to make (design: "use the labeled placeholder until then"): Silver string fence, Wind chest, Tall jar, Folded sail,
 //  Anchor stone, Small boat, Open sky, Windy lane, Wind vane. Their labeled stand-ins are exported from the design as they are
 //  (art/standin/, art/push/). Aeolus, the storm wind and the bag of winds show the design's map sketches ("use the sketch
@@ -26,8 +27,8 @@
   };
   const shared = {
     land: "floating-island",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "art/mud.png", fence: "art/standin/fence.png", shrine: "art/standin/windvane.png", pen: "art/pen.png",
+    ground: { path: "grass-path", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28): Grass path for the floating island (AI pick); open sky and windy lanes stay their stand-ins
+    fence: "art/standin/fence.png", shrine: "art/standin/windvane.png", pen: "art/pen.png",
     sky: "art/standin/opensky.png", lane: "art/standin/windylane.png", bag: "art/standin/bag.png", walls,
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };

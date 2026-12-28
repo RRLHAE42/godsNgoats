@@ -11,7 +11,8 @@
 //   inside:  every inside wall: Fig hedge
 //   columns: the X squares: 0 Seed pile, 1 Tall jar, 2 Gold leaf column
 //   push:    the I squares (they slide): 0 Grain sack, 1 Water jar, 2 Seed jar
-//  The ground: the shared Meadow path (the design: "Until it is made, the maps show the shared meadow path").
+//  The ground: the new floor pack (terrain/floors.js, Dec 28; Kelly: "I love your new floor packs. Use them throughout."), round edges,
+//  Mud A. The design's meadow path stood in before. Which floor: an AI pick, see "ground" below. Pictures only: no rule changed.
 //  Still to make (design: "use the labeled placeholder until then"): Ribbon reeds, Grain sack, Water jar, Seed jar, Seed pile,
 //  Tall jar, Shade, Lamp shrine. Their labeled stand-ins are exported from the design as they are (art/standin/, art/push/).
 //  Psyche, the golden sheep, the lamp and the line of ants show the design's map sketches ("use the sketch until then").
@@ -25,8 +26,8 @@
   };
   const shared = {
     land: "dark-hall",
-    floor: ["../terrain/art/meadow-path-1.png", "../terrain/art/meadow-path-2.png", "../terrain/art/meadow-path-3.png"],
-    mud: "art/mud.png", fence: "art/standin/reeds.png", shrine: "art/standin/shrine.png", pen: "art/pen.png",
+    ground: { path: "night-path", on: { mud: "mud" } },   // the new floor pack (terrain/floors.js, Dec 28): Night path for the dark hall (AI pick)
+    fence: "art/standin/reeds.png", shrine: "art/standin/shrine.png", pen: "art/pen.png",
     shade: "art/standin/shade.png", lamp: "art/standin/lamp.png", ants: "art/standin/ants.png", walls,
     wallList: [...walls.edge, ...walls.inside, ...walls.columns, ...walls.push]
   };

@@ -89,7 +89,7 @@ window.GOD = (() => {
 
   return {
     letters: { T: "pool", f: "floor", E: "floor", M: "floor" },
-    next: { href: "../gods/", name: "another god" },
+    next: { href: "../psyche-v2/", name: "Psyche" },
     shepFace: ["art/clean/shep-front.png", .25, 0, .5, .5],
     stopShade: "rgba(14,18,48,.45)",
     rules: RULES,

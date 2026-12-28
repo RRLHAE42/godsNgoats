@@ -371,7 +371,8 @@ window.GOD = (() => {
 
     // ---------- drawing ----------
     drawTiles() {
-      const { ctx, T, W, H } = E, A = E.assets, push = E.push, floors = [].concat(A.floor), mud = E.art(A.mud), sky = E.art(A.sky), lane = E.art(A.lane);
+      const { ctx, T, W, H } = E, A = E.assets, push = E.push, sky = E.art(A.sky), lane = E.art(A.lane);
+      FLOORS.engine(E);   // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28)
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, k = push.has(i) ? push.under(i) : E.grid[i], px = x * T, py = y * T;
         if (k === "sky") {   // open sky: the edge of the island (the design's labeled stand-in on a sky blue)
@@ -379,8 +380,6 @@ window.GOD = (() => {
           if (sky) E.drawFit(sky, px + T * .06, py + T * .06, T * .88, T * .88);
           continue;
         }
-        const floor = k === "mud" && mud ? mud : E.art(floors[E.tileHash(x, y) % floors.length]);
-        if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = "#e6c48a"; ctx.fillRect(px, py, T + .5, T + .5); }
         if (k === "lane") {   // windy lane: the stand-in, with little marks drifting the way it blows
           if (lane) E.drawFit(lane, px + T * .06, py + T * .06, T * .88, T * .88);
           ctx.save(); ctx.strokeStyle = "rgba(42,93,143,.7)"; ctx.lineWidth = Math.max(1.5, T / 26); ctx.lineCap = "round";
