@@ -9,6 +9,5 @@ grep -q "tvtest.v$n\"" "$S/GodsNGoats.xcodeproj/project.pbxproj" || { echo "STOP
 cp -R "$S/App" "$S/Assets.xcassets" "$S/Info.plist" "$P/"; mkdir "$P/GodsNGoats.xcodeproj"; cp -R "$S/GodsNGoats.xcodeproj/project.pbxproj" "$S/GodsNGoats.xcodeproj/xcshareddata" "$P/GodsNGoats.xcodeproj/"
 sed -e "s/{n}/$n/g; s/{version}/$V/g" "$S/install-steps.txt" > "$P/Install steps.txt"
 if grep -rIilE "kell[y]|meissne[r]" "$P"; then echo "STOPPED: a name is in the files above"; exit 1; fi
-rm -f "$O"/gods-n-goats-*.zip; ( cd "$W" && zip -qry -X "$O/gods-n-goats-$full-whole-project.zip" "$N" )
-# the same without the project, to drop into one that is already signed
-U="Gods N Goats $full (App and Game)"; mkdir "$W/$U"; cp -R "$P/App" "$P/Game" "$W/$U/"; ( cd "$W" && zip -qry -X "$O/gods-n-goats-$full-app-and-game.zip" "$U" ); cp "$P/Install steps.txt" "$O/install-steps.txt"; ls -l "$O"
+rm -f "$O"/gods-n-goats-*.zip; ( cd "$W" && zip -qry -X "$O/gods-n-goats-$full-separate-app.zip" "$N" )
+cp "$P/Install steps.txt" "$O/install-steps.txt"; ls -l "$O"

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Makes this project release <n>: an app of its own beside the earlier ones, so versions can be compared on one phone.
-   iphone/release.py <n> "<date>"      3 is a new app; 3.1 is a newer build of app 3 and replaces it. Its own bundle id, name, version and a number on the icon (needs Pillow)"""
+   iphone/release.py <n> "<date>"      always the next whole number, bug fixes included, so every release stays on the phone beside the others. Its own bundle id, name, version and a number on the icon (needs Pillow)"""
 import re, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-full, date = sys.argv[1], sys.argv[2]; n = int(full.split(".")[0]); here = Path(__file__).resolve().parent
+full, date = sys.argv[1], sys.argv[2]; n = int(full); here = Path(__file__).resolve().parent
 def edit(path, find, new, times):
     s = path.read_text(); s, k = re.subn(find, new, s); assert k == times, (path.name, find, k); path.write_text(s)
 proj = here / "GodsNGoats.xcodeproj/project.pbxproj"
