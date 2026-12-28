@@ -121,7 +121,7 @@ body.phone.playing{overflow:hidden}
           <div class="icons" id="ovIcons"><img src="art/stand-ins/amalthea.svg" alt="Amalthea"><img src="art/stand-ins/zeus.svg" alt="Baby Zeus"><img src="art/stand-ins/horn.svg" alt="Horn of plenty"><img src="art/goats/goat-stand.png" alt="Goat"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
+          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
         </div>
       </div>
     </div>
@@ -141,7 +141,7 @@ body.phone.playing{overflow:hidden}
       <li>AI assumption (the design's): one steady clock, 35 seconds of naptime and 20 of feast, round and round. When naptime runs out the view slides to Amalthea as her horn tips over (the clock and the goats wait). At feast time food is in every lane: goats stop to eat for 4 seconds, then the ones near you come to you; nothing scares them and nothing wakes the baby. The food is drawn in code for now.</li>
       <li>Kelly's rule: shrines send goats to the pen and you stay where you are. A shrine turns gold once used and keeps working.</li>
       <li>Kelly's rule: a long herd drops goats. About four keep up; the rest stop, say "baa?" and wait for you.</li>
-      <li>Kelly's rule: on a phone, put your thumb down anywhere on the left half and a stick appears there: push to walk, push to the edge and you run. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
+      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
       <li>Kelly's rule: you can walk past Amalthea; nothing pushes or blocks you but the maze itself.</li>
       <li>Kelly's rule: speech arrives word by word on the wall rows. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
       <li>The one stop (AI assumption, the design's): the first time the baby fusses, he cries, then the rule in one line, and a tap goes on.</li>
@@ -157,5 +157,6 @@ body.phone.playing{overflow:hidden}
 <script src="levels.js"></script>
 <script src="god.js"></script>
 <script src="../v2/engine.js"></script>
+<script src="../v2/pad.js"></script>
 </body>
 </html>

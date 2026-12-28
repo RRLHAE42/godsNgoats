@@ -120,7 +120,7 @@ body.phone.playing{overflow:hidden}
           <div class="icons" id="ovIcons"><img src="art/clean/nike.png" alt="Nike"><img src="art/clean/chariot.png" alt="Zeus's chariot"><img src="art/clean/wreath.png" alt="Victory wreath"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
           <div class="levels"><button data-level="0">Easy</button><button data-level="1" class="on">Medium</button><button data-level="2">Hard</button></div>
-          <p class="small">Phone: put your thumb down on the left half of the maze and push to walk; push to the edge to run. Tilt is in the Menu. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
+          <p class="small">Phone: turn it sideways. The arrows or the joystick walk; hold Run to hurry. Running scares the goats. Keyboard: arrow keys or WASD, Shift runs, 1 2 3 picks a map, R restarts.</p>
         </div>
       </div>
     </div>
@@ -138,7 +138,7 @@ body.phone.playing{overflow:hidden}
       <li>AI assumption (the design's): Zeus's chariot laps the big track without slowing down, and every goat within 1.6 squares of it faints as it thunders past. You hear it 2 seconds before you see it. It never hits anyone. AI assumption of this build: the big track is the biggest loop near where it starts, so a lap takes about 10 seconds.</li>
       <li>Kelly's rule: you can walk past Nike and the chariot; nothing pushes you. Nike flies over the hedges and lands nowhere for long.</li>
       <li>Kelly's rule: shrines send goats to the pen and you stay where you are. A long herd drops goats: about four keep up; the rest stop, say "baa?" and wait for you. They scare easily and fall over.</li>
-      <li>Kelly's rule: on a phone, put your thumb down anywhere on the left half and a stick appears there: push to walk, push to the edge and you run. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
+      <li>Kelly's rule: you pick how you steer on a phone, arrows or a joystick, on the left or the right; asked once, changeable in the Menu. AI assumption: a direction walks and only the Run button runs; Skip finishes the line being spoken; the controls are see-through over the maze. Tilt and the TV's drone tilt are in the Menu under Steer.</li>
       <li>Kelly's rule: speech arrives word by word on the wall rows. AI assumption: every line except Kelly's premise, the paces and the sounds.</li>
       <li>The one stop (AI assumption, the design's): the first time the chariot comes by, it speaks, then the rule in one line, and a tap goes on.</li>
       <li>Kelly's pictures make the maze: her Greek key wall outside, Laurel hedge inside and the Plain column; her pen and her original goat (no Nike goat drawn yet). The flag rope, prize jar, ribbon box, winner's step, victory jar, chariot wheel, finish line and torch altar show labeled stand-ins; Nike, the chariot and the wreath are the design's sketches until they are drawn.</li>
@@ -153,5 +153,6 @@ body.phone.playing{overflow:hidden}
 <script src="levels.js"></script>
 <script src="god.js"></script>
 <script src="../v2/engine.js"></script>
+<script src="../v2/pad.js"></script>
 </body>
 </html>
