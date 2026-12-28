@@ -78,6 +78,7 @@ enum SelfTest {
         phone.pretendCovered = true          // as if Screen Mirroring were still open over the game
         say("TVON")
         var t = 0.0; while game.place != .tv && t < 25 { await wait(0.5); t += 0.5 }
+        if game.place == .tv { await wait(6); say("the simulator's TV \(game.place == .tv ? "stays" : "went away again")") }
         let real = game.place == .tv
         if real { say("ok the simulator's TV arrived") } else {
             say("note: no TV from the simulator, so a window stands in for it")

@@ -42,7 +42,8 @@ final class TVScene: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
-        Game.shared.leaveTV()
+        // a TV that changes its picture can bring its new scene before the old one goes; then the maze is already on the new one
+        if let window, Game.shared.web.isDescendant(of: window) { Game.shared.leaveTV() }
         window = nil
     }
 }
