@@ -182,7 +182,7 @@ enum SelfTest {
         await tap(pad, .menu); await tap(pad, 0, 1); say("menu \(game.tvMenu?.rows ?? []) at \(game.tvMenu?.at ?? -1)"); await shot("5-menu")
         await tap(pad, .second)
         guard await until("playing again", 5, { game.moment.mode == .play }) else { return done() }
-        for i in God.all.indices.dropFirst() { guard await visit(pad, i, all: i == 1 || God.all[i].pack != God.all[i - 1].pack) else { return done() } }
+        for i in God.all.indices.dropFirst() where mine(i) { guard await visit(pad, i, all: i == 1 || God.all[i].pack != God.all[i - 1].pack) else { return done() } }
         phone.pretendCovered = true          // stopping the mirroring happens in that same panel
         say("TVOFF"); if standIn != nil { game.leaveTV(); standIn?.isHidden = true; standIn = nil }
         guard await until("maze back on the phone", 30, { game.place == .phone }) else { return done() }
@@ -190,13 +190,20 @@ enum SelfTest {
         await wait(1.5); say(!upright() && !free() ? "ok nothing turns back while a panel is open" : "FAIL it turned back under an open panel")
         phone.pretendCovered = false; await wait(2.5); say(free() ? "ok free to turn again" : "FAIL still held sideways")
         await shot("7-tv-gone"); game.pause(false); await wait(1.5); say("phone page \(await peek())"); await shot("8-phone-playing")
-        for god in God.all {              // and each one from the phone's own list, with no TV
+        for god in God.all where mine(God.all.firstIndex(of: god) ?? 0) {              // and each one from the phone's own list, with no TV
             game.choose(nil); await wait(0.8); game.choose(god)
             guard await until("\(god.name): card on the phone alone", 60, { game.god == god && game.moment.mode == .card && game.place == .phone }) else { return done() }
             if God.packs.contains(where: { $0.gods.first == god }) { await wait(1); await picture("phone-\(god.id)") }
         }
         game.choose(nil); await wait(1); await picture("9-list-again")      // open at the pack played last
         done()
+    }
+    /// With "-part 1/2" only that share of the gods is played, so two Macs can split a long list.
+    private static func mine(_ i: Int) -> Bool {
+        let args = ProcessInfo.processInfo.arguments
+        guard let at = args.firstIndex(of: "-part"), at + 1 < args.count else { return true }
+        let p = args[at + 1].split(separator: "/").compactMap { Int($0) }, size = p.count == 2 ? (God.all.count + p[1] - 1) / p[1] : 0
+        return size == 0 || i / size == p[0] - 1
     }
     private static func done() { say("DONE") }
 }

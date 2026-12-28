@@ -4,45 +4,49 @@
 # level uses it; and the level answers to window.GNG (setStick, releaseStick, showStick, tap).
 # Nothing else in the app changes when a line is added. Levels whose terrain is the same share one copy of it. Gods of one pack stay together.
 # #soon id | name | pack     a god that is named as Coming soon; no file of its level is taken. The Hindu levels wait for a sensitivity reader.
-persephone | Persephone | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-hades | Hades | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-pan | Pan | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-dionysus | Dionysus | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-athena | Athena | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-hera | Hera | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-circe | Circe | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-phanes | Phanes | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-amalthea | Amalthea | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-nike | Nike | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-selene | Selene | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-psyche | Psyche | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-aeolus | Aeolus | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-gaia | Gaia | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-heracles | Heracles | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-themis | Themis | 8679b73b57f305cebccef92ef12841747dd89696 | Greek
-sobek | Sobek | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
-anubis | Anubis | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
-ra | Ra | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
-isis | Isis | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
-set | Set | 8679b73b57f305cebccef92ef12841747dd89696 | Egyptian
-baal | Baal | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
-inanna | Inanna | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
-dumuzi | Dumuzi | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
-enki | Enki | 8679b73b57f305cebccef92ef12841747dd89696 | Mesopotamian
-cernunnos | Cernunnos | 8679b73b57f305cebccef92ef12841747dd89696 | Celtic
-morrigan | The Morrigan | 8679b73b57f305cebccef92ef12841747dd89696 | Celtic
-brigid | Brigid | 8679b73b57f305cebccef92ef12841747dd89696 | Celtic
-tapio | Tapio | 8679b73b57f305cebccef92ef12841747dd89696 | Finnic
-mielikki | Mielikki | 8679b73b57f305cebccef92ef12841747dd89696 | Finnic
-louhi | Louhi | 8679b73b57f305cebccef92ef12841747dd89696 | Finnic
-thor | Thor | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
-odin | Odin | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
-loki | Loki | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
-freyja | Freyja | 8679b73b57f305cebccef92ef12841747dd89696 | Norse
-veles | Veles | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
-perun | Perun | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
-mokosh | Mokosh | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
-babayaga | Baba Yaga | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
+persephone | Persephone | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+hades | Hades | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+pan | Pan | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+dionysus | Dionysus | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+athena | Athena | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+hera | Hera | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+circe | Circe | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+phanes | Phanes | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+amalthea | Amalthea | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+nike | Nike | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+selene | Selene | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+psyche | Psyche | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+aeolus | Aeolus | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+gaia | Gaia | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+heracles | Heracles | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+themis | Themis | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+thanatos | Thanatos | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+eris | Eris | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+hephaestus | Hephaestus | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+hecate | Hecate | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Greek
+sobek | Sobek | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Egyptian
+anubis | Anubis | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Egyptian
+ra | Ra | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Egyptian
+isis | Isis | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Egyptian
+set | Set | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Egyptian
+baal | Baal | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesopotamian
+inanna | Inanna | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesopotamian
+dumuzi | Dumuzi | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesopotamian
+enki | Enki | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesopotamian
+cernunnos | Cernunnos | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Celtic
+morrigan | The Morrigan | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Celtic
+brigid | Brigid | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Celtic
+tapio | Tapio | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Finnic
+mielikki | Mielikki | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Finnic
+louhi | Louhi | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Finnic
+thor | Thor | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Norse
+odin | Odin | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Norse
+loki | Loki | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Norse
+freyja | Freyja | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Norse
+veles | Veles | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Slavic
+perun | Perun | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Slavic
+mokosh | Mokosh | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Slavic
+babayaga | Baba Yaga | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Slavic
 #soon ganesha | Ganesha | Hindu
 #soon brahma | Brahma | Hindu
 #soon vishnu | Vishnu | Hindu
@@ -52,52 +56,52 @@ babayaga | Baba Yaga | 8679b73b57f305cebccef92ef12841747dd89696 | Slavic
 #soon ravana | Ravana | Hindu
 #soon durga | Durga | Hindu
 #soon krishna | Krishna | Hindu
-pachamama | Pachamama | 8679b73b57f305cebccef92ef12841747dd89696 | Andean
-inti | Inti | 8679b73b57f305cebccef92ef12841747dd89696 | Andean
-mamakilla | Mama Killa | 8679b73b57f305cebccef92ef12841747dd89696 | Andean
-ahpuch | Ah Puch | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
-quetzalcoatl | Quetzalcoatl | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
-ixchel | Ixchel | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
-tlaloc | Tlaloc | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
-tezcatlipoca | Tezcatlipoca | 8679b73b57f305cebccef92ef12841747dd89696 | Mesoamerican
-raijin | Raijin | 8679b73b57f305cebccef92ef12841747dd89696 | Japanese
-amaterasu | Amaterasu | 8679b73b57f305cebccef92ef12841747dd89696 | Japanese
-susanoo | Susanoo | 8679b73b57f305cebccef92ef12841747dd89696 | Japanese
-zhurong | Zhurong | 8679b73b57f305cebccef92ef12841747dd89696 | Chinese
-nuwa | Nuwa | 8679b73b57f305cebccef92ef12841747dd89696 | Chinese
-sunwukong | Sun Wukong | 8679b73b57f305cebccef92ef12841747dd89696 | Chinese
-pele | Pele | 8679b73b57f305cebccef92ef12841747dd89696 | Polynesian
-tangaroa | Tangaroa | 8679b73b57f305cebccef92ef12841747dd89696 | Polynesian
-maui | Maui | 8679b73b57f305cebccef92ef12841747dd89696 | Polynesian
-mithra | Mithra | 8679b73b57f305cebccef92ef12841747dd89696 | Persian
-anahita | Anahita | 8679b73b57f305cebccef92ef12841747dd89696 | Persian
-simurgh | Simurgh | 8679b73b57f305cebccef92ef12841747dd89696 | Persian
-tengri | Tengri | 8679b73b57f305cebccef92ef12841747dd89696 | Steppe
-umay | Umay | 8679b73b57f305cebccef92ef12841747dd89696 | Steppe
-oya | Oya | 8679b73b57f305cebccef92ef12841747dd89696 | West African
-anansi | Anansi | 8679b73b57f305cebccef92ef12841747dd89696 | West African
-shango | Shango | 8679b73b57f305cebccef92ef12841747dd89696 | West African
-ogun | Ogun | 8679b73b57f305cebccef92ef12841747dd89696 | West African
-sedna | Sedna | 8679b73b57f305cebccef92ef12841747dd89696 | Arctic
-michael | Michael | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
-gabriel | Gabriel | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
-raphael | Raphael | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
-uriel | Uriel | 8679b73b57f305cebccef92ef12841747dd89696 | Archangels
-kether | Kether | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-chokmah | Chokmah | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-binah | Binah | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-chesed | Chesed | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-geburah | Geburah | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-tiphareth | Tiphareth | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-netzach | Netzach | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-hod | Hod | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-yesod | Yesod | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-malkuth | Malkuth | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-aether | Aether | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-rhea | Rhea | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-cybele | Cybele | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-minos | Minos | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-adonis | Adonis | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-phobos | Phobos | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-helios | Helios | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
-cronus | Cronus | 8679b73b57f305cebccef92ef12841747dd89696 | Hermetic
+pachamama | Pachamama | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Andean
+inti | Inti | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Andean
+mamakilla | Mama Killa | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Andean
+ahpuch | Ah Puch | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesoamerican
+quetzalcoatl | Quetzalcoatl | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesoamerican
+ixchel | Ixchel | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesoamerican
+tlaloc | Tlaloc | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesoamerican
+tezcatlipoca | Tezcatlipoca | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Mesoamerican
+raijin | Raijin | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Japanese
+amaterasu | Amaterasu | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Japanese
+susanoo | Susanoo | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Japanese
+zhurong | Zhurong | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Chinese
+nuwa | Nuwa | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Chinese
+sunwukong | Sun Wukong | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Chinese
+pele | Pele | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Polynesian
+tangaroa | Tangaroa | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Polynesian
+maui | Maui | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Polynesian
+mithra | Mithra | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Persian
+anahita | Anahita | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Persian
+simurgh | Simurgh | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Persian
+tengri | Tengri | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Steppe
+umay | Umay | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Steppe
+oya | Oya | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | West African
+anansi | Anansi | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | West African
+shango | Shango | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | West African
+ogun | Ogun | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | West African
+sedna | Sedna | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Arctic
+michael | Michael | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Archangels
+gabriel | Gabriel | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Archangels
+raphael | Raphael | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Archangels
+uriel | Uriel | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Archangels
+kether | Kether | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+chokmah | Chokmah | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+binah | Binah | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+chesed | Chesed | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+geburah | Geburah | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+tiphareth | Tiphareth | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+netzach | Netzach | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+hod | Hod | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+yesod | Yesod | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+malkuth | Malkuth | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+aether | Aether | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+rhea | Rhea | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+cybele | Cybele | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+minos | Minos | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+adonis | Adonis | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+phobos | Phobos | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+helios | Helios | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic
+cronus | Cronus | 8a82355284a8efc713f61bf6cd9b17ef4dbf8ff5 | Hermetic

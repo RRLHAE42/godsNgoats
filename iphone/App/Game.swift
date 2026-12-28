@@ -30,7 +30,7 @@ struct God: Decodable, Equatable {
     /// Named in the list as Coming soon; its level isn't in the app.
     var soon: Bool { page.isEmpty }
     /// What the controller's second button is called while you play, for a god with a trick of its own (bridge.js, next()).
-    var trick: String? { ["psyche": "Lamp", "aeolus": "Wind", "gaia": "Stamp", "heracles": "Call", "themis": "Park"][id] }
+    var trick: String? { ["psyche": "Lamp", "aeolus": "Wind", "gaia": "Stamp", "heracles": "Call", "themis": "Park", "hecate": "Shout"][id] }
 
     static let folder = Bundle.main.bundleURL.appendingPathComponent("Game", isDirectory: true)
     static let listed: [God] = (try? JSONDecoder().decode([God].self, from: Data(contentsOf: folder.appendingPathComponent("gods.json")))) ?? []

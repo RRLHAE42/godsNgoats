@@ -20,11 +20,12 @@ xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b | tail -1
 xcrun simctl install "$SIM" "$APP"
 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1
 xcrun simctl help io 2>&1 | grep -iA8 "screenConfig" > "$OUT/screenconfig-help.txt"
-: > "$OUT/run.log"; rm -rf /tmp/shots; mkdir -p /tmp/shots; SIMCTL_CHILD_SHOTS=/tmp/shots xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest      # straight to a file: a pipe would hold the lines back
+: > "$OUT/run.log"; rm -rf /tmp/shots; mkdir -p /tmp/shots; SIMCTL_CHILD_SHOTS=/tmp/shots xcrun simctl launch --stdout="$OUT/run.log" --stderr="$OUT/err.log" "$SIM" $ID -selftest ${PART:+-part $PART}      # straight to a file: a pipe would hold the lines back
 seen=0; end=$((SECONDS+4500))
 while [ $SECONDS -lt $end ]; do
   n=$(grep -c "" "$OUT/run.log" 2>/dev/null); n=${n:-0}
   while [ $seen -lt "$n" ]; do seen=$((seen+1)); line=$(sed -n "${seen}p" "$OUT/run.log")
+    [[ "$line" == SELFTEST* ]] && echo "${line:0:600}"
     case "$line" in
       "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"
         xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
@@ -36,7 +37,7 @@ while [ $SECONDS -lt $end ]; do
     esac
   done; sleep 0.5
 done
-echo "== self test"; grep -E "SELFTEST|error" "$OUT/run.log" | cut -c1-600 | head -900
+echo "== $(grep -c "SELFTEST ok" "$OUT/run.log") ok"; grep -E "error" "$OUT/run.log" | cut -c1-600 | head -20
 echo "== other lines"; grep -v SELFTEST "$OUT/run.log" | head -10 | cut -c1-300; tail -15 "$OUT/err.log" | cut -c1-300; head -40 "$OUT/displays.txt"; cat "$OUT/screenconfig-help.txt" | head -20
 ( cd "$OUT"; for f in *.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null; done; rm -f *.png; ls
   # the pictures again, small, as text in the log
