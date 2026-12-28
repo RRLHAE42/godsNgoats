@@ -17,7 +17,7 @@ cp "$PLAY/nav.js" "$OUT/"; cp "$PLAY/app/app.js" "$PLAY/app/app.css" "$OUT/app/"
 # notes in the code name people; the app's copy doesn't (the same swap everywhere, so the level's own note filter still matches)
 find "$OUT" -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' -o -name '*.svg' \) -print0 | while IFS= read -r -d '' f; do
   sed -e 's/[K]elly/the designer/g' "$f" > "$WORK/one" && cat "$WORK/one" > "$f"; done
-rm -f "$OUT/terrain/art/brand/og-image.png" "$OUT/$LEVEL/art/MANIFEST.md"
+rm -f "$OUT/terrain/art/brand/og-image.png"; find "$OUT" -name "*.md" -delete
 [ -f "$OUT/$LEVEL/index.html" ] && [ -f "$OUT/app/fonts/fonts.css" ]
 ( cd "$REPO" && git log -1 --format='Persephone from commit %h, %ad' --date=short -- "$LEVEL" terrain nav.js 2>/dev/null || true ) > "$OUT/VERSION.txt"
 echo "Copied: $(find "$OUT" -type f | wc -l | tr -d ' ') files, $(du -sh "$OUT" | cut -f1). $(cat "$OUT/VERSION.txt")"
