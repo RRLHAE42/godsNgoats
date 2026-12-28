@@ -1,5 +1,5 @@
 import fs from "node:fs"; import vm from "node:vm"; import path from "node:path";
-const SITE="/home/user/pwa/work/site", ORIGIN="https://game.test";
+const SITE=(process.argv[2]||"/home/user/pwa/work/site"), ORIGIN="https://game.test";
 let online=true, slow=false, hits=[]; const type=f=>({".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".svg":"image/svg+xml",".woff2":"font/woff2",".webmanifest":"application/manifest+json"}[path.extname(f)]||"application/octet-stream");
 let over={};
 async function net(r){ const u=new URL(typeof r==="string"?r:r.url); hits.push(u.pathname); if(!online) throw new TypeError("offline"); if(slow) await new Promise(s=>setTimeout(s,9000)); let p=decodeURI(u.pathname); if(over[p]) return new Response(over[p],{headers:{"content-type":type(p.endsWith("/")?"x.html":p)}}); if(p.endsWith(".html")){const x=new Response("",{status:200});Object.defineProperty(x,"redirected",{value:true});return x;} let f=SITE+p; if(p.endsWith("/")) f+="index.html"; if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) return new Response("<html>root",{headers:{"content-type":"text/html"}}); return new Response(fs.readFileSync(f),{headers:{"content-type":type(f)}}); }
