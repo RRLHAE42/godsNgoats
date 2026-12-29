@@ -33,7 +33,7 @@ const isText = f => /\.(js|html|css|svg)$/.test(f);
 const SKETCH = new Set(["circe", "phanes", "amalthea", "nike", "selene", "psyche", "aeolus", "gaia", "heracles", "themis", "thanatos", "eris", "hephaestus", "hecate"]);
 
 const listText = opt.list ? rd(opt.list) : git("show", "origin/iphone-app:iphone/gods.txt").toString();
-const list = listText.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => { const [id, name, from] = l.split("|").map(x => x.trim()); return { id, name, from }; });
+const list = listText.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => { const [id, name, from, folder] = l.split("|").map(x => x.trim()); return { id, name, from, folder }; });   // folder: only when the level sits under another name than <id> or <id>-v2
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "web-"));
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.cpSync(LIVE, OUT, { recursive: true }); const P = path.join(OUT, "play");
 
@@ -43,11 +43,11 @@ for (const g of list) {
   if (fs.existsSync(g.from)) { let from = g.from; if (!fs.existsSync(from + "/nav.js")) from = path.join(from, g.id); fs.cpSync(from, d, { recursive: true }); g.source = path.basename(path.dirname(from)) + "/" + path.basename(from); }
   else {
     const has = p => { try { return git("ls-tree", "--name-only", g.from, p).length > 0; } catch (_) { return false; } };
-    const parts = ["terrain", "nav.js", ...["v2", g.id + "-v2"].filter(has)]; if (!parts.includes(g.id + "-v2")) parts.push(g.id);
+    const parts = ["terrain", "nav.js", ...["v2", g.folder || g.id + "-v2"].filter(has)]; if (!parts.includes(g.folder || g.id + "-v2")) parts.push(g.folder || g.id);
     fs.writeFileSync(d + ".tar", git("archive", g.from, ...parts)); run("tar", ["-xf", d + ".tar", "-C", d]);
     g.source = git("rev-parse", "--short=7", g.from).toString().trim();
   }
-  g.home = fs.existsSync(`${d}/${g.id}-v2/index.html`) ? g.id + "-v2" : g.id;
+  g.home = g.folder || (fs.existsSync(`${d}/${g.id}-v2/index.html`) ? g.id + "-v2" : g.id);
   if (!fs.existsSync(`${d}/${g.home}/levels.js`)) stop(g.name + " has no level in " + g.from);
   if (opt.engine && fs.existsSync(d + "/v2/engine.js")) wr(d + "/v2/engine.js", git("show", opt.engine + ":v2/engine.js").toString());
   g.terrain = hash(d + "/terrain"); g.engine = fs.existsSync(d + "/v2/engine.js") ? hash(d + "/v2") : ""; g.level = hash(`${d}/${g.home}`);
@@ -73,7 +73,7 @@ const THUMB = [   // the engine's words about its older stick, and the view that
 ];
 const engineWords = (s, what) => THUMB.reduce((t, [a, b]) => /GNG_edge/.test(b) && /GNG_edge/.test(t) ? t : swap(t, a, b, what), s);
 const names = s => s.replace(/Kelly/g, "the designer");   // notes in the code name people; the app's copies don't either (the same swap)
-const paths = (s, set) => s.replace(/\.\.\/terrain\/(?!art\/brand\/)/g, `../${set}/terrain/`).replace(/\.\.\/([a-z]+)-v2\//g, "../$1/").replace(/\.\.\/gods\//g, "../");
+const paths = (s, set) => list.reduce((t, g) => g.folder ? t.replaceAll(`../${g.folder}/`, `../${g.id}/`) : t, s).replace(/\.\.\/terrain\/(?!art\/brand\/)/g, `../${set}/terrain/`).replace(/\.\.\/([a-z]+)-v2\//g, "../$1/").replace(/\.\.\/gods\//g, "../");
 
 // 3. the Menu and the first page
 const liveNav = rd(P + "/nav.js"), GODS = /const GODS = \[[\s\S]*?\n  \];/, ids = new Set(list.map(g => g.id)), soon = new Set((opt.soon || "").split(",").filter(Boolean)); for (const id of soon) if (ids.has(id)) stop(id + " is on the list and also marked --soon");

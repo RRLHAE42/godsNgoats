@@ -1,0 +1,5 @@
+# Web version 9 (Dec 29, 2026, 3:05 PM: "my website should get those same four"), the levels that open besides Goat Tilt (the site's first page) and the original Persephone (--original 946b925).
+# id | name on the button | commit of RRLHAE42/godsNgoats, or a folder, that holds the level | its folder name there, when it isn't <id> or <id>-v2
+# Persephone: not approved yet, one line of text may still come. Hades: waits for the build from the final maps; the commit below is an OLDER Hades, only for trying the tools. Never send it.
+persephone | Persephone | 5e4f87c08e7e13400af0a795db28f3f45eee6ef7
+hades | Hades | 733e8e8c3128a78db4dedc46e328ea111f824607 | hades-cerberus
