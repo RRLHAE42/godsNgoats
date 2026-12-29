@@ -2,6 +2,7 @@
 // Kelly (Dec 28): "we also want to make sure that the mobile and native apps are kept in sync."
 //   node tools/make-web.mjs <the live site's folder> <new folder to fill> <out.zip> [--list <file>] [--menu <commit>] [--name "text"]
 //        [--soon <id,id,...>]   gods named on the menu as Coming soon that don't open: no level of theirs, old or new, is in the upload
+//        [--engine <commit>]    every level runs on this commit's v2/engine.js, when a newer engine only adds to the older one, so all share one ground set
 // --menu takes one commit or several with commas: the menu words of the gods come from the first that has them
 // The list has the app's own form (iphone/gods.txt on branch iphone-app; read from origin/iphone-app when no --list is given):
 //   id | name on the button | a commit of this repository, or a folder that holds <id>/ or <id>-v2/, terrain/, nav.js and v2/
@@ -48,6 +49,7 @@ for (const g of list) {
   }
   g.home = fs.existsSync(`${d}/${g.id}-v2/index.html`) ? g.id + "-v2" : g.id;
   if (!fs.existsSync(`${d}/${g.home}/levels.js`)) stop(g.name + " has no level in " + g.from);
+  if (opt.engine && fs.existsSync(d + "/v2/engine.js")) wr(d + "/v2/engine.js", git("show", opt.engine + ":v2/engine.js").toString());
   g.terrain = hash(d + "/terrain"); g.engine = fs.existsSync(d + "/v2/engine.js") ? hash(d + "/v2") : ""; g.level = hash(`${d}/${g.home}`);
 }
 // 2. the shared sets
