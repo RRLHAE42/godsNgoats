@@ -1,21 +1,21 @@
 # Compile check for the iPhone test app (iphone/). Only runs when the app changes on its own branch.
 # Standard runners are free for a public repository.
-name: iPhone app check, iOS 27 only
+name: iPhone app check, the start, on iOS 26
 on:
   push:
-    branches: [iphone-app-ios27]
+    branches: [iphone-app-turn]
     paths: ["iphone/**", ".github/workflows/iphone-app.yml"]
 permissions:
   contents: read
-concurrency: { group: iphone-app-ios27, cancel-in-progress: true }
+concurrency: { group: iphone-app-turn, cancel-in-progress: true }
 jobs:
   check:
     strategy:
       fail-fast: false
       matrix:
         mac:
-          - { os: xcode-27, xcode: /Applications/Xcode_27.2.app }
-        part: ["1/2", "2/2"]          # half of the gods each
+          - { os: macos-26, xcode: /Applications/Xcode_26.6.app }
+        part: ["1/92"]
     runs-on: ${{ matrix.mac.os }}
     timeout-minutes: 110
     env: { DEVELOPER_DIR: "${{ matrix.mac.xcode }}", PART: "${{ matrix.part }}" }
