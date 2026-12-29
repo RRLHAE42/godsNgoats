@@ -66,8 +66,8 @@
 .gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
 .gng-battle #pause,.gng-battle.gng-held #sheet,.gng-btv #setup details,.gng-btv #thumbs{display:none!important}
 .gng-battle .qr img{width:min(100%,190px);aspect-ratio:1;border:3px solid #0b0805;border-radius:8px;background:#fff;image-rendering:pixelated}.gng-battle .qr .url{font-weight:700}
-.gng-btv,.gng-btv body{overflow:hidden}.gng-btv #setup{max-width:1060px;padding:12px 20px 0}.gng-btv header{margin-bottom:6px}.gng-btv header img{height:44px}.gng-btv h1{font-size:28px}
-.gng-btv #setup .card{padding:8px 12px}.gng-btv .roles img{height:170px}.gng-btv body{min-height:100vh}.gng-btv #who{grid-template-columns:4fr 5fr}.gng-btv #who .c1{display:grid;grid-template-columns:1fr 250px;column-gap:14px;grid-template-rows:auto 1fr}.gng-btv #who .c1 .how{grid-column:2;grid-row:1/3;margin:0}.gng-btv .how>p:first-child,.gng-btv .how>.row{display:none}
+.gng-btv,.gng-btv body{overflow:hidden}.gng-btv #setup{position:absolute;top:0;left:0;width:100vw;max-width:none;margin:0;padding:12px 40px 0}.gng-btv header{margin-bottom:6px}.gng-btv header img{height:44px}.gng-btv h1{font-size:28px}
+.gng-btv #setup .card{padding:8px 12px}.gng-btv .roles img{height:170px}.gng-btv body{min-height:100vh}.gng-btv #who{grid-template-columns:4fr 5fr}.gng-btv #who .c1{display:grid;grid-template-columns:1fr 250px;column-gap:14px;grid-template-rows:auto 1fr}.gng-btv #who .c1 .how{grid-column:2;grid-row:1/3;margin:0}.gng-btv:not(.gng-solo) .how>p:first-child,.gng-btv:not(.gng-solo) .how>.row,.gng-btv .c0 .how{display:none}.gng-btv.gng-solo .how>.row{flex-direction:column}.gng-btv.gng-solo .how .row button{font-size:18px}.gng-btv #foe{position:absolute;top:10px;right:40px;margin:0}
 .gng-btv .qr{margin:0}.gng-btv .qr img{width:236px}.gng-btv .qr p{font-size:16px;line-height:1.25;margin-top:4px}
 .gng-btv #match{margin:8px 0;font-size:18px}.gng-btv #setup button.gng-at,.gng-btv #sheet button.gng-at{outline:6px solid #e8335f;outline-offset:3px}
 #gngPause{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
@@ -77,10 +77,10 @@
   const $ = id => document.getElementById(id), G = () => window.GAME || {};
   const cardUp = () => { const o = $("overlay"); return !!o && !o.hidden; };
   const shown = id => { const e = $(id); return !!e && !e.hidden; };
-  const battleButtons = () => (shown("setup") ? [...document.querySelectorAll(tv ? "#setup .roles button,#start" : "#setup .roles button,#setup .how button,#start")] : B().state === "done" ? [...document.querySelectorAll("#sheet button")] : []).filter(b => !b.disabled);
+  const battleButtons = () => (shown("setup") ? [...document.querySelectorAll("#foe button,#setup .roles button,#setup .how button,#start")] : B().state === "done" ? [...document.querySelectorAll("#sheet button")] : []).filter(b => !b.disabled);
   const cardButtons = () => battle() ? battleButtons() : cardUp() ? [...document.querySelectorAll("#overlay button,#overlay a.next:not(.gng-out)")].filter(b => !b.disabled && b.getClientRects().length) : [];
   const battleMode = () => ({ setup: "card", play: "play", paused: "paused", done: "card" })[B().state] || "wait";
-  const mode = () => battle() ? battleMode() : cardUp() ? "card" : paused ? "paused" : G().state === "open" ? "open" : G().pauseCard || !!G().myth || ending() ? "note" : G().state === "play" ? "play" : "wait";
+  const mode = () => battle() ? battleMode() : cardUp() ? "card" : paused ? "paused" : G().state === "open" ? "open" : G().pauseCard || (G().stop && typeof G().stop === "object") || !!G().myth || ending() ? "note" : G().state === "play" ? "play" : "wait";
   const ending = () => !!(v2() && v2().ending);      // the scene at the pen when a round is over; "Keep going" ends it
   const skippable = () => !!(v2() && v2().skipIntro && v2().intro);      // an intro that only a button called Skip intro may end
   const text = id => { const e = $(id); return e && !e.hidden ? e.textContent.trim() : ""; };
@@ -136,12 +136,12 @@
   // battle mode: the buttons with their player's name, where the controller is, and the score as this phone's player sees it
   let screen = "";
   function tellBattle(m) {
-    const g = B(), bs = cardButtons(), who = b => { const c = b.closest(".card"); return c ? "Player " + (c.classList.contains("c0") ? 1 : 2) + ": " : ""; };
+    const g = B(), bs = cardButtons(), who = b => { const c = b.closest(".card"); return c ? c.querySelector("h2").lastChild.textContent + ": " : ""; };
     m.buttons = bs.map(b => ({ label: who(b) + b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true" }));
     if (m.mode === "card") { const now = g.state + (bs.some(b => b.id === "start") ? 1 : 0); if (screen !== now) { screen = now; at = bs.findIndex(b => b.classList.contains("main")); if (at < 0) at = 0; } } else screen = "";
     m.at = Math.max(0, at); const h = document.querySelector("#sheet h2"), p = document.querySelector("#sheet p"), n = g.state === "paused" && h;
     m.title = n ? h.textContent : g.state === "setup" ? "Battle mode" : ""; m.text = n && p ? p.textContent : "";
-    root.classList.toggle("gng-held", inApp && g.state === "paused");
+    root.classList.toggle("gng-held", inApp && g.state === "paused"); root.classList.toggle("gng-solo", !!g.solo);
     const b = g.B; if (!b || !g.roles) return;
     m.act = (g.acts || {})[g.roles[0]] || "Run"; m.saved = b.score[0]; m.season = String(b.season || "");
     m.status = b.state === "count" ? "Get ready!" : `You: ${b.score[0]}\nThem: ${b.score[1]}` + (b.players[0].role === "shepherd" ? `\nCarrots: ${b.players[0].bag}` : "");
@@ -150,7 +150,8 @@
   function step(x, y) {
     const bs = cardButtons(), mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; if (!bs[at]) { at = 0; return report(); }
     const [cx, cy] = mid(bs[at]); let best = 1e9, to = at;
-    bs.forEach((b, i) => { const [bx, by] = mid(b), on = (bx - cx) * x + (by - cy) * y, off = Math.abs((bx - cx) * y) + Math.abs((by - cy) * x); if (i !== at && on > 8 && on + off * 2.5 < best) { best = on + off * 2.5; to = i; } });
+    for (const wide of y ? [1.7, 99] : [1.7]) { if (to !== at) break;      // up and down always get somewhere: the rows aren't the same width
+      bs.forEach((b, i) => { const [bx, by] = mid(b), on = (bx - cx) * x + (by - cy) * y, off = Math.abs((bx - cx) * y) + Math.abs((by - cy) * x); if (i !== at && on > 8 && off < on * wide && on + off * 2.5 < best) { best = on + off * 2.5; to = i; } }); }
     at = to; report();
   }
   setInterval(report, 100);
@@ -180,7 +181,7 @@
       for (const [o, k] of [[window.ScreenOrientation && ScreenOrientation.prototype, "angle"], [window, "orientation"]]) try { if (o) Object.defineProperty(o, k, { configurable: true, get: () => 0 }); } catch (_) { /* stays */ }      // the app's reading already follows the screen
     },
     tilt(b, g) { if (!tv) window.dispatchEvent(new DeviceOrientationEvent(b, g)); }, level() { window.dispatchEvent(new Event("gng-moved")); },
-    peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: battle() ? g.B && [g.B.players[0].x, g.B.players[0].y] : g.hero && [g.hero.x, g.hero.y], friend: battle() && g.B ? [g.B.players[1].x, g.B.players[1].y] : null, canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
+    peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: battle() ? g.B && [g.B.players[0].x, g.B.players[0].y] : g.hero && [g.hero.x, g.hero.y], setup: battle() && $("setup") ? [Math.round($("setup").getBoundingClientRect().left), Math.round($("setup").getBoundingClientRect().width), document.documentElement.clientWidth, scrollX] : null, friend: battle() && g.B ? [g.B.players[1].x, g.B.players[1].y] : null, canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
   };
   document.addEventListener("DOMContentLoaded", () => { const a = $("nextGod"); if (a) a.classList.add("gng-out"); send({ ready: true }); });
 })();

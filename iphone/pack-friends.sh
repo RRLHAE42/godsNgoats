@@ -42,6 +42,18 @@ PY
 NOTES="assumptio[n]|selftes[t]|cmsg_|/mnt/|/home/|/users/|/tmp/|DEVELOPMENT_TEAM = |@[a-z]*mail|sourceMapping"
 if [ -n "${WORDS:-}" ]; then NOTES="$NOTES|$(grep . "$WORDS" | paste -sd'|' -)"; else echo "note: packed without the private word list"; fi
 if grep -raIniE "$NOTES" "$P" --exclude='OFL-*' | cut -c1-200 | grep .; then echo "STOPPED: a note or a name is in the files above"; exit 1; fi
-if [ -n "${WORDS:-}" ] && grep -rlaiE "$(grep . "$WORDS" | paste -sd'|' -)" "$P" --exclude='OFL-*' | grep .; then echo "STOPPED: a name is inside a file above"; exit 1; fi
+if [ -n "${WORDS:-}" ] && grep -rlaiE "$(grep . "$WORDS" | paste -sd'|' -)" "$P" --exclude='OFL-*' --exclude='*.jpg' | grep .; then echo "STOPPED: a name is inside a file above"; exit 1; fi
+python3 -I - "$P" <<'PY'
+# a photo's packed pixels can spell a short word by chance, so a .jpg is checked another way: it may hold the picture and no notes at all
+import sys
+from pathlib import Path
+for f in Path(sys.argv[1]).rglob("*.jp*g"):
+    b = f.read_bytes(); i = 2
+    while b[i + 1] != 0xDA:
+        assert b[i] == 0xFF, f; n = int.from_bytes(b[i + 2:i + 4], "big")
+        if b[i + 1] == 0xFE or (0xE0 <= b[i + 1] <= 0xEF and not (b[i + 1] == 0xE0 and b[i + 4:i + 8] == b"JFIF")): sys.exit(f"STOPPED: {f} carries a note")
+        i += 2 + n
+    assert b.rstrip(b"\0").endswith(b"\xff\xd9"), f
+PY
 ( cd "$W"; find . -exec touch -h -t 202612291200 {} +; zip -qr -X "$Z" "$N" )
 ls -l "$O"; echo "unpacked: $P"

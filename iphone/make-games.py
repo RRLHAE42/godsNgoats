@@ -16,13 +16,13 @@ for name in ("og-image.png", "logo.png", "apple-touch-icon.png", "favicon-32.png
 BATTLE = gid.startswith("battle-")
 if BATTLE:      # two players: the page of one god, with the app's own link to the other player's phone in place of the website's
     d = out / gid; god = gid.split("-", 1)[1]
-    for f in ("bots.js", "qr.js", "wire.js"): (d / f).unlink(missing_ok=True)
+    for f in ("qr.js", "wire.js"): (d / f).unlink(missing_ok=True)
     for f in d.glob("*.html"):
         if f.name != god + ".html": f.unlink()
     for f in d.iterdir():
         if f.is_dir() and f.name != god: shutil.rmtree(f)
     s = (d / f"{god}.html").read_text(); (d / f"{god}.html").unlink()
-    s = re.sub(r'<link rel="(?:icon|preconnect)"[^>]*>\n?|<meta name="(?:description|claude:)[^>]*>\n?|<script src="(?:bots|qr|wire)\.js"></script>\n?', "", s)
+    s = re.sub(r'<link rel="(?:icon|preconnect)"[^>]*>\n?|<meta name="(?:description|claude:)[^>]*>\n?|<script src="(?:qr|wire)\.js"></script>\n?', "", s)
     s, k = re.subn(r'<link href="https://fonts\.googleapis\.com[^>]*>', '<link href="../../fonts/fonts.css" rel="stylesheet">', s); assert k == 1
     s = re.sub(r"<title>[^<]*", "<title>Gods N Goats", s); s = re.sub(r' window\.BATTLE_HOST = [^;]*;(?=</script>)', "", s); assert "https://" not in s
     assert f'BATTLE_GOD = "{god}"' in s; (d / "index.html").write_text(s)
@@ -34,7 +34,8 @@ if BATTLE:      # two players: the page of one god, with the app's own link to t
     m, k = re.subn(r"let bots = Q\.has\(\"bots\"\)[^;]*;", "", m); assert k == 1
     put("const touch = ", "let touch = "); m = m.replace('|| Q.has("touch")', "", 1)
     m, k = re.subn(r'const opts = \[\["keys", "Keyboard"\].*?(?=\n)', 'const opts = onTV() ? [i ? ["phone", "Their own phone"] : ["app", "This phone"]] : [["screen", "This phone, a thumb each"]]; if (i && !onTV()) opts.push(["phone", "Their own phone"]);', m); assert k == 1
-    put("  // ---------- choosing ----------", "  const onTV = () => !!(window.GNG_APP && GNG_APP.onTV), place = () => { touch = !onTV(); how[0] = onTV() ? \"app\" : \"screen\"; if (onTV()) how[1] = \"phone\"; else if (!LINK.on) how[1] = \"screen\"; how[1] === \"phone\" ? LINK.open() : LINK.close(); }; place();\n  // ---------- choosing ----------")
+    put("  // ---------- choosing ----------", "  const onTV = () => !!(window.GNG_APP && GNG_APP.onTV), place = () => { touch = !onTV(); how[0] = onTV() ? \"app\" : \"screen\"; how[1] = solo ? \"cpu\" : onTV() || LINK.on ? \"phone\" : \"screen\"; how[1] === \"phone\" ? LINK.open() : LINK.close(); }; place();\n  // ---------- choosing ----------")
+    put("wins[0] = wins[1] = 0; look(); }", "wins[0] = wins[1] = 0; place(); look(); }")
     put("window.GAME = {", "addEventListener(\"gng-moved\", () => { const was = how.join(); place(); if (how.join() === was) return; if (state !== \"setup\") leave(); look(); }); window.GAME = { acts: ACT,")
     (d / "main.js").write_text(m)
     c = (d / "battle.css").read_text(); (d / "battle.css").write_text(re.sub(r"/\*.*?\*/", "", c, flags=re.S))

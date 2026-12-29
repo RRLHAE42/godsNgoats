@@ -5,7 +5,7 @@
         if (x != null) e.textContent = x;
         return e;
     };
-    const Q = new URLSearchParams(location.search), god = window.BATTLE_GOD || (Q.get("god") === "hades" ? "hades" : "persephone");
+    const Q = new URLSearchParams(location.search), god = window.BATTLE_GOD || ([ "hades", "hera" ].includes(Q.get("god")) ? Q.get("god") : "persephone");
     const script = s => new Promise((ok, no) => {
         const e = el("script");
         e.src = s;
@@ -22,7 +22,8 @@
     VIEW.warm(GOD);
     const MON = GOD.monster, MONSTER = {
         siren: "Siren",
-        hound: "Cerberus"
+        hound: "Cerberus",
+        hera: "Hera"
     }[MON], ROLE = {
         shepherd: "Shepherd",
         [MON]: MONSTER
@@ -42,6 +43,8 @@
         }
     };
     const roles = [ "shepherd", MON ], how = [ touch ? "screen" : "keys", touch ? "screen" : "keys" ], wins = [ 0, 0 ];
+    let solo = keep.get("Foe", "friend") === "computer", level = keep.get("Level", "easy"), friend = how[1];
+    if (solo) how[1] = "cpu";
     let kind = keep.get("Pad", "joystick"), hand = keep.get("Hand", "left"), quiet = keep.get("Quiet", "") === "1";
     $("place").textContent = GOD.name;
     $("clock").querySelector("img").src = GOD.winter ? "../persephone/art/sun.svg" : ART.clockFace || "";
@@ -62,23 +65,51 @@
     const ACT = {
         shepherd: "Run",
         siren: "Sing",
-        hound: "Howl"
+        hound: "Howl",
+        hera: "Rage"
     };
     const face = i => i && roles[0] === roles[1] && ART.faces2 && ART.faces2[roles[i]] || ART.faces[roles[i]];
     const onTV = () => !!(window.GNG_APP && GNG_APP.onTV), place = () => {
         touch = !onTV();
         how[0] = onTV() ? "app" : "screen";
-        if (onTV()) how[1] = "phone"; else if (!LINK.on) how[1] = "screen";
+        how[1] = solo ? "cpu" : onTV() || LINK.on ? "phone" : "screen";
         how[1] === "phone" ? LINK.open() : LINK.close();
     };
     place();
+    const LEVEL = {
+        easy: "Easy",
+        medium: "Medium",
+        hard: "Hard"
+    };
+    if (!LEVEL[level]) level = "easy";
+    function against(cpu) {
+        if (cpu === solo) return;
+        solo = cpu;
+        keep.set("Foe", cpu ? "computer" : "friend");
+        if (cpu) {
+            friend = how[1] === "phone" ? touch ? "screen" : "keys" : how[1];
+            if (how[1] === "phone") LINK.close();
+            how[1] = "cpu";
+        } else how[1] = friend === "cpu" ? touch ? "screen" : "keys" : friend;
+        wins[0] = wins[1] = 0;
+        place();
+        look();
+    }
+    for (const [c, t] of [ [ false, "Play a friend" ], [ true, "Play the computer" ] ]) {
+        const b = el("button", "", t);
+        b.type = "button";
+        b.dataset.cpu = c ? "1" : "";
+        b.onclick = () => against(c);
+        $("foe").append(b);
+    }
     const goals = () => {
         const S = roles.filter(r => r === "shepherd").length;
         return roles.map(r => r === "shepherd" ? S === 2 ? ART.goal.shepherds : ART.goal.shepherd : S ? ART.goal.monster : ART.goal.monsters);
     };
     const cards = [ 0, 1 ].map(i => {
         const c = el("section", "card c" + i), h = el("h2");
-        h.append(el("span", "num", i + 1), "Player " + (i + 1));
+        const nm = el("span");
+        h.append(el("span", "num", i + 1), nm);
         const rs = el("div", "roles");
         for (const r of [ "shepherd", MON ]) {
             const b = el("button");
@@ -100,14 +131,33 @@
         return {
             c: c,
             rs: rs,
-            w: w
+            w: w,
+            nm: nm
         };
     });
     function look() {
-        cards.forEach(({rs: rs, w: w}, i) => {
+        $("foe").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(!!b.dataset.cpu === solo)));
+        cards.forEach(({rs: rs, w: w, nm: nm}, i) => {
+            nm.textContent = solo ? i ? "Computer" : "You" : "Player " + (i + 1);
             rs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === roles[i])));
             w.textContent = "";
-            w.append(el("p", "", "Plays with"));
+            if (i === 1 && solo) {
+                w.append(el("p", "", "How good is it?"));
+                const r = el("div", "row");
+                w.append(r);
+                for (const k in LEVEL) {
+                    const b = el("button", "", LEVEL[k]);
+                    b.type = "button";
+                    b.setAttribute("aria-pressed", String(k === level));
+                    b.onclick = () => {
+                        keep.set("Level", level = k);
+                        look();
+                    };
+                    r.append(b);
+                }
+                return;
+            }
+            w.append(el("p", "", solo ? "You play with" : "Plays with"));
             const row = el("div", "row");
             w.append(row);
             const opts = onTV() ? [ i ? [ "phone", "Their own phone" ] : [ "app", "This phone" ] ] : [ [ "screen", "This phone, a thumb each" ] ];
@@ -127,6 +177,10 @@
                 const p = el("p", "keys");
                 const k = (...a) => a.forEach(x => p.append(el("kbd", "", x), " "));
                 i ? k("←", "↑", "↓", "→") : k("W", "A", "S", "D");
+                if (solo) {
+                    p.append("or ");
+                    k("←", "↑", "↓", "→");
+                }
                 p.append("to move, ");
                 k(i ? "Enter" : "Space");
                 p.append("to " + ACT[roles[i]].toLowerCase());
@@ -248,22 +302,26 @@
         });
     }
     let GW = GOD.map[0].length * 2, GH = GOD.map.length;
+    let brain = null;
     const input = i => {
         if (window.GNG_PADS && GNG_PADS[i]) return GNG_PADS[i];
+        if (i === 1 && solo) return brain ? brain(B) : {};
         if (how[i] === "phone") return LINK.on ? LINK.out : {};
         if (how[i] === "screen" && pads[i]) {
             const o = pads[i].out;
             if (o.x || o.y || o.act) return o;
         }
-        const k = KEYS[i], x = down.has(k.right) - down.has(k.left), y = down.has(k.down) - down.has(k.up), d = Math.hypot(x, y) || 1;
+        const ks = solo ? KEYS : [ KEYS[i] ], on = n => ks.some(k => down.has(k[n])), x = on("right") - on("left"), y = on("down") - on("up"), d = Math.hypot(x, y) || 1;
         return {
             x: x / d,
             y: y / d,
-            act: k.act.some(c => down.has(c))
+            act: ks.some(k => k.act.some(c => down.has(c)))
         };
     };
     function begin() {
         B = window.B = BATTLE.make(GOD, roles.slice(), Math.random() * 1e9 | 0);
+        B.cpu = solo;
+        brain = solo ? BOTS.cpu(1, level) : null;
         VIEW.reset();
         state = "play";
         over = 0;
@@ -291,6 +349,12 @@
         c.textContent = "";
         c.append(el("b", "", "3"));
         g.forEach((q, i) => {
+            if (solo && i) {
+                const d = el("div", "c1", "The computer is " + (roles[1] === "shepherd" ? "the shepherd." : roles[1] === "siren" ? "the Siren." : MONSTER + "."));
+                d.append(el("small", "", "It plays on " + LEVEL[level] + ". The bubble over its head shows what it's after."));
+                c.append(d);
+                return;
+            }
             const d = el("div", "c" + i, q.you);
             const s = how[i] === "keys" ? i ? "Arrows move, Enter: " : "WASD moves, Space: " : "The round button: ";
             d.append(el("small", "", s + ACT[roles[i]].toLowerCase() + ". " + ART.tip[roles[i]]));
@@ -364,8 +428,8 @@
         if (w >= 0) wins[w]++;
         tell();
         sheet(b => {
-            const S = B.score, who = i => roles[0] === roles[1] ? "Player " + (i + 1) : "The " + ROLE[roles[i]];
-            b.append(el("h2", "", w < 0 ? "It's a draw!" : who(w).replace("The Cerberus", "Cerberus") + " wins!"));
+            const S = B.score, who = i => solo ? i ? "The computer" : "You" : roles[0] === roles[1] ? "Player " + (i + 1) : "The " + ROLE[roles[i]];
+            b.append(el("h2", "", w < 0 ? "It's a draw!" : who(w).replace("The Cerberus", "Cerberus").replace("The Hera", "Hera") + (solo && !w ? " win!" : " wins!")));
             const f = el("div", "faces");
             [ 0, 1 ].forEach(i => {
                 const d = el("div", "c" + i + (w >= 0 && w !== i ? " lost" : "")), im = el("img");
@@ -376,17 +440,35 @@
             });
             b.append(f);
             const did = i => `${S[i]} ${S[i] === 1 ? "goat" : "goats"} ${ART.did[roles[i]]}`;
-            b.append(el("p", "", `Player 1: ${did(0)}. Player 2: ${did(1)}.` + (wins[0] + wins[1] > 1 ? ` Rounds won: ${wins[0]} to ${wins[1]}.` : "")));
+            b.append(el("p", "", (solo ? `You: ${did(0)}. Computer, on ${LEVEL[level]}: ${did(1)}.` : `Player 1: ${did(0)}. Player 2: ${did(1)}.`) + (wins[0] + wins[1] > 1 ? ` Rounds won: ${wins[0]} to ${wins[1]}.` : "")));
             const r = el("div", "row");
             r.append(btn("Rematch", begin, true), btn("Swap roles", () => {
                 roles.reverse();
                 wins.reverse();
                 wins.reverse();
                 begin();
-            }), btn("Change players", leave));
+            }), btn(solo ? "Change sides or strength" : "Change players", leave));
             if (roles[0] === roles[1]) r.children[1].remove();
             b.append(r);
         });
+    }
+    function power(d, p) {
+        if (!ART.power || !GOD.power || !B.roles.includes(MON)) return;
+        let w = d.querySelector(".pw");
+        const o = ART.power(p), k = o.on || String(Math.max(0, Math.ceil(B.powerT)));
+        if (!w) {
+            w = el("span", "pw");
+            w.append(el("img"), el("i"));
+            p.i ? d.prepend(w) : d.append(w);
+        }
+        if (w.dataset.k === k && w.dataset.r === p.role) return;
+        w.dataset.k = k;
+        w.dataset.r = p.role;
+        w.classList.toggle("on", !!o.on);
+        const im = w.firstChild;
+        if (im.getAttribute("src") !== o.im) im.src = o.im;
+        im.alt = p.role === "shepherd" ? "jug" : "rage";
+        w.lastChild.textContent = o.on || k;
     }
     function bar() {
         const s = $("bar");
@@ -405,6 +487,7 @@
                     g.append(im, String(k));
                 }
             }
+            power(d, p);
         });
         const t = Math.max(0, Math.ceil(B.left)), c = $("clock"), x = `${t / 60 | 0}:${String(t % 60).padStart(2, "0")}`, b = c.querySelector("b");
         if (b.textContent !== x) b.textContent = x;
@@ -539,6 +622,42 @@
         }); else if (k === "thaw") beep(300, .6, {
             to: 900,
             type: "sine"
+        }); else if (k === "gild") {
+            beep(1180, .1, {
+                type: "sine"
+            });
+            beep(1570, .25, {
+                at: .08,
+                type: "sine"
+            });
+        } else if (k === "rage") {
+            beep(160, .7, {
+                type: "sawtooth",
+                to: 420,
+                v: .09
+            });
+        } else if (k === "splash") beep(900, .3, {
+            to: 250,
+            type: "sine"
+        }); else if (k === "fill") beep(500, .2, {
+            to: 900,
+            type: "sine"
+        }); else if (k === "scream") beep(1300, .5, {
+            type: "sawtooth",
+            to: 700,
+            v: .05
+        }); else if (k === "smash") {
+            beep(240, .12, {
+                type: "square",
+                to: 90,
+                v: .06
+            });
+            beep(1900, .12, {
+                v: .03
+            });
+        } else if (k === "power") beep(988, .35, {
+            type: "sine",
+            v: .06
         }); else if (k === "howl") beep(300, .8, {
             to: 480,
             type: "sine",
@@ -557,6 +676,16 @@
     });
     window.GAME = {
         acts: ACT,
+        get solo() {
+            return solo;
+        },
+        against: against,
+        set level(v) {
+            level = v;
+        },
+        get level() {
+            return level;
+        },
         get state() {
             return state;
         },

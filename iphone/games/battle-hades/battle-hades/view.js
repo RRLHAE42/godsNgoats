@@ -13,7 +13,7 @@
         return im && im.ok ? im : null;
     };
     const COLORS = [ "#ffb000", "#a259ff" ], INK = "#0b0805", hash = (x, y) => (x * 73856093 ^ y * 19349663) >>> 0;
-    let ctx, T = 40, B, A, time = 0, pops = [], flash = 0, shake = 0, gate = [ 0, 0 ], still = null, stillKey = "", petals = [];
+    let ctx, T = 40, B, A, time = 0, pops = [], thoughts = [], flash = 0, shake = 0, gate = [ 0, 0 ], still = null, stillKey = "", petals = [];
     function sprite(k, t = 0) {
         const a = A.sprites[k];
         if (!a) return null;
@@ -265,6 +265,12 @@
     }
     function goat(g) {
         if (g.st === "eaten") return;
+        if (g.st === "gold") return A.goldGoat(ctx, g, B, T, {
+            sprite: sprite,
+            feet: feet,
+            time: time,
+            color: COLORS[g.by]
+        });
         const x = g.x * T, y = (g.y + .3) * T, down = g.st === "faint", scared = [ "lured", "bolt", "herded" ].includes(g.st) || g.fear > 55, hop = g.hopT > 0 ? Math.abs(Math.sin(g.hopT * 12)) * T * .2 : 0;
         const small = g.st === "in" ? A.inPenSize || .92 : 1;
         shadow(x, y, T * .3 * small);
@@ -312,6 +318,7 @@
         }
     }
     function tag(p, x, top) {
+        thoughts.push([ p, x, top ]);
         ctx.save();
         ctx.font = mono(T * .34, 800);
         ctx.textAlign = "center";
@@ -329,6 +336,41 @@
         ctx.fillText(p.i + 1, x, top + T * .015);
         ctx.restore();
     }
+    function thought(p, x, top) {
+        const m = p.mind;
+        if (!B.cpu || p.i !== 1 || !m || B.state !== "play" || p.sleep > 0) return;
+        const r = T * .3, side = x + r * 3.4 > B.W * T ? -1 : 1, cx = x + side * T * .62, cy = Math.max(r + 2, top - T * .32);
+        ctx.save();
+        ctx.fillStyle = "#fbf6e6";
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(1.5, T / 24);
+        ctx.beginPath();
+        ctx.arc(x + side * T * .29, cy + r * .62, r * .2, 0, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, 7);
+        ctx.fill();
+        ctx.stroke();
+        if (m.k === "home" || m.k === "guard") {
+            const a = cx - r * .3, b = cy - r * .55;
+            ctx.fillStyle = COLORS[p.i];
+            ctx.beginPath();
+            ctx.moveTo(a, b);
+            ctx.lineTo(a + r * .95, b + r * .35);
+            ctx.lineTo(a, b + r * .7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(a, b);
+            ctx.lineTo(a, b + r * 1.2);
+            ctx.stroke();
+        } else {
+            const im = m.k === "carrot" ? art(A.treat) : m.k === "gift" ? art(A.gifts[m.o && m.o.kind] || A.treat) : m.k === "spring" ? art(A.carry && A.carry.jug) : sprite(m.k === "gold" ? "gold" : (A.goatKind ? A.goatKind(m.o, B) : "goat") + "Idle");
+            fit(im, cx - r * .74, cy - r * .74, r * 1.48, r * 1.48);
+        }
+        ctx.restore();
+    }
     function player(p) {
         const x = p.x * T, c = COLORS[p.i];
         if (p.role === "shepherd") {
@@ -339,10 +381,14 @@
                 const im = art(A.crown), w = T * .7;
                 if (im) ctx.drawImage(im, x - w / 2, y - T * 1.32, w, w * .7);
             }
+            if (p.jug && A.carry) {
+                const im = art(A.carry.jug);
+                if (im) ctx.drawImage(im, x + (p.face < 0 ? -.72 : .18) * T, y - T * .62, T * .54, T * .54);
+            }
             tag(p, x, y - h - (p.crown > 0 ? T * .16 : 0));
             return;
         }
-        if (p.role === "hound") return A.hound(ctx, p, B, T, {
+        if (A[p.role]) return A[p.role](ctx, p, B, T, {
             art: art,
             sprite: sprite,
             feet: feet,
@@ -444,7 +490,25 @@
                 bg: COLORS[e.p],
                 fg: e.p ? "#fff" : "#1d1b18"
             } : {};
-            if (e.k === "eat") {
+            if (e.k === "gild") {
+                pop(e.x, e.y, "+1", {
+                    ...c,
+                    big: true
+                });
+            } else if (e.k === "rage") {
+                pop(e.x, e.y - .6, W.rage, {
+                    bg: "#2f8f2a",
+                    fg: "#fff",
+                    big: true,
+                    life: 1.5
+                });
+                shake = .35;
+            } else if (e.k === "fill" || e.k === "splash") pop(e.x, e.y, W[e.k], {
+                ...c,
+                life: 1.5
+            }); else if (e.k === "scream" || e.k === "smash") pop(e.x, e.y - .9, W[e.k], {
+                life: 1.1
+            }); else if (e.k === "eat") {
                 pop(e.x, e.y, "+1", {
                     ...c,
                     big: true
@@ -551,13 +615,17 @@
             sprite: sprite,
             feet: feet,
             shadow: shadow,
-            time: time
+            time: time,
+            ctx: ctx,
+            art: art
         });
         if (B.per) all.push({
             y: B.per.y,
             f: () => persephone(B.per)
         });
         all.sort((a, b) => a.y - b.y).forEach(o => o.f());
+        for (const q of thoughts) thought(...q);
+        thoughts = [];
         if (flash > 0) {
             ctx.fillStyle = B.season === "winter" ? `rgba(225,240,250,${.5 * flash})` : `rgba(255,235,150,${.4 * flash})`;
             ctx.fillRect(0, 0, B.W * T, B.H * T);

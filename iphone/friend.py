@@ -26,4 +26,5 @@ while time.time() < end:
         if not got: print("closed"); break
         if got != told: told = got; print("told", got[-140:], flush=True)
     except (TimeoutError, socket.timeout): pass
+    except OSError: print("closed"); break
     time.sleep(0.15)

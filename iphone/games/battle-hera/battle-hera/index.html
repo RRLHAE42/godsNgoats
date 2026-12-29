@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gods N Goats</title>
+<script>window.BATTLE_GOD = "hera";</script>
+<link href="../../fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="battle.css">
+</head>
+<body>
+<main id="setup">
+  <header><img src="../terrain/art/brand/logo-small.png" alt="Gods N Goats"><div><h1>Battle mode</h1><p id="place"></p></div></header>
+  <div id="foe" class="row" role="group" aria-label="Who are you playing?"></div>
+  <div id="who"></div>
+  <p id="match" role="status"></p>
+  <div id="go"><button id="start" class="main">Start the round</button></div>
+  <div id="thumbs" hidden></div>
+  <details><summary>How it works</summary><ul id="rules"></ul></details>
+</main>
+<section id="stage" hidden aria-label="The maze">
+  <div id="bar">
+    <div class="side p0"><img alt=""><b class="score">0</b><span class="bag"></span></div>
+    <div id="clock"><img alt=""><b>1:30</b></div>
+    <button id="pause" aria-label="Pause">II</button>
+    <div class="side p1"><span class="bag"></span><b class="score">0</b><img alt=""></div>
+  </div>
+  <canvas id="game"></canvas>
+  <div id="pads"></div>
+  <div id="count" hidden></div>
+  <div id="sheet" hidden></div>
+</section>
+<script src="../terrain/floors.js"></script>
+<script src="../terrain/ponds.js"></script>
+<script src="../terrain/pens.js"></script>
+<script src="rules.js"></script>
+<script src="view.js"></script>
+<script src="pads.js"></script>
+<script src="link.js"></script>
+<script src="bots.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
