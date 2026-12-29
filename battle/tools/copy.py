@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-# Makes a copy of battle mode that runs by itself: python3 battle/tools/copy.py <new folder> [gods, comma between]
+# Makes a copy of battle mode that runs by itself: python3 battle/tools/copy.py <new folder> [gods, comma between] [app]
+# app: for the iPhone app. No site files; the QR code points at her site, and shows only once the site has battle mode.
 import sys, os, re, shutil
-root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); out = sys.argv[1]; gods = (sys.argv[2] if len(sys.argv) > 2 else "persephone").split(",")
+root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); out = sys.argv[1]; gods = (sys.argv[2] if len(sys.argv) > 2 else "persephone").split(","); app = "app" in sys.argv[3:]
 if os.path.exists(out): sys.exit("That folder is there already; give a new one.")
 def put(rel):
     a, b = os.path.join(root, rel), os.path.join(out, rel); os.makedirs(os.path.dirname(b), exist_ok=True)
     shutil.copytree(a, b, dirs_exist_ok=True) if os.path.isdir(a) else shutil.copy(a, b)
 for f in ["battle.css", "rules.js", "view.js", "pads.js", "qr.js", "wire.js", "link.js", "bots.js", "main.js"]: put("battle/" + f)
-if os.path.isdir(os.path.join(root, "battle/pad")) and os.listdir(os.path.join(root, "battle/pad")): put("battle/pad")
+if not app and os.path.isdir(os.path.join(root, "battle/pad")) and os.listdir(os.path.join(root, "battle/pad")): put("battle/pad")
 for f in ["floors.js", "ponds.js", "pens.js"]: put("terrain/" + f)
 html = open(os.path.join(root, "battle/index.html"), encoding="utf-8").read(); used = set(re.findall(r'\.\./(terrain/art/[\w./-]+)', html))
-for f in ["_worker.js", "_routes.json"]: shutil.copy(os.path.join(root, "battle/site", f), os.path.join(out, f))
+for f in [] if app else ["_worker.js", "_routes.json"]: shutil.copy(os.path.join(root, "battle/site", f), os.path.join(out, f))
 want = {"persephone": ["meadow-path", "snow-path", "mud", "ice"], "hades": ["purple-ash", "purple-mud"]}
 for g in gods:
     put("battle/" + g); js = open(os.path.join(root, "battle", g, "art.js"), encoding="utf-8").read()
@@ -19,7 +20,8 @@ for g in gods:
         for f in os.listdir(os.path.join(root, base)):
             if any(re.fullmatch(re.escape(n) + r"(-\d)?\.png", f) for n in want[g]): used.add(base + "/" + f)
 for u in used: put(u)
-page = lambda g, t: html.replace("<title>Gods N Goats: battle mode</title>", f"<title>{t}</title>\n<script>window.BATTLE_GOD = \"{g}\";</script>")
+host = " window.BATTLE_HOST = window.BATTLE_HOST || \"https://godsngoats.pages.dev/battle/\";" if app else ""
+page = lambda g, t: html.replace("<title>Gods N Goats: battle mode</title>", f"<title>{t}</title>\n<script>window.BATTLE_GOD = \"{g}\";{host}</script>")
 names = {"persephone": "Persephone's garden", "hades": "Hades' palace"}
 for g in gods: open(os.path.join(out, "battle", g + ".html"), "w", encoding="utf-8").write(page(g, "Gods N Goats battle: " + names[g]))
 shutil.copy(os.path.join(out, "battle", gods[0] + ".html"), os.path.join(out, "battle", "index.html"))
