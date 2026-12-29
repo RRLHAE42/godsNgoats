@@ -89,7 +89,7 @@
 // Loads before each level's own scripts. To add a god, add a line here and to the menu in gods/index.html.
 (() => {
   const GODS = [
-    ["persephone", "Persephone", "persephone"], ["pan", "Pan", "pan"], ["pan-v2", "Pan (version 2)", "pan"], ["hades", "Hades", "hades"], ["hades-v2", "Hades (version 2)", "hades"], ["hades-final", "Hades (final level)", "hades"], ["dionysus", "Dionysus", "dionysus"], ["dionysus-v2", "Dionysus (version 2)", "dionysus"], ["athena", "Athena", "athena"], ["athena-v2", "Athena (version 2)", "athena"], ["hera", "Hera", "", 1], ["hera-v2", "Hera (version 2)", "hera"], ["cernunnos", "Cernunnos", "cern"],
+    ["persephone", "Persephone", "persephone"], ["pan", "Pan", "pan"], ["pan-v2", "Pan (version 2)", "pan"], ["hades", "Hades", "hades"], ["hades-v2", "Hades (version 2)", "hades"], ["hades-final", "Hades (final level)", "hades"], ["dionysus", "Dionysus", "dionysus"], ["dionysus-v2", "Dionysus (version 2)", "dionysus"], ["athena", "Athena", "athena"], ["athena-v2", "Athena (version 2)", "athena"], ["hera", "Hera", "", 1], ["hera-v2", "Hera (version 2)", "hera"], ["hera-palace", "Hera (palace)", "hera"], ["cernunnos", "Cernunnos", "cern"],
     ["tapio", "Tapio", "tapio"], ["pachamama", "Pachamama", "pachamama"], ["sobek", "Sobek", "sobek"],
     ["baal", "Baal", "baal", 1], ["ahpuch", "Ah Puch", "ahpuch", 1], ["ganesha", "Ganesha", "", 1], ["brahma", "Brahma", "", 1],
     ["vishnu", "Vishnu", "", 1], ["shiva", "Shiva", "", 1], ["rama", "Rama", "", 1], ["hanuman", "Hanuman", "", 1],

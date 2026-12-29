@@ -570,10 +570,10 @@ function voiceNote(kind, n) {
       const f = n % 2 ? 196 : 220, lfo = AC.createOscillator(), lg = AC.createGain(); o.type = "sine"; o.frequency.setValueAtTime(f, t0);
       lfo.frequency.value = 5.5; lg.gain.value = 4; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t0); lfo.stop(t0 + .42);
       g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.14, t0 + .08); g.gain.setValueAtTime(.14, t0 + .28); g.gain.exponentialRampToValueAtTime(.0001, t0 + .4); o.start(t0); o.stop(t0 + .42);
-    } else if (kind === "deep") {   // Hades: a low, soft note (AI assumption)
+    } else if (kind === "deep") {   // a low, soft note (not used here)
       const f = [98, 110, 123, 131][n % 4]; o.type = "sine"; o.frequency.setValueAtTime(f, t0);
       g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.2, t0 + .03); g.gain.exponentialRampToValueAtTime(.0001, t0 + .36); o.start(t0); o.stop(t0 + .38);
-    } else if (kind === "woof") {   // Cerberus: a short low bark (AI assumption)
+    } else if (kind === "woof") {   // a short low bark (not used here)
       o.type = "square"; o.frequency.setValueAtTime(190 - (n % 3) * 20, t0); o.frequency.exponentialRampToValueAtTime(90, t0 + .12);
       g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.09, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + .14); o.start(t0); o.stop(t0 + .15);
     } else if (kind === "queen") {   // Hera: a clear, proud note that climbs (AI assumption)
@@ -874,7 +874,7 @@ function stepHera(dt) {
   }
 }
 // ---------- the peacock: on his perch in the middle of the room, his tail blinking; "every now and then it screams and it scares a goat" ----------
-// AI assumptions: every BIRD.EVERY seconds, and only once you are near enough to see it; he puffs up first, with a ring that shows how far it carries; one goat, the nearest.
+// AI assumptions: every BIRD.EVERY seconds, and only once you are near enough to see it; he shakes and puffs up first; one goat, the nearest.
 function stepBird(dt) {
   if (!bird) return; const b = bird; b.blink += dt;
   if (b.warn > 0) { if ((b.warn -= dt) <= 0) { b.warn = 0; b.scream = BIRD.SECS; popBig(b.x, b.y - .9, "SCREEEE!"); shake = Math.max(shake, .25); voiceNote("scream", 0);
@@ -1455,13 +1455,12 @@ function drawHera() {
   else im = sprite("heraStand");
   shadow(x, foot - T * .04, T * .34); drawFeet(im, x, foot + (jealous >= 0 ? T * .05 : 0), h, flip);
 }
-function drawBird() {   // the peacock on his perch; his tail blinks open and shut; before he screams he shakes and a ring shows how far it carries
+function drawBird() {   // the peacock on his perch; his tail blinks open and shut; before he screams he shakes and puffs up
   const b = bird; if (!b) return; const x = b.x * T, foot = (b.y + .5) * T, P = ASSETS.tall, up = foot - T * P.perchTop, c = b.blink % 4.2;
   const f = b.scream > 0 ? 0 : b.warn > 0 ? Math.floor(b.warn * 8) % 2 : c < 2.6 ? 0 : c < 2.85 ? 1 : c < 3.7 ? 2 : c < 3.95 ? 1 : 0;   // open, half, shut
-  if (b.warn > 0 || b.scream > 0) { const k = b.warn > 0 ? 1 - b.warn / BIRD.WARN : 1, R = BIRD.REACH * T, cy = b.y * T; ctx.save(); ctx.fillStyle = `rgba(47,143,208,${b.scream > 0 ? .26 : .1 + k * .1})`; ctx.beginPath(); ctx.arc(x, cy, R, 0, 7); ctx.fill(); ctx.setLineDash([T * .22, T * .16]); ctx.lineDashOffset = -time * T; ctx.strokeStyle = "#1f5fa8"; ctx.lineWidth = Math.max(2, T / 14); ctx.beginPath(); ctx.arc(x, cy, R, 0, 7); ctx.stroke();
-    if (b.scream > 0) { ctx.setLineDash([]); ctx.strokeStyle = "#fbf6e6"; for (let n = 0; n < 3; n++) { const p = ((BIRD.SECS - b.scream) * 1.8 + n / 3) % 1; ctx.globalAlpha = 1 - p; ctx.lineWidth = T * .07; ctx.beginPath(); ctx.arc(x, up - T * .5, p * R, 0, 7); ctx.stroke(); } } ctx.restore(); }
+  if (b.scream > 0) { const R = BIRD.REACH * T; ctx.save(); ctx.lineWidth = T * .07; for (let n = 0; n < 3; n++) { const p = ((BIRD.SECS - b.scream) * 1.8 + n / 3) % 1; ctx.globalAlpha = (1 - p) * .9; ctx.strokeStyle = n % 2 ? "#1f5fa8" : "#fbf6e6"; ctx.beginPath(); ctx.arc(x, up - T * .5, p * R, 0, 7); ctx.stroke(); } ctx.restore(); }   // sound rings, only while he screams (Kelly: no eye)
   shadow(x, foot - T * .05, T * .34); drawFeet(art(ASSETS.walls.perch), x, foot, T * P.perch, false);
-  const j = b.warn > 0 || b.scream > 0 ? Math.sin(time * 55) * T * .03 : 0; drawFeet(frameOf("birdFan", f), x + j, up, T * P.bird * (b.scream > 0 ? 1.12 : 1), false); if (b.scream > 0 && window.GNG_PLAYER === false) standIn(x, foot + T * .22);
+  const j = b.warn > 0 || b.scream > 0 ? Math.sin(time * 55) * T * .03 : 0; drawFeet(frameOf("birdFan", f), x + j, up, T * P.bird * (b.scream > 0 ? 1.14 : b.warn > 0 ? 1 + .1 * (1 - b.warn / BIRD.WARN) : 1), false); if (b.warn > 0) { ctx.save(); ctx.font = `800 ${T * .5}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = T * .1; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#ffd34a"; ctx.strokeText("!", x + T * .62, up - T * .8); ctx.fillText("!", x + T * .62, up - T * .8); ctx.restore(); } if (b.scream > 0 && window.GNG_PLAYER === false) standIn(x, foot + T * .22);
 }
 function draw() {
   ctx.fillStyle = "#1c2a4a"; ctx.fillRect(0, 0, VW, BH + VH);
