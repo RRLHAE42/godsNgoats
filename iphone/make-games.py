@@ -92,6 +92,13 @@ if len(sys.argv) > 5:                             # what the game asked for whil
 for p in list(out.rglob("*")):
     if p.suffix == ".svg":
         t = re.sub(r"<metadata>.*?</metadata>|<!--.*?-->|<title>.*?</title>", "", p.read_text(), flags=re.S); p.write_text(t)
+    elif p.suffix in (".jpg", ".jpeg"):      # the picture as it is, without the notes in front of it
+        b = p.read_bytes(); out_b, i = b[:2], 2
+        while b[i + 1] != 0xDA:
+            n = 2 + int.from_bytes(b[i + 2:i + 4], "big"); note = b[i + 1] == 0xFE or (0xE0 <= b[i + 1] <= 0xEF and b[i + 4:i + 8] != b"JFIF")
+            if not note: out_b += b[i:i + n]
+            i += n
+        was = Image.open(p).convert("RGB").tobytes(); p.write_bytes(out_b + b[i:]); assert Image.open(p).convert("RGB").tobytes() == was, p
     elif p.suffix == ".png":
         im = Image.open(p); im.load(); keep = im.convert("RGBA").tobytes(); b = io.BytesIO(); im.info = {k: v for k, v in im.info.items() if k == "transparency"}
         im.save(b, "PNG", optimize=True); again = Image.open(io.BytesIO(b.getvalue())); assert again.convert("RGBA").tobytes() == keep, p
