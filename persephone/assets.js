@@ -14,7 +14,7 @@ if (window.FLOORS) FLOORS.preload(["meadow-path", "snow-path", "mud", "ice", "de
 // I know to replace them."). Swap art/stand-ins/boulder.svg and boulder-winter.svg here (prop).
 window.ASSETS = {
   summer: {
-    land: "meadow", ground: { path: "meadow-path", on: { mud: "mud" } }, hedge: ["art/hedge.png"], fence: "../terrain/art/kit/fence-v2.png", fenceAlong: "../terrain/art/kit/fence-v2-along.png",
+    land: "meadow", ground: { path: "meadow-path", on: { mud: "mud" } }, hedge: ["art/hedge.png"], hedgeBloom: "art/hedge-magic.png", fence: "../terrain/art/kit/fence-v2.png", fenceAlong: "../terrain/art/kit/fence-v2-along.png",
     shrine: "art/shrine.png", pen: "../terrain/art/pens/summer/14-whole-pen-shut.png", pond: "art/pond-rim-open.png", pondDecor: "art/pond-lily-open.png", pondMedium: "art/pond-medium-open.png", pondLarge: "art/pond-large.png",
     prop: ["art/stand-ins/boulder.svg"], icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
   },

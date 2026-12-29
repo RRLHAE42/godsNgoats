@@ -66,3 +66,8 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - For the apps: `GNG.ending` is true while it plays, `GNG.state` still says "play", and `GNG.tap()` goes on once "Keep going" shows (it does nothing before).
 - Boulders: persephone/art/stand-ins/boulder.svg and boulder-winter.svg, line art for Kelly to replace. Persephone only.
 - Check: `node tools/checks/ending.cjs`.
+
+## The opening, again (Dec 29)
+- Kelly: "make it so that the walls bloom while she walks past it because you have the graphics for that." "The floor should bloom too, little flowers. So just little flowers everywhere." "when she leaves, the goats need to faint." "it's before they break out, so there shouldn't be goats next to her."
+- The walls are her own magic hedge (persephone/art/hedge-magic.png) over the plain one; the floor flowers are drawn in code. AI assumptions: it blooms about two squares around her as she walks, runs on over the whole garden while she talks, goes with the snow, and comes back with her until you take over. In play the walls stay as they were.
+- No goat is out before the break-out: her picture with the goats in it is not used in the opening, and her line is now "Flowers! Carrots! / Oops. More carrots." (AI assumption). When Hades takes her the view cuts to the pen, every goat faints (2.4 seconds, AI assumption), then snow. No line moved.

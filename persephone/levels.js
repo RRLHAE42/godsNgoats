@@ -190,8 +190,8 @@ window.SPEECH = {
   lines: {
     // the intro, which plays by itself (Dec 29); the order, the pictures and the times are in window.INTRO below
     introLand: { who: "storyteller", text: ["Long ago, in Greece, there was", "a garden where it was always summer."], when: "the whole map slides by" },
-    introGod: { who: "storyteller", text: ["It belongs to Persephone.", "Whatever she walks past, grows."], when: "she strolls and flowers come up behind her" },
-    introGrow: { who: "persephone", face: "glad", text: ["Flowers! Carrots!", "Oops. Another goat."], when: "a goat appears beside her: her blessing" },
+    introGod: { who: "storyteller", text: ["It belongs to Persephone.", "Whatever she walks past, grows."], when: "she strolls; the walls and the floor bloom beside her" },
+    introGrow: { who: "persephone", face: "glad", text: ["Flowers! Carrots!", "Oops. More carrots."], when: "the bloom runs out from her over the whole garden (Dec 29: no goats out before they break out)" },
     introHades: { who: "storyteller", text: ["But every year her husband Hades", "takes her down to the underworld."], when: "Hades comes for her" },
     introWinter: { who: "storyteller", text: ["Her mother, Demeter, misses her", "so much that winter comes."], when: "she is gone and the garden turns to snow" },
     introSpring: { who: "persephone", face: "glad", text: ["I'm back! Mother,", "you can stop the snow."], when: "she comes back and it is summer again" },
@@ -239,9 +239,14 @@ window.SPEECH = {
 //    line   the words (an id in SPEECH.lines)    wait   seconds before they start
 //    see    where the view goes: "map" the whole garden slides by, "god" on her, "pen" on the goats, "run" after the goats, "hero" on you
 //    title  a big name and a small one, over the picture
-//    act    what happens: "stroll", "grow", "taken", "back", "smell", "bang"
+//    act    what happens: "stroll" (walls and floor bloom beside her), "grow" (the bloom runs on), "taken", "swoon" (the goats faint in their
+//           pen), "snow", "back" (everything blooms again), "smell", "bang"
+//    cut    true: the view jumps there instead of sliding
 //  replay: the beat a round starts from once the story has been told on this visit to the page.
-//  AI assumptions: every word but the premise, the order inside her story, the times, the short version on a replay.
+//  Kelly, Dec 29: "make it so that the walls bloom while she walks past it because you have the graphics for that." "the floor
+//  should bloom too, little flowers. So just little flowers everywhere." "when she leaves, the goats need to faint." "it's before
+//  they break out, so there shouldn't be goats next to her". The walls are her own magic hedge (assets.js, hedgeBloom).
+//  AI assumptions: how far and how fast the bloom goes, that it lasts until snow and is back for the rest, every word but the premise, the order inside her story, the times, the short version on a replay.
 // ============================================================
 window.INTRO = {
   beats: [
@@ -249,7 +254,8 @@ window.INTRO = {
     { id: "god", see: "god", line: "introGod", wait: .3, act: "stroll", title: ["Persephone", "goddess of spring"] },
     { id: "grow", see: "god", line: "introGrow", act: "grow" },
     { id: "hades", see: "god", line: "introHades", act: "taken" },
-    { id: "winter", see: "god", line: "introWinter", wait: .5 },
+    { id: "swoon", see: "pen", act: "swoon", cut: true, secs: 2.4 },
+    { id: "winter", see: "god", line: "introWinter", wait: .5, act: "snow", cut: true },
     { id: "spring", see: "god", line: "introSpring", wait: .8, act: "back" },
     { id: "pen", see: "pen", line: "introPen", wait: 1.1 },
     { id: "smell", see: "pen", line: "sniff", wait: .4, act: "smell" },
