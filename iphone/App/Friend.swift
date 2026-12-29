@@ -169,6 +169,7 @@ final class Friend {
     }
     private func hear(_ m: [String: Any]) {
         if let r = m["role"] as? String, r.count < 20, r.allSatisfy({ $0.isASCII && $0.isLetter }) { tell?("LINK.role(\"\(r)\")") }
+        if m["again"] != nil { tell?("LINK.more()") }
         guard let x = (m["x"] as? NSNumber)?.doubleValue, let y = (m["y"] as? NSNumber)?.doubleValue, x.isFinite, y.isFinite else { return }
         let a = (m["a"] as? NSNumber)?.boolValue ?? false
         move = String(format: "LINK.from(%.2f,%.2f,%@)", max(-1, min(1, x)), max(-1, min(1, y)), a ? "true" : "false"); pump()

@@ -13,6 +13,9 @@
         e.onerror = no;
         document.body.append(e);
     });
+    for (const f of (window.BATTLE_FILES || {
+        hades: [ "thorn-hedge.js", "soul-lakes.js" ]
+    })[god] || []) await script(god + "/" + f);
     await script(god + "/god.js");
     await script(god + "/art.js");
     VIEW.use(ART);
@@ -61,6 +64,7 @@
         siren: "Sing",
         hound: "Howl"
     };
+    const face = i => i && roles[0] === roles[1] && ART.faces2 && ART.faces2[roles[i]] || ART.faces[roles[i]];
     const onTV = () => !!(window.GNG_APP && GNG_APP.onTV), place = () => {
         touch = !onTV();
         how[0] = onTV() ? "app" : "screen";
@@ -172,6 +176,10 @@
                 roles[1] = LINK.wants;
                 LINK.wants = null;
             }
+            if (LINK.again) {
+                LINK.again = false;
+                if (state === "done") return begin();
+            }
             if (state === "setup") look(); else if (state === "play" && how[1] === "phone" && !LINK.on) pause("Player 2's phone dropped out", "It joins again by itself when they open the page. The game waits."); else if (state === "paused" && LINK.on && droppedOut) {
                 droppedOut = false;
                 resume();
@@ -255,7 +263,6 @@
         };
     };
     function begin() {
-        LINK.quiet();
         B = window.B = BATTLE.make(GOD, roles.slice(), Math.random() * 1e9 | 0);
         VIEW.reset();
         state = "play";
@@ -275,7 +282,7 @@
         }) : null);
         [ "p0", "p1" ].forEach((c, i) => {
             const m = $("bar").querySelector("." + c + ">img");
-            VIEW.face(ART.faces[roles[i]], ART.crop[roles[i]], i && roles[0] === MON && roles[1] === MON && MON === "siren").then(u => {
+            VIEW.face(face(i), ART.crop[roles[i]]).then(u => {
                 m.src = u;
             });
         });
@@ -362,7 +369,7 @@
             const f = el("div", "faces");
             [ 0, 1 ].forEach(i => {
                 const d = el("div", "c" + i + (w >= 0 && w !== i ? " lost" : "")), im = el("img");
-                im.src = ART.faces[roles[i]];
+                im.src = face(i);
                 im.alt = "";
                 d.append(im, String(S[i]));
                 f.append(d);

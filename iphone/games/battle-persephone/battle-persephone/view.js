@@ -19,49 +19,6 @@
         if (!a) return null;
         return art(a.f[a.f.length > 1 ? Math.floor(t * (a.fps || 6)) % a.f.length : 0]);
     }
-    const dyed = new Map;
-    function dye(im) {
-        if (!im) return im;
-        if (dyed.has(im.src)) return dyed.get(im.src);
-        const c = document.createElement("canvas");
-        c.width = im.width;
-        c.height = im.height;
-        const x = c.getContext("2d", {
-            willReadFrequently: true
-        });
-        x.drawImage(im, 0, 0);
-        let d;
-        try {
-            d = x.getImageData(0, 0, c.width, c.height);
-        } catch (_) {
-            dyed.set(im.src, im);
-            return im;
-        }
-        const a = d.data;
-        for (let i = 0; i < a.length; i += 4) {
-            if (a[i + 3] < 8) continue;
-            const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), v = hi - lo;
-            if (v < .12) continue;
-            let h = hi === r ? ((g - b) / v + 6) % 6 : hi === g ? (b - r) / v + 2 : (r - g) / v + 4;
-            h *= 60;
-            const l = (hi + lo) / 2, s = v / hi;
-            let H = null;
-            if (h > 16 && h < 58 && s > .6) H = h + 238; else if (h > 150 && h < 215) H = h + 130;
-            if (H == null) continue;
-            H %= 360;
-            const f = n => {
-                const k = (n + H / 60) % 6;
-                return hi - v * Math.max(0, Math.min(k, 4 - k, 1));
-            };
-            a[i] = f(5) * 255;
-            a[i + 1] = f(3) * 255;
-            a[i + 2] = f(1) * 255;
-        }
-        x.putImageData(d, 0, 0);
-        c.src = im.src + "#2";
-        dyed.set(im.src, c);
-        return c;
-    }
     const lined = new Map;
     function outline(im, color, h) {
         const key = im.src + color + Math.round(h);
@@ -121,7 +78,7 @@
     const mono = (s, w = 700) => `${w} ${s}px Inter, system-ui, sans-serif`;
     function drawStill() {
         const S = A[B.season], main = ctx, pond = B.season === "winter" ? "frozen" : B.god.winter && B.seasonT <= 5 && B.state === "play" ? "freezing" : "summer";
-        const floors = [ S.ground.path, ...Object.values(S.ground.on) ].flatMap(n => FLOORS.files(n)).filter(f => FLOORS.get(f)).length, d = VIEW.dpr, key = [ B.season, pond, T, d, VIEW.fresh, floors, A.key ? A.key(B) : "" ].join();
+        const floors = [ S.ground.path, ...Object.values(S.ground.on) ].flatMap(n => Array.isArray(n) ? n : FLOORS.files(n)).filter(f => FLOORS.get(f)).length, d = VIEW.dpr, key = [ B.season, pond, T, d, VIEW.fresh, floors, A.key ? A.key(B) : "" ].join();
         if (key !== stillKey) {
             stillKey = key;
             still = still || document.createElement("canvas");
@@ -143,7 +100,11 @@
                 kind: (x, y) => B.grid[y * B.W + x],
                 wall: (x, y) => B.at(x, y) === "wall"
             });
-            for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) if (B.at(x, y) === "wall" && !B.pens.some(b => PENS.onRing(b, x, y))) {
+            if (A.walls) A.walls(ctx, B, T, {
+                art: art,
+                fit: fit,
+                time: time
+            }); else for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) if (B.at(x, y) === "wall" && !B.pens.some(b => PENS.onRing(b, x, y))) {
                 ctx.fillStyle = S.hedgeBase;
                 ctx.fillRect(x * T, y * T + T * .15, T + .5, T * .75);
                 fit(art(S.hedge[hash(Math.min(x, B.W - 1 - x), y) % S.hedge.length]), x * T - T * .04, y * T - T * .02, T * 1.08, T * 1.04);
@@ -161,7 +122,7 @@
     }
     function drawPens(dt) {
         B.pens.forEach((b, i) => {
-            const near = B.players.some(p => (p.role === "shepherd" && (B.roles.filter(r => r === "shepherd").length === 1 || p.i === i) || p.role === "hound" && p.i === i) && Math.hypot(p.x - b.door.x - .5, p.y - b.door.y - .5) < 1.5) || B.goats.some(g => g.st === "exit" && g.door === i || (g.st === "homing" || g.st === "herded") && g.door === i && Math.hypot(g.x - b.door.x - .5, g.y - b.door.y - .5) < 1.3);
+            const near = B.players.some(p => B.mayPen(p, i) && Math.hypot(p.x - b.door.x - .5, p.y - b.door.y - .5) < 1.5) || B.goats.some(g => g.st === "exit" && g.door === i || B.roles[i] === "hound" && B.players[i].sleep > 0 || (g.st === "homing" || g.st === "herded") && g.door === i && Math.hypot(g.x - b.door.x - .5, g.y - b.door.y - .5) < 1.3);
             gate[i] += ((near ? 1 : 0) - gate[i]) * Math.min(1, dt * 9);
             ctx.save();
             if (i) {
@@ -177,9 +138,7 @@
                 shadow: shadow,
                 time: time
             });
-            const own = B.roles.filter(r => r === "shepherd").length === 1 ? B.players.find(p => p.role === "shepherd") : B.players[i];
-            if (B.duel === "siren-siren") return;
-            const mine = own.role === "shepherd" || own.role === "hound" && own.i === i ? own : null;
+            const mine = B.players.find(p => B.mayPen(p, i));
             if (!mine) return;
             const x = (b.x + (i ? 2.42 : -.42)) * T, y = (b.y - .62) * T, w = T * .62 * (i ? -1 : 1);
             ctx.save();
@@ -307,7 +266,7 @@
     function goat(g) {
         if (g.st === "eaten") return;
         const x = g.x * T, y = (g.y + .3) * T, down = g.st === "faint", scared = [ "lured", "bolt", "herded" ].includes(g.st) || g.fear > 55, hop = g.hopT > 0 ? Math.abs(Math.sin(g.hopT * 12)) * T * .2 : 0;
-        const small = g.st === "in" ? .92 : 1;
+        const small = g.st === "in" ? A.inPenSize || .92 : 1;
         shadow(x, y, T * .3 * small);
         if (g.st === "follow") {
             ctx.save();
@@ -399,7 +358,7 @@
         ctx.save();
         ctx.translate(x, y + (p.sing ? Math.sin(time * 5) * T * .04 : 0));
         ctx.scale(big, big);
-        feet(p.i && B.duel === "siren-siren" ? A.sprites2 ? sprite(pose + "2", time) : dye(sprite(pose, time)) : sprite(pose, time), 0, 0, h, pose === "sirenWander" && p.face < 0, 1, c);
+        feet(sprite(pose + (A.sprites2 && p.i && B.duel === "siren-siren" ? "2" : ""), time), 0, 0, h, pose === "sirenWander" && p.face < 0, 1, c);
         ctx.restore();
         if (p.full > 0 && !busy) {
             dial(x + T * .55, y - T * .5, T * .21, 1 - p.full / B.T.siren.full, "#ff7ba8");
@@ -422,7 +381,12 @@
     function persephone(o) {
         const x = o.x * T, y = (o.y + .45) * T, s = o.scene;
         if (o.gone && !s) return;
-        shadow(x, y - T * .07, T * .38);
+        if (!s || s.t > .3) shadow(x, y - T * .07, T * .38);
+        if (A.visitor) return A.visitor(ctx, o, B, T, {
+            sprite: sprite,
+            feet: feet,
+            time: time
+        });
         if (s && s.k === "leave") {
             if (s.t < 1.3) feet(sprite("hadesKiss"), x, y, T * 1.75); else feet(sprite("hadesPoof"), x, y, T * 1.7 * (1 + (s.t - 1.3) * .3), false, Math.max(0, 1 - (s.t - 1.3) / .9));
             return;
@@ -522,7 +486,7 @@
                 life: 1
             }); else if (e.k === "more") pop(B.W / 2, 1.6, W.more, {
                 life: 1.4
-            }); else if (e.k === "wake") pop(e.x, e.y, W.wake, {
+            }); else if (e.k === "wake" || e.k === "sleep" || e.k === "free" || e.k === "arrive") pop(e.x, e.y, W[e.k], {
                 life: 1.6
             });
             if (VIEW.sound) VIEW.sound(e);
@@ -583,6 +547,12 @@
             y: p.y + .1,
             f: () => player(p)
         })) ];
+        if (A.others) A.others(B, T, all, {
+            sprite: sprite,
+            feet: feet,
+            shadow: shadow,
+            time: time
+        });
         if (B.per) all.push({
             y: B.per.y,
             f: () => persephone(B.per)
@@ -592,6 +562,7 @@
             ctx.fillStyle = B.season === "winter" ? `rgba(225,240,250,${.5 * flash})` : `rgba(255,235,150,${.4 * flash})`;
             ctx.fillRect(0, 0, B.W * T, B.H * T);
         }
+        if (A.dark) A.dark(ctx, B, T, dt);
         drawPops(dt);
         ctx.restore();
     }
@@ -602,11 +573,12 @@
         for (const s of [ "summer", "winter" ]) if (A[s]) {
             A[s].hedge.forEach(load);
             load(A[s].shrine);
-            FLOORS.preload([ A[s].ground.path, ...Object.values(A[s].ground.on) ]);
+            [ A[s].ground.path, ...Object.values(A[s].ground.on) ].forEach(n => Array.isArray(n) ? n.forEach(FLOORS.get) : FLOORS.preload([ n ]));
         }
         for (const s of Object.values(A.sprites)) s.f.forEach(load);
         [ A.treat, A.crown, A.narcissus, ...Object.values(A.gifts), ...A.more || [] ].forEach(load);
-        PENS.files.forEach(load);
+        PENS.files.filter(f => !/whole-pen/.test(f) && (A.winter || !/winter/.test(f))).forEach(load);
+        if (A.page) for (const [k, v] of Object.entries(A.page)) document.documentElement.style.setProperty("--" + k, v);
     }
     function warm(god) {
         if (!window.PONDS || !god.winter || A.drawPonds) return;
@@ -621,11 +593,11 @@
         };
         setTimeout(next, 400);
     }
-    const face = (src, box, second) => new Promise(ok => {
+    const face = (src, box) => new Promise(ok => {
         const im = load(src), go = () => {
             const c = document.createElement("canvas");
             c.width = c.height = 96;
-            const i = second ? dye(im) : im, w = box[2] * i.width, h = box[3] * i.height, s = Math.max(w, h);
+            const i = im, w = box[2] * i.width, h = box[3] * i.height, s = Math.max(w, h);
             c.getContext("2d").drawImage(i, box[0] * i.width - (s - w) / 2, box[1] * i.height - (s - h) / 2, s, s, 0, 0, 96, 96);
             try {
                 ok(c.toDataURL());
@@ -638,7 +610,6 @@
     window.VIEW = {
         warm: warm,
         face: face,
-        dye: dye,
         draw: draw,
         use: use,
         art: art,

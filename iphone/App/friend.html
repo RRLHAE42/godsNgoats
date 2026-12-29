@@ -41,7 +41,8 @@ button[aria-pressed=true]{background:#a259ff;color:#fff}#set button[aria-pressed
     $("say").textContent = bye ? "Another phone took over." : !on ? "Joining the game" : s === "choose" ? "You're player 2" : playing ? `You: ${now.score[1]}\nThem: ${now.score[0]}` : s === "over" || s === "done" ? (now.winner === 1 ? "You win!" : now.winner === 0 ? "They win this one!" : "It's a draw!") : s === "paused" ? "Paused" : "You're in";
     $("more").textContent = bye ? "Scan the code again to come back." : !on ? "Both phones need the same Wi-Fi, and the game open on the first one." : s === "choose" ? "Pick who you are, and how you steer. The first phone starts the round." : playing ? (now.role === "shepherd" ? `Carrots: ${now.bag}` : "") : now.goal && s ? now.goal : "Look at the big screen.";
     $("roles").hidden = $("set").hidden = !(on && s === "choose"); $("pads").hidden = !on || s === "choose";
-    buttons($("roles"), Object.entries(names).map(([r, n]) => [n, r === now.role, () => tell({ role: r })]));
+    const over = on && s === "done"; if (over) $("roles").hidden = false;
+    buttons($("roles"), over ? [["Play again", false, () => tell({ again: 1 })]] : Object.entries(names).map(([r, n]) => [n, r === now.role, () => tell({ role: r })]));
     buttons($("set"), [["Joystick", kind === "joystick", () => set("kind", "joystick")], ["Arrows", kind === "arrows", () => set("kind", "arrows")], ["On the left", hand === "left", () => set("hand", "left")], ["On the right", hand === "right", () => set("hand", "right")]]);
     if (btn.textContent !== (now.act || (me ? "Go" : ""))) btn.textContent = now.act || ""; btn.style.opacity = playing ? 1 : .35; stick.style.opacity = playing ? 1 : .35; place();
   }

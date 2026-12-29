@@ -3,3 +3,4 @@ persephone-b | Persephone | The newest version. | thumb | many | One player
 persephone-a | Persephone A | The first version with full art. | tilt | many | One player
 goat-tilt | Goat Tilt | The first rough version: plain shapes, one maze. | tilt | one | One player
 battle-persephone | Persephone | Shepherd or Siren. A second phone joins with a code. | thumb | many | Battle mode
+battle-hades | Hades | Shepherd or Cerberus. A second phone joins with a code. | thumb | many | Battle mode

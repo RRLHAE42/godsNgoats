@@ -24,6 +24,7 @@ window.LINK = (() => {
         on: false,
         out: none(),
         wants: null,
+        again: false,
         start(opts) {
             o = opts;
         },
@@ -90,6 +91,10 @@ window.LINK = (() => {
         },
         role(r) {
             L.wants = r;
+            change();
+        },
+        more() {
+            L.again = true;
             change();
         }
     };

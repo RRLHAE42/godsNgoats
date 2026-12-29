@@ -16,15 +16,15 @@ for name in ("og-image.png", "logo.png", "apple-touch-icon.png", "favicon-32.png
 BATTLE = gid.startswith("battle-")
 if BATTLE:      # two players: the page of one god, with the app's own link to the other player's phone in place of the website's
     d = out / gid; god = gid.split("-", 1)[1]
-    for f in ("bots.js", "qr.js"): (d / f).unlink(missing_ok=True)
+    for f in ("bots.js", "qr.js", "wire.js"): (d / f).unlink(missing_ok=True)
     for f in d.glob("*.html"):
         if f.name != god + ".html": f.unlink()
     for f in d.iterdir():
         if f.is_dir() and f.name != god: shutil.rmtree(f)
     s = (d / f"{god}.html").read_text(); (d / f"{god}.html").unlink()
-    s = re.sub(r'<link rel="(?:icon|preconnect)"[^>]*>\n?|<meta name="(?:description|claude:)[^>]*>\n?|<script src="(?:bots|qr)\.js"></script>\n?', "", s)
+    s = re.sub(r'<link rel="(?:icon|preconnect)"[^>]*>\n?|<meta name="(?:description|claude:)[^>]*>\n?|<script src="(?:bots|qr|wire)\.js"></script>\n?', "", s)
     s, k = re.subn(r'<link href="https://fonts\.googleapis\.com[^>]*>', '<link href="../../fonts/fonts.css" rel="stylesheet">', s); assert k == 1
-    s = re.sub(r"<title>[^<]*", "<title>Gods N Goats", s); s, k = re.subn(r"<details>.*?</details>\n?", lambda m: m.group(0), s, flags=re.S)
+    s = re.sub(r"<title>[^<]*", "<title>Gods N Goats", s); s = re.sub(r' window\.BATTLE_HOST = [^;]*;(?=</script>)', "", s); assert "https://" not in s
     assert f'BATTLE_GOD = "{god}"' in s; (d / "index.html").write_text(s)
     shutil.copy(here / "battle-link.js", d / "link.js"); m = (d / "main.js").read_text()
     def put(a, b):

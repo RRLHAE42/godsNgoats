@@ -69,7 +69,19 @@
             spawnGoats: one("spawn-goats"),
             comesBack: one("comes-back"),
             hadesKiss: one("hades-kiss"),
-            hadesPoof: one("hades-poof")
+            hadesPoof: one("hades-poof"),
+            sirenIdle2: one("siren-violet/idle"),
+            sirenWander2: {
+                ...one("siren-violet/wander-a", "siren-violet/wander-b"),
+                fps: 3
+            },
+            sirenSing2: one("siren-violet/sing"),
+            sirenChomp2: one("siren-violet/chomp"),
+            sirenEat2: one("siren-violet/eat")
+        },
+        sprites2: true,
+        faces2: {
+            siren: C + "siren-violet/sing.png"
         },
         faces: {
             shepherd: C + "shep-front.png",

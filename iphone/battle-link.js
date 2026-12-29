@@ -5,7 +5,7 @@ window.LINK = (() => {
   let o = {}, at = null, said = "", want = false; const none = () => ({ x: 0, y: 0, act: false });
   const change = () => { if (o.change) o.change(); };
   const L = {
-    can: true, on: false, out: none(), wants: null,
+    can: true, on: false, out: none(), wants: null, again: false,
     start(opts) { o = opts; }, quiet() {},
     open() { if (!want) { want = true; send({ do: "open" }); } },
     close() { if (want) { want = false; L.on = false; L.out = none(); at = null; send({ do: "close" }); } },
@@ -19,7 +19,7 @@ window.LINK = (() => {
     },
     // from the app
     at(i) { at = i; change(); }, joined(on) { if (on === L.on) return; L.on = on; L.out = none(); said = ""; change(); },
-    from(x, y, act) { L.out.x = x; L.out.y = y; L.out.act = act; }, role(r) { L.wants = r; change(); }
+    from(x, y, act) { L.out.x = x; L.out.y = y; L.out.act = act; }, role(r) { L.wants = r; change(); }, more() { L.again = true; change(); }
   };
   return L;
 })();
