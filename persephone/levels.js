@@ -185,7 +185,7 @@ window.SPEECH = {
     siren: { row: "top", bg: "#fbd5e3", line: "#961e46", faceBg: "#fbd5e3", pace: { word: 0.42, gap: 0.7 }, sound: "sung",
       faces: { sing: ["art/clean/siren-sing.png", 0.320, 0.121, 0.396, 0.393], sweet: ["art/clean/siren-idle.png", 0.202, 0.055, 0.656, 0.407], chomp: ["art/clean/siren-chomp.png", 0.312, 0.135, 0.413, 0.407] } },
     goat: { row: "top", bg: "#ffffff", line: "#0b0805", faceBg: "#fbf6e6", pace: { word: 0.07, think: 0.7, gap: 0.5 }, sound: "bleat",
-      faces: { blank: ["art/clean/goat-idle.png", 0.292, 0.017, 0.721, 0.667], scared: ["art/clean/goat-scared.png", 0.308, 0.017, 0.687, 0.667] } }
+      faces: { blank: ["art/goat-2/stand.png", 0.36, 0.05, 0.64, 0.585], scared: ["art/goat-2/scared.png", 0.36, 0.08, 0.62, 0.545] } }
   },
   lines: {
     // the intro, which plays by itself (Dec 29); the order, the pictures and the times are in window.INTRO below
@@ -222,9 +222,17 @@ window.SPEECH = {
     pom: { who: "storyteller", text: ["Watch out for pomegranates!", "Hades captures goats that eat them."], when: "you walk over one, in any season; again if you step on one 20 seconds later or more (Kelly's words)" },
     myth1: { who: "storyteller", text: ["Persephone once ate pomegranate seeds", "down in the underworld."], when: "the first goat that eats one (the game waits)" },
     myth2: { who: "storyteller", text: ["So part of every year she's Hades' queen.", "Now he gets your goat, too."], when: "right after" },
-    short: { who: "storyteller", text: ["You're short on goats now.", "Persephone can make more."], when: "the first goat you lose, in summer" },
-    shortWinter: { who: "storyteller", text: ["You're short on goats now. In spring,", "Persephone can make more."], when: "the same, in winter" },
-    pull: { who: "storyteller", text: ["Stand still in the pen and a few", "will come out. Take them to Persephone."], when: "you're short and every goat left is in the pen; again every 20 seconds" },
+    // what's still needed (Dec 29). Kelly: "you had six goats to start. Now one's missing. Take one to Persephone to fill in the gap." "it should
+    // tell the math". {goal}, {short}, {out} are the round's numbers in words; a [one|many] pair picks by the number before it. The rest of the words are AI assumptions
+    math: { who: "storyteller", text: ["You started with {goal} goats.", "{Short} [is|are] missing."], when: "you lose a goat for good, every time" },
+    fill: { who: "storyteller", text: ["Take one to Persephone", "to fill the [gap|gaps]."], when: "right after, in summer" },
+    fillWinter: { who: "storyteller", text: ["Persephone's back in spring. Then", "take one to her to fill the [gap|gaps]."], when: "right after, in winter" },
+    toHer: { who: "storyteller", text: ["You're {short} short. Follow the", "arrow and take them to Persephone."], when: "you're short, with goats, and she's here" },
+    toHerWait: { who: "storyteller", text: ["Persephone's away till spring.", "Keep a goat with you."], when: "you're short, with goats, in winter" },
+    grab: { who: "storyteller", text: ["You're {short} short. Grab a goat", "and take it to Persephone."], when: "you're short, with no goats, and some are still out" },
+    fetch: { who: "storyteller", text: ["You're {short} short. Go stand still", "in the pen and a goat comes out."], when: "you're short and every goat left is in the pen" },
+    again: { who: "storyteller", text: ["That's {goal} again.", "Now bring them home."], when: "Persephone has made up the number" },
+    find: { who: "storyteller", text: ["{Out} [goat is|goats are] still out there.", "Follow the arrow."], when: "you've wandered a while with goats still out" },
     wheat: { who: "storyteller", text: ["Demeter's wheat. The next season", "won't knock your goats over."], when: "you find it" },
     end: { who: "storyteller", text: ["Goats are still dumb.", "But they're home."], when: "the end card, when every goat is home" }
   }
@@ -270,9 +278,13 @@ window.INTRO = {
 //  THE ENDING (Dec 29). Kelly: "It needs a better success screen when all the goats are home. Maybe like a little animation that
 //  pans back over there and shows them safe in the pen or something."
 //  AI assumptions: the shepherd walks out and shuts the gate, the goats hop as they are counted, flowers fall, one goat faints
-//  from joy, and "Keep going" opens the usual card. Finishing with fewer goats gets the same walk back, without the flowers.
+//  from joy, and "Keep going" opens the usual card.
 // ============================================================
-window.ENDING = { all: "All {n} goats home!", more: "{n} goats home!", some: "{n} of {goal} goats home", safe: "Safe and sound in their pen.", started: "You started with {goal}.", line: "end", button: "Keep going" };
+//  Kelly, later that day: "Is there a success screen and a fail screen?" "Five of six [goats], better luck next time. And then... when you
+//  finish six of six goats, good job type of thing." Both open with the count, go back to the pen and count the goats there. The short one
+//  is dusk, with a pale goat for each one missing (AI assumption), and says what happened to them.
+window.ENDING = { count: "{N} of {goal} goats.", none: "none of {goal} goats.", good: "Good job!", more: "Even better!", bad: "Better luck next time.", line: "end", button: "Keep going",
+  made: "{N} [was|were] Persephone's idea.", time: "The clock ran out.", out: "{N} [is|are] still out there.", siren: "The Siren ate {n}.", hades: "Hades has {n}.", ice: "The ice got {n}." };
 
 // ============================================================
 //  HOOKS FOR THE iPHONE TV APP (Dec 27, AI assumption: names and shapes). Another app can drive this level:

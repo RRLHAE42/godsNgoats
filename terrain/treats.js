@@ -53,7 +53,7 @@ window.TERRAIN.treats = function (env) {
     feed(g) {
       if (g.won) return true;
       if (TR.free()) { g.won = true; stat.free++; env.pop(g.x, g.y, "ooh, flowers!"); return true; }   // no treat spent, so no -1
-      if (bag > 0) { bag--; g.won = true; bump = .5; stat.eaten++; fly.push({ g, t: 0, x: env.hero().x, y: env.hero().y - .5 }); env.pop(g.x, g.y, "\u22121"); env.pop(g.x, g.y - .5, "crunch!");   /* Kelly, Dec 29: a little -1, like the +1 on pickup */ if (env.sound) env.sound("eat"); return true; }
+      if (bag > 0) { bag--; g.won = true; g.eatT = 1.4; bump = .5; stat.eaten++; fly.push({ g, t: 0, x: env.hero().x, y: env.hero().y - .5 }); env.pop(g.x, g.y, "\u22121"); env.pop(g.x, g.y - .5, "crunch!");   /* Kelly, Dec 29: a little -1, like the +1 on pickup */ if (env.sound) env.sound("eat"); return true; }
       if (S && !S.done && g.sniffs) return false;   // busy sniffing the wall
       if ([...items].some(([i, o]) => o.kind === "treat" && Math.hypot(mid(i).x - g.x, mid(i).y - g.y) < 2.5)) return false;   // it has seen the one on the ground
       g.face = Math.sign(g.x - env.hero().x) || -g.face; empty = .8;

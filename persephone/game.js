@@ -59,7 +59,7 @@ const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length 
 // ---------- state ----------
 let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
 let levelT = 0, per = null, perHome = new Set(), puffs = [], season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
-let poms = [], myth = null, goal = 0, visit = null, wasShort = false, pullT = 0, sirenMet = false;   // pomegranates; the myth being told; the number to bring home; this visit to the pen
+let poms = [], myth = null, goal = 0, visit = null, sirenMet = false;   // pomegranates; the myth being told; the number to bring home; this visit to the pen
 let petals = [];   // flowers that spring up behind the shepherd while the flower crown is on
 let usedShrines = new Set();   // version 2 (AI assumption): a shrine turns gold once used, and works again as often as you like
 const keys = new Set();
@@ -130,7 +130,7 @@ function loadLevel(i) {
     burst: (x, y) => { for (let k = 0; k < 8; k++) puffs.push({ x, y, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.5 - .5, life: .6 }); },
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: id => speak(id, null) }) : null;
   if (TR && TR.sniff) { const g = goats.find(g => idx(g.x, g.y) === TR.sniff.goatAt); if (g) { g.sniffs = true; g.x += TR.sniff.push[0] * .16; g.y += TR.sniff.push[1] * .16; g.face = TR.sniff.push[0] || 1; } }
-  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; wasShort = false; pullT = 0; sirenMet = false;
+  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false;
   penBox = box("P"); makePush(); pondBox = box("O");
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   document.body.classList.remove("winter");
@@ -622,8 +622,11 @@ function voiceNote(kind, n) {
 // a line waiting behind another is dropped if it waited more than 3 s (it was about a moment that has passed); a tap while
 // words are still arriving shows the rest at once, a tap on a whole line closes it.
 let talk = null, talkQ = [], heard = new Set();
-function makeLine(id, at) {
-  const L0 = SPEECH.lines[id]; if (!L0) return null;
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"], numWord = n => NUM[n] || String(n), cap = s => s[0].toUpperCase() + s.slice(1);
+// "{Short} [is|are] missing": {name} is the number in words ({Name} with a capital), [one|many] picks by the last number named, or by n
+const fillIn = (s, v, n) => s.replace(/\{(\w+)\}|\[([^|\]]*)\|([^\]]*)\]/g, (m, k, a, b) => { if (k == null) return n === 1 ? a : b; const x = v[k.toLowerCase()]; if (x == null) return m; n = x; const w = numWord(x); return /^[A-Z]/.test(k) ? cap(w) : w; });
+function makeLine(id, at, vars) {
+  let L0 = SPEECH.lines[id]; if (!L0) return null; if (vars) L0 = { ...L0, text: L0.text.map(t => fillIn(t, vars, vars.n)) };
   const v = SPEECH.voices[L0.who] || {}, p = v.pace || { word: .2, gap: .6 }, rows = L0.text.map(r => r.split(" "));
   const times = []; let t = 0, n = 0;
   rows.forEach((ws, r) => { if (r) t += p.gap || .6; ws.forEach((w, i) => {
@@ -891,7 +894,7 @@ let gateShut = 0;   // the end: the gate swings shut when the last goat is in (A
 let gateK = 0;   // the gate: 0 shut, 1 open. It opens by itself when you, or a goat with you, come within about a block, and shuts behind you
 function stepGate(dt) {
   if (!penBox) return;
-  if (state === "end" && fin) { gateK += Math.max(-dt * 4, Math.min(dt * 4, (fin.out ? 0 : 1) - gateK)); return; }
+  if (state === "end" && fin) { gateK += Math.max(-dt * 4, Math.min(dt * 4, (fin.out && !(fin.fate && fin.fate.out) ? 0 : 1) - gateK)); return; }
   if (state === "open" && opn) { gateK = opn.gate; return; }   // the goats shove it open
   const d = PENS.gateAt(penBox), c = { x: d.x + .5, y: d.y + .5 };
   const want = state === "play" && !gateShut && (dist(hero, c) < 1.35 || goats.some(g => g.st === "follow" && dist(g, c) < 1)) ? 1 : 0;
@@ -909,14 +912,27 @@ function markLevel() { document.querySelectorAll("[data-level]").forEach(b => b.
 let fin = null;
 const ENDZ = 1.5;   // how close the view comes to the pen
 const endView = () => ({ x: Math.max(penBox.x * T - T + VW / 2 / ENDZ, (penBox.x + penBox.w / 2) * T - VW * .02), y: (penBox.y + penBox.h / 2) * T, z: ENDZ });
-function beginEnd() {
+// what became of the ones that aren't home, in words; never more than are missing from the count
+function endFate() {
+  let left = goal - homeCount(); const by = f => { const n = Math.max(0, Math.min(left, goats.filter(f).length)); left -= n; return n; };
+  return { out: by(g => !["saved", "dead", "bones"].includes(g.st)), siren: by(g => g.st === "dead" && g.by === "siren"), hades: by(g => g.st === "bones" || (g.st === "dead" && g.run)), ice: by(g => g.st === "dead" && g.by === "season") };
+}
+function endText() {   // one set of words for the picture and for the card
+  const n = homeCount(), all = n >= goal, made = goats.filter(g => g.st === "saved" && g.born).length, w = (s, k) => cap(fillIn(s, { n: k, goal }, k)), fate = endFate(), more = [];
+  if (all) { if (made) more.push(w(ENDING.made, made)); } else { if (fin && fin.timeUp) more.push(ENDING.time); for (const k in fate) if (fate[k]) more.push(w(ENDING[k], fate[k])); }
+  return { big: n ? w(ENDING.count, n) : cap(fillIn(ENDING.none, { goal })), small: n > goal ? ENDING.more : all ? ENDING.good : ENDING.bad, more: more.join(" ") };
+}
+function beginEnd(timeUp) {
   const n = homeCount(), all = n >= goal;
-  state = "end"; stop = null; talk = null; talkQ = []; stick = null; input.sx = input.sy = input.tx = input.ty = 0; hero.vx = hero.vy = 0; popups = [];
+  state = "end"; stop = null; talk = null; if (per) per.scene = null; talkQ = []; stick = null; input.sx = input.sy = input.tx = input.ty = 0; hero.vx = hero.vy = 0; popups = [];
   const d = Math.hypot(cam.x - endView().x, cam.y - endView().y) / T, pan = Math.max(1.5, Math.min(3, 1.1 + d * .07));   // a longer way back takes a little longer
   if (dist(hero, { x: penBox.x + penBox.w, y: penBox.y }) > 6) fin = { late: true }; else fin = {};   // he was far off (a shrine): he comes walking up once the view is there
   const herd = goats.filter(g => g.st === "saved" && g.spot).sort((a, b) => a.spot.x - b.spot.x || a.spot.y - b.spot.y), gap = Math.min(.32, 3 / Math.max(1, n));
-  Object.assign(fin, { t: 0, n, all, pan, herd, gap, count0: pan + .35, said: 0, from: { ...cam }, out: false, title: pan + .35 + gap * n + .25 });
-  fin.ready = fin.title + (all ? 3.4 : 1.4); layout();
+  Object.assign(fin, { t: 0, n, all, timeUp: !!timeUp, fate: endFate(), pan, herd, gap, count0: pan + .35, said: 0, from: { ...cam }, out: false, title: pan + .35 + gap * n + .25 });
+  fin.ready = fin.title + (all ? 3.4 : 2.4);
+  // a pale goat in the pen for each one missing: a skeleton for Hades' (AI assumption, made of Kelly's own pictures)
+  fin.pale = []; if (!all) { const used = new Set(goats.filter(g => g.st === "saved").map(g => g.slot)); let k = 0; for (let i = 0; i < goal - n; i++) { while (used.has(k)) k++; used.add(k); if (k > 11) break; fin.pale.push({ x: penBox.x + .45 + (k % 3) * .55, y: penBox.y + [.7, 1.5, 1.1, 1.85][((k / 3) | 0) % 4], bone: i >= goal - n - fin.fate.hades - fin.fate.ice && i < goal - n - fin.fate.ice, at: fin.title + .3 + i * .15 }); } }
+  layout();
 }
 function stepEnd(dt) {
   const f = fin, t0 = f.t; f.t += dt; const t = f.t, at = k => t0 < k && t >= k;
@@ -935,7 +951,7 @@ function stepEnd(dt) {
     const u = t - c, v = t - f.title - .2 - (i % 4) * .17, w = v > 0 && f.all ? v % 1.5 : -1;
     g.up = g.joy ? 0 : u > 0 && u < .42 ? Math.sin(u / .42 * Math.PI) * .42 : w >= 0 && w < .4 ? Math.sin(w / .4 * Math.PI) * .3 : 0; g.fear = 0;
   });
-  if (at(f.title)) { for (let k = 0; k < 4; k++) setTimeout(() => voiceNote("harp", k + 1), k * 110); if (f.all) shake = .12; }
+  if (at(f.title)) { for (let k = 0; k < (f.all ? 4 : 3); k++) setTimeout(() => voiceNote("harp", f.all ? k + 1 : 2 - k), k * (f.all ? 110 : 240)); if (f.all) shake = .12; }
   if (f.all) {
     if (t > f.title && t < f.title + 7) for (let k = Math.random() < dt * 26 ? 1 : 0; k > 0; k--) f.fall = (f.fall || []).concat({ x: Math.random(), y: -.05, r: Math.random() * 6, c: (Math.random() * 3) | 0, s: .16 + Math.random() * .12 });
     for (const p of f.fall || []) { p.y += p.s * dt; p.r += dt * 1.4; } if (f.fall) f.fall = f.fall.filter(p => p.y < 1.1);
@@ -945,25 +961,32 @@ function stepEnd(dt) {
   if (talk) stepTalk(dt);
 }
 const endCam = () => { const f = fin, to = endView(), k = smooth(f.t / f.pan); return { x: f.from.x + (to.x - f.from.x) * k, y: f.from.y + (to.y - f.from.y) * k, z: f.from.z + (to.z - f.from.z) * smooth(f.t / f.pan * 1.3 - .3) }; };
-function tapEnd() { if (state !== "end" || !fin || fin.t < fin.ready + .25) return false; fin.shot = penShot(); finish(true); return true; }
+function tapEnd() { if (state !== "end" || !fin || fin.t < fin.ready + .25) return false; fin.shot = penShot(); finish(); return true; }
 function penShot() {   // the card's picture: this very pen, with these goats
   try { const a = toScreen(penBox.x - 1, penBox.y - 1), b = toScreen(penBox.x + penBox.w + 1, penBox.y + penBox.h + 1), k = cv.width / (parseFloat(cv.style.width) || cv.width), c = document.createElement("canvas"); c.width = c.height = 360;
     c.getContext("2d").drawImage(cv, a.x * k, a.y * k, (b.x - a.x) * k, (b.y - a.y) * k, 0, 0, 360, 360); return c.toDataURL("image/png"); } catch (_) { return null; }
 }
-const endWords = s => s.replace("{n}", fin.n).replace("{goal}", goal);
 function drawEnd() {
   const f = fin, t = f.t - f.title; ctx.save(); ctx.save(); ctx.beginPath(); ctx.rect(0, BH, VW, VH); ctx.clip();
+  if (!f.all) {
+    ctx.fillStyle = `rgba(22,28,66,${.34 * smooth(f.t / f.pan)})`; ctx.fillRect(0, BH, VW, VH);
+    for (const p of f.pale) { const k = Math.max(0, Math.min(1, (f.t - p.at) / .5)); if (!k) continue; const q = toScreen(p.x, p.y), z = T * ENDZ; ctx.globalAlpha = k * (.38 + .1 * Math.sin(time * 2.4 + p.x * 9)); drawFeet(p.bone ? art(BONES.stand) : sprite("goatIdle"), q.x, q.y + z * .32, z * .86, false); ctx.globalAlpha = 1; }
+  }
   for (const p of f.fall || []) { const x = p.x * VW + Math.sin(p.r) * T * .3, y = BH + p.y * VH, r = T * .1; ctx.fillStyle = ["#ff7aa8", "#ffffff", "#b98cf0"][p.c]; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.2; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + Math.cos(k * 1.257 + p.r) * r, y + Math.sin(k * 1.257 + p.r) * r, r * .82, 0, 7); ctx.fill(); ctx.stroke(); } ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 7); ctx.fill(); }
   ctx.restore();
   if (t > 0) {
-    const L0 = toScreen(penBox.x + penBox.w + 2.35, 0).x, cx = (Math.max(L0, VW * .44) + VW) / 2, room = VW - Math.max(L0, VW * .44) - 24, hers = f.herd.filter(g => g.born).length, num = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n] || String(n);
-    const big = endWords(f.n > goal ? ENDING.more : f.all ? ENDING.all : ENDING.some), small = hers ? `${num(hers)} of them ${hers === 1 ? "is" : "are"} Persephone's fault.` : !f.all || f.n > goal ? endWords(ENDING.started) : ENDING.safe;
+    const L0 = toScreen(penBox.x + penBox.w + 2.35, 0).x, cx = (Math.max(L0, VW * .44) + VW) / 2, room = VW - Math.max(L0, VW * .44) - 24;
+    const words = endText(), big = words.big, small = words.small;
     const bounce = t < .35 ? .6 + Math.sin(t / .35 * 2.1) * .52 : 1, font = s => `800 ${s}px Fredoka, Inter, system-ui, sans-serif`; let fs = VH * .15; ctx.font = font(fs); fs *= Math.min(1, room / ctx.measureText(big).width);
     let rows = [big]; if (fs < VH * .1) { const ws = big.split(" "), h = Math.ceil(ws.length / 2); rows = [ws.slice(0, h).join(" "), ws.slice(h).join(" ")]; fs = VH * .15; ctx.font = font(fs); fs *= Math.min(1, room / Math.max(...rows.map(r => ctx.measureText(r).width))); }
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; const y0 = BH + VH * .32;
     ctx.save(); ctx.translate(cx, y0); ctx.scale(bounce, bounce); ctx.font = font(fs); ctx.lineWidth = fs * .2; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#f2c230";
     rows.forEach((r, i) => { const y = (i - (rows.length - 1) / 2) * fs * 1.02; ctx.strokeText(r, 0, y); ctx.fillText(r, 0, y); }); ctx.restore();
-    const f2 = Math.max(13, Math.min(fs * .45, VH * .065)), y1 = y0 + rows.length * fs * .55 + f2 * .9; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#fbf6e6"; ctx.strokeText(small, cx, y1); ctx.fillText(small, cx, y1);
+    let f2 = Math.max(15, Math.min(fs * .62, VH * .085)), y1 = y0 + rows.length * fs * .55 + f2 * .8; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#fbf6e6"; ctx.strokeText(small, cx, y1); ctx.fillText(small, cx, y1);
+    if (words.more) {   // what happened to the others, on as many rows as it needs
+      f2 = Math.max(12, Math.min(fs * .4, VH * .055)); ctx.font = `600 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .9) / .3)); const line = [""]; for (const wd of words.more.split(" ")) { const c = (line[line.length - 1] + " " + wd).trim(); if (ctx.measureText(c).width > room) line.push(wd); else line[line.length - 1] = c; }
+      y1 += f2 * .5; for (const r of line) { y1 += f2 * 1.25; ctx.strokeText(r, cx, y1); ctx.fillText(r, cx, y1); }
+    }
     if (f.t >= f.ready) {
       const fb = Math.max(16, Math.min(24, T * .34)), h = Math.max(46, fb * 2.4), k = Math.min(1, (f.t - f.ready) / .25); ctx.globalAlpha = k; ctx.font = `700 ${fb}px Inter, system-ui, sans-serif`; const w = ctx.measureText(ENDING.button).width + h * 1.1, y = Math.min(y1 + f2 * 1.3, BH + VH - T * 1.15 - h);
       ctx.fillStyle = "#f2c230"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, h, h / 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#1d1b18"; ctx.fillText(ENDING.button, cx, y + h / 2 + 1); f.btn = { x: cx - w / 2, y, w, h };
@@ -971,20 +994,14 @@ function drawEnd() {
   }
   ctx.restore();
 }
-function finish(won, timeUp) {
-  state = won ? "won" : "lost"; stop = null; stick = null; input.sx = input.sy = 0;
-  const s = homeCount(), all = s >= goal, hers = goats.filter(g => g.st === "saved" && g.born).length, his = goats.filter(g => g.st === "bones" || (g.st === "dead" && g.run)).length;
-  const num = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n] || String(n);
+function finish() {
+  state = homeCount() >= goal ? "won" : "lost"; stop = null; stick = null; input.sx = input.sy = 0;
+  const s = homeCount(), all = s >= goal, his = goats.filter(g => g.st === "bones" || (g.st === "dead" && g.run)).length;
+  const w = endText();
   for (const g of goats) { g.up = 0; }
-  ovImg.src = fin && fin.shot ? fin.shot : s ? PENS.pic("summer", "14-whole-pen-shut") : lastCause === "siren" ? "art/clean/siren-eat.png" : lastCause === "pomegranate" ? BONES.stand : "art/clean/goat-faint.png";
-  ovTitle.textContent = s > goal ? `${s} goats home!` : all ? `All ${s} goats home!` : `${s} of ${goal} goats home`;
-  const bits = []; if (timeUp) bits.push("The clock ran out.");
-  if (hers) bits.push(`${num(hers)} of them ${hers === 1 ? "is" : "are"} Persephone's fault.`);
-  if (his) bits.push(`${num(his)} ${his === 1 ? "belongs" : "belong"} to Hades now.`);
-  if (!s && !timeUp) bits.push(lastCause === "siren" ? "The Siren had a good dinner." : "Not one goat left.");
-  if (!bits.length) bits.push(s > goal ? `You started with ${goal}.` : all ? ENDING.safe : "Just a count.");
-  ovText.textContent = bits.join(" ");
-  ovRule.textContent = all ? SPEECH.lines.end.text.join(" ") : s ? "Go again and get them all home." : "Try again.";
+  ovImg.src = fin && fin.shot ? fin.shot : PENS.pic("summer", "14-whole-pen-shut");
+  ovTitle.textContent = w.big; ovText.textContent = `${w.small} ${w.more}`.trim();
+  ovRule.textContent = all ? SPEECH.lines.end.text.join(" ") : "Go again and get them all home.";
   ovIcons.hidden = true; $("ovGoal").hidden = true; $("nextGod").hidden = !s && !his;
   $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false; unturn();
 }
@@ -1036,7 +1053,7 @@ function step(dt) {
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) hud.msg.textContent = "";
   if (gateShut > 0) { gateShut += dt; if (gateShut > .35) { gateShut = 0; beginEnd(); } return; }   // the last goat is in: the ending, then the card
   if (myth) { stepMyth(dt); return; }   // the first pomegranate: the game and the clock wait while the myth is told
-  if ((levelT -= dt) <= 0) { levelT = 0; updateHud(); finish(goats.some(g => g.st === "saved"), true); return; }
+  if ((levelT -= dt) <= 0) { levelT = 0; updateHud(); beginEnd(true); return; }
   // Persephone's season scenes hold the game still and the view on her, so you always see them
   if (per && per.scene) { stepScene(dt); return; }
   if ((seasonT -= dt) <= 0) {
@@ -1143,6 +1160,7 @@ function step(dt) {
   for (const g of goats) {
     if (g.st === "dead") continue;
     if (g.st === "bones") { stepBones(g, dt); continue; }
+    if (g.eatT > 0) g.eatT -= dt;
     if (g.out && !inPen(g)) g.out = false;   // it is through the gate: from here on the pen saves it again
     if (g.out && g.st !== "follow") { g.out = false; g.st = "idle"; if (inPen(g)) { g.st = "saved"; penSpot(g); } }
     if (g.st === "saved") { const dx = g.spot.x - g.x, dy = g.spot.y - g.y, d = Math.hypot(dx, dy); if (d > .02) { const mv = Math.min(d, 2.5 * dt); g.x += dx / d * mv; g.y += dy / d * mv; } continue; }
@@ -1214,7 +1232,7 @@ function step(dt) {
   // with you, or when there are no goats left at all; the clock ends it too
   if (goats.some(g => g.st === "bones") || myth) return;
   if (homeCount() >= goal && !flock.length) gateShut = .001;
-  else if (!goats.some(g => g.st !== "dead")) finish(false);
+  else if (!goats.some(g => g.st !== "dead")) beginEnd();
 }
 
 function moveAxis(o, ax, d, r, blocks, bounce) {
@@ -1257,9 +1275,9 @@ function penSpot(g) {   // the first free place in the pen
 const PULL = { first: 1.1, next: .8, max: 4 };
 function stepPen(dt) {
   const short = shortBy();
-  if (short && !wasShort) { wasShort = true; if (!myth) speak(per && per.gone ? "shortWinter" : "short", null); }
   if (!inPen(hero)) visit = null;
   else if (!visit) visit = { drop: flock.length > 0, t: 0, need: PULL.first, n: 0 };
+  else if (visit.drop && canStop() && Math.hypot(hero.vx, hero.vy) < .4) { if ((visit.rest = (visit.rest || 0) + dt) > 2) visit = { drop: false, t: 0, need: PULL.first, n: 0 }; }   // Dec 29: he has dropped the last ones off and stands there: no need to go out and in again
   if (visit && short && !visit.drop && visit.n < PULL.max && homeCount() > 0 && Math.hypot(hero.vx, hero.vy) < .4) {
     visit.t += dt;
     if (visit.t >= visit.need) {
@@ -1267,21 +1285,69 @@ function stepPen(dt) {
       g.st = "follow"; g.out = true; g.grace = 0; g.fear = 0; flock.push(g); visit.n++; visit.t = 0; visit.need = PULL.next; trail = [{ x: hero.x, y: hero.y }]; pop(g.x, g.y, "me!");
     }
   } else if (visit && Math.hypot(hero.vx, hero.vy) >= .4) visit.t = 0;
-  // everyone left is home and you're still short: say how to get goats out, now and every 20 seconds
-  if (canStop() && !(visit && !visit.drop)) { if (!talk && (pullT -= dt) <= 0) { pullT = 20; heard.delete("pull"); speak("pull", null); } } else if (flock.length) pullT = 1.5;
+  stepGuide(dt);
+}
+// ---------- what's still needed, and where (Dec 29) ----------
+// Kelly: "if you're wandering around for a while, it should give you a hint to where the missing goat is." "if you have to make more goats,
+// it should be like you're one goat short, grab a goat and take it to Persephone to fix it. It should prompt you." "it should tell the math".
+// What was wrong: the one line about being short was said once a round, and not at all when the first goat was lost to a pomegranate
+// (the myth was talking); after that nothing said why a pen with every goat in it wouldn't end the round.
+// AI assumptions: the waits below; an arrow with the face of who to go to; it shows at once when making up the number is all that's left.
+const GUIDE = { find: 14, first: 1.5, after: 9, again: 16, arrow: 9 };   // seconds: wandering before a hint; the next step, when it's the only one; after the math; between repeats
+let guide = null;
+function stepGuide(dt) {
+  if (!guide) guide = { t: 0, stage: "", next: 0, say: [], mark: "", at: null, short0: 0, bleat: 0 };
+  const u = guide, short = shortBy(), out = goats.filter(g => ["idle", "lured", "fainted"].includes(g.st)), her = per && !per.gone && !per.scene;
+  const vars = { goal, short, out: out.length, n: short };
+  if (short > u.short0 || short && u.owe) {   // a goat is gone for good: the math, then what to do about it
+    u.owe = true; if (goats.some(g => g.st === "bones") || (talk && talk.who !== "storyteller" && talk.t < talk.done)) { u.short0 = Math.max(u.short0, short); }
+    else { u.owe = false; u.short0 = short; u.say = goats.some(g => !["dead", "bones"].includes(g.st)) ? ["math", per && per.gone ? "fillWinter" : "fill"] : []; talkQ = []; if (talk && ["math", "fill", "fillWinter"].includes(talk.id)) talk = null; u.t = 0; u.hush = true; }
+  }
+  if (short < u.short0) { if (!short && !u.owe) u.say = ["again"]; u.short0 = short; }
+  // which step are we on, and who or what is it about
+  const near = l => l.slice().sort((a, b) => dist(a, hero) - dist(b, hero))[0], pen = { x: penBox.x + penBox.w / 2, y: penBox.y + penBox.h / 2 };
+  let stage = "", at = null, face = null;
+  if (short) {
+    if (flock.length) { stage = per && per.gone ? "toHerWait" : "toHer"; if (her) { at = per; face = "her"; } }
+    else if (out.length) { stage = "grab"; at = near(out); face = "goat"; }
+    else if (homeCount()) { stage = "fetch"; if (!inPen(hero)) { at = pen; face = "pen"; } }
+  } else if (!flock.length && out.length) { stage = "find"; at = near(out); face = "goat"; }
+  else if (flock.length && !out.length) { stage = "home"; at = pen; face = "pen"; }
+  const mark = stage + flock.length + "," + homeCount() + "," + short;   // any goat won, lost or brought home is progress
+  if (mark !== u.mark) { const same = stage === u.stage; u.mark = mark; u.t = 0; u.stage = stage; u.next = same ? Math.max(u.next, GUIDE.arrow) : short && !out.length ? GUIDE.first : GUIDE.find; }
+  if (u.hush) { u.hush = false; u.next = GUIDE.after; }
+  const by = at && dist(at, hero) < (face === "her" ? L.persephone.radius : 3) && (face !== "goat" || canHear(hero, at)); if (by) u.t = Math.min(u.t, stage === "find" ? 0 : GUIDE.arrow);
+  u.t += dt; const only = short && !out.length;   // nothing else left to do
+  u.at = at; u.face = face; u.show = !!at && !by && (only || u.t > (stage === "find" ? GUIDE.find : GUIDE.arrow));
+  if (u.show && face === "goat" && (u.bleat -= dt) <= 0) { u.bleat = 4; voiceNote("bleat", 0); }
+  if (talk || talkQ.length) return;
+  if (u.say.length) { talk = makeLine(u.say.shift(), null, vars); return; }
+  if (by) u.next = Math.max(u.next, 4); else u.next -= dt;
+  if (stage && u.next <= 0 && !by && SPEECH.lines[stage] && !(visit && !visit.drop && visit.t)) { u.next = GUIDE.again; talk = makeLine(stage, null, vars); }
+}
+function drawGuide() {   // the arrow: over them when they're on the screen, at the edge toward them when they're not
+  const u = guide; if (state !== "play" || !u || !u.show || !u.at || myth || stop || (per && per.scene)) return;
+  const f = u.face === "her" ? SPEECH.voices.persephone.faces.glad : u.face === "goat" ? SPEECH.voices.goat.faces.blank : null, r = Math.max(15, T * .36), p = toScreen(u.at.x, u.at.y), b = Math.sin(time * 6) * T * .06;
+  const m = r * 1.7, on = p.x > m * .6 && p.x < VW - m * .6; let x, y, a;
+  if (on) { const up = p.y - T * 1.25 - r > BH + r; x = p.x; y = up ? p.y - T * 1.2 - r + b : p.y + T * .75 + r + b; a = up ? Math.PI / 2 : -Math.PI / 2; }
+  else { const s = p.x < VW / 2 ? -1 : 1; x = s < 0 ? m + b : VW - m + b; y = Math.max(BH + T * 1.5, Math.min(BH + VH * .5, p.y)); a = Math.atan2((p.y - y) * .35, p.x - x); }
+  ctx.save(); ctx.fillStyle = "#f2c230"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(r * 1.65, 0); ctx.lineTo(r * .75, -r * .72); ctx.lineTo(r * .75, r * .72); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (f) faceDot(f, x, y, r, "#fbf6e6", "#0b0805"); else { ctx.fillStyle = "#fbf6e6"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); drawFit(art(ASSETS[season].pen), x - r * .72, y - r * .72, r * 1.44, r * 1.44); }
+  ctx.restore();
 }
 // ---------- pomegranates and Hades' goats (Dec 28) ----------
+const POMT = 1;   // how long it stands there with the pomegranate, in seconds (AI assumption)
 function eatPom(g, p) {
   poms = poms.filter(o => o !== p); lastCause = "pomegranate"; shake = .3;
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
-  g.st = "bones"; g.t = 0; g.fear = 0; g.out = false; for (let k = 0; k < 10; k++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(k * .63) * 1.7, vy: Math.sin(k * .63) * 1.7 - .6, life: .8 });
+  g.st = "bones"; g.t = 0; g.fear = 0; g.out = false; g.puff = true;
   loseToHades();
   if (heard.has("myth1")) { popBig(g.x, g.y, "Hades' goat now!"); return; }
   myth = { g, k: 0, t: 0, line: null }; talk = null; talkQ = [];
 }
 function stepMyth(dt) {   // the goat stands there, all bones, while the storyteller tells it; then it runs off and the game goes on
-  const m = myth, ids = ["myth1", "myth2"]; m.t += dt; m.g.t += dt;
-  if (m.t < .9) return;
+  const m = myth, ids = ["myth1", "myth2"]; m.t += dt; m.g.t += dt; bonePuff(m.g);
+  if (m.t < POMT + .5) return;
   if (m.k < ids.length) {
     if (!m.line) { speakNow(ids[m.k], null); m.line = talk; m.from = m.t; return; }
     if (talk !== m.line || m.t - m.from > m.line.life + .3) { if (talk === m.line) talk = null; m.line = null; m.k++; }
@@ -1289,8 +1355,9 @@ function stepMyth(dt) {   // the goat stands there, all bones, while the storyte
   }
   m.g.run = true; stepBones(m.g, dt); if (m.g.st === "dead") myth = null;
 }
+const bonePuff = g => { if (g.puff && g.t >= POMT) { g.puff = false; for (let k = 0; k < 10; k++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(k * .63) * 1.7, vy: Math.sin(k * .63) * 1.7 - .6, life: .8 }); } };   // the moment it turns
 function stepBones(g, dt) {   // down to the underworld: it hops straight over the hedges and off the bottom of the map
-  if (!g.run) { if (!myth && (g.t += dt) > .8) g.run = true; if (!g.run) return; }
+  bonePuff(g); if (!g.run) { if (!myth && (g.t += dt) > POMT + .4) g.run = true; if (!g.run) return; }
   g.hop = (g.hop || 0) + dt; if (!g.dir) g.dir = g.x > W - 5 ? -1 : 1; g.face = g.dir; g.x += g.dir * 1.7 * dt; g.y += 2.5 * dt;
   if (g.y > H + .9) g.st = "dead";
 }
@@ -1323,7 +1390,7 @@ function faint(g, secs, quiet) {
   for (const o of goats) if (o !== g && (o.st === "follow" || o.st === "idle") && dist(o, g) < TUNE.startleRange) o.fear += TUNE.startle;
 }
 function kill(g, why, cause) {
-  g.st = "dead"; g.t = 0; lastCause = cause; shake = .35;
+  g.st = "dead"; g.t = 0; g.by = cause; lastCause = cause; shake = .35;
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
   say(`Oh no, a goat ${why}.`);
 }
@@ -1367,7 +1434,7 @@ const toScreen = (x, y) => ({ x: (x * T - cam.x) * cam.z + VW / 2, y: (y * T - c
 function camTarget() {
   if (state === "open" && opn) return openView();
   if (state === "end" && fin) return endCam();
-  if (state === "won" && fin) return endView();   // behind the card the view stays on the pen
+  if ((state === "won" || state === "lost") && fin) return endView();   // behind the card the view stays on the pen
   if (state === "play" && per && per.scene) return clampView(per);
   if (state === "play" && myth) return clampView(myth.g);
   return clampView(hero);
@@ -1518,6 +1585,12 @@ function drawStick() {   // the thumb stick, where the thumb is; gold when pushe
   ctx.restore();
 }
 
+// Kelly's own shrine, four blocks large (Dec 29: "work the shrine, the original shrine back in"). A used one glows gold at its foot (AI assumption)
+function drawShrine(x, y, used) {
+  if (used) { ctx.save(); ctx.fillStyle = "rgba(255,200,30,.75)"; ctx.beginPath(); ctx.ellipse((x + 1) * T, (y + 1.84) * T, T * (1.02 + Math.sin(time * 3) * .02), T * .3, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  else shadow((x + 1) * T, (y + 1.84) * T, T * .94);
+  drawFit(art(ASSETS[season].shrine), x * T - T * .04, y * T - T * .1, T * 2.08, T * 2.1);
+}
 // draw an image by its feet: (x, footY) in pixels, height h, keeping its shape
 function drawFeet(im, x, footY, h, flip, alpha = 1) {
   if (!im) return false;
@@ -1557,7 +1630,7 @@ function drawTiles() {
   if (penBox) PENS.drawPen(ctx, art, season, penBox, T, gateK);   // the pen, its fence and its gate, all under the characters (terrain/pens.js, Dec 29)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
-    if (k === "shrine" && shrineId(y * W + x) === y * W + x) PENS.drawShrine(ctx, art, season, x, y, T, usedShrines.has(y * W + x));   // Kelly: "four blocks like the pen"; a used shrine turns gold (AI assumption)
+    if (k === "shrine" && shrineId(y * W + x) === y * W + x) drawShrine(x, y, usedShrines.has(y * W + x));   // Kelly: "four blocks like the pen"; a used shrine turns gold (AI assumption)
     if (k === "fence" && !PENS.onRing(penBox, x, y)) PENS.drawFence(ctx, art, season, x, y, T, TERRAIN.fenceAlong(tileAt, x, y));
   }
   if (TR) { if (TR.sniff) PUSHW.nudge = TR.sniff.done ? null : { i: TR.sniff.wall, d: TR.sniff.push, k: TR.butt() }; TR.draw(ctx, T, time); }
@@ -1600,17 +1673,18 @@ function drawPondTile(x, y) {
 function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y, r, r * .35, 0, 0, 7); ctx.fill(); }
 
 function drawGoat(g) {
-  const x = (g.x + (g.sniffs && g.st === "idle" ? (TR.butt() * .16 - (TR.butt() ? 0 : Math.max(0, Math.sin(time * 9)) * .02)) * TR.sniff.push[0] : 0)) * T, foot = (g.y + .3) * T, h = T * (g.st === "fainted" || g.joy ? .6 : .82);
-  const key = g.st === "dead" ? null : g.st === "fainted" || g.joy ? "faint" : (g.st === "lured" || g.fear > 55) ? "scared" : "calm";
+  const x = (g.x + (g.sniffs && g.st === "idle" ? (TR.butt() * .16 - (TR.butt() ? 0 : Math.max(0, Math.sin(time * 9)) * .02)) * TR.sniff.push[0] : 0)) * T, foot = (g.y + .3) * T, down = g.st === "fainted" || g.joy, stiff = down && (g.joy ? fin && fin.t < fin.title + 1.75 : (g.tMax || 9) - g.t < .45), h = T * (down && !stiff ? .47 : .86);   // stiff for a moment, then over
+  const key = g.st === "dead" ? null : stiff ? "stiff" : down ? "faint" : (g.st === "lured" || g.fear > 55) ? "scared" : "calm";
   if (g.st === "dead") return;
   if (g.st === "bones") {   // Kelly's skeleton goat, off to Hades
     const hop = g.run ? Math.abs(Math.sin((g.hop || 0) * 7)) * T * .45 : Math.sin(time * 40) * T * .02 * (g.t < .9 ? 1 : .3);
+    if (!g.run && g.t < POMT) { shadow(x, foot, T * .3); drawFeet(sprite("goatPom"), x, foot, T * .86, g.face < 0); return; }   // Kelly's goat with the pomegranate in its mouth, then the bones
     shadow(x, foot, T * .3); drawFeet(art(g.run ? BONES.walk[Math.floor(time * 9) % 2] : BONES.stand), x, foot - Math.max(0, hop), T * .86, g.face < 0); return;
   }
   shadow(x, foot, T * .3 * (1 - (g.up || 0) * .5));
   const moving = (g.st === "follow" || g.st === "lured" || g.st === "shrine" || g.st === "bolt" || g.st === "penned") && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
   g.lx = g.x; g.ly = g.y;
-  const im = key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : moving ? sprite("goatWalk", time + g.x * .13) : sprite("goatIdle");
+  const im = key === "stiff" ? sprite("goatStiff") : key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : g.eatT > 0 && g.eatT < 1.15 ? sprite("goatCarrot") : moving ? sprite("goatWalk", time + g.x * .13) : sprite("goatIdle");
   const bob = (g.up || 0) * T;   // the hop at the end
   const jit = key === "scared" ? Math.sin(time * 60) * T * .025 : 0;
   if (!drawFeet(im, x + jit, foot - bob, h, g.face < 0)) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
@@ -1739,7 +1813,7 @@ function draw() {
   drawPull();
   if (state === "open" && opn) drawFood(); drawFlip();
   ctx.restore();
-  ctx.save(); drawBar(); if (state === "open" && opn) drawTitle(); if (state === "end" && fin) drawEnd(); drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
+  ctx.save(); drawGuide(); drawBar(); if (state === "open" && opn) drawTitle(); if (state === "end" && fin) drawEnd(); drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
 }
 
 // ---------- loop ----------
@@ -1767,6 +1841,6 @@ window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get sta
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },
-  get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get blooming() { return [...bloom.keys()].filter(i => bloomK(i) > 0); }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, pan: fin.pan, title: fin.title } : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
+  get guide() { return guide && state === "play" ? { stage: guide.stage, show: !!guide.show, face: guide.face, at: guide.at && [guide.at.x, guide.at.y] } : null; }, get fate() { return endFate(); }, get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get blooming() { return [...bloom.keys()].filter(i => bloomK(i) > 0); }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, pan: fin.pan, title: fin.title } : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
   get rects() { return { line: talk && talk.rect, siren: stop && stop.siren.rect, rule: stop && stop.rule.rect }; } };
 }
