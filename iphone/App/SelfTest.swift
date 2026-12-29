@@ -139,7 +139,7 @@ enum SelfTest {
         phone.use(Controls()); await wait(0.5); say(game.god == nil ? "ok starts on the list of gods, \(God.version)" : "FAIL no list of gods"); await shot("0-gods")
         game.choose(God.all.first)
         guard await until("card on the phone", 60, { game.moment.mode == .card && game.place == .phone }) else { return done() }
-        await shot("1-phone-card")
+        await wait(2); await shot("1-phone-card")
         phone.pretendCovered = true          // as if Screen Mirroring were still open over the game
         say("TVON"); await switched("tvon")
         var t = 0.0; while game.place != .tv && t < 25 { await wait(0.5); t += 0.5 }
@@ -172,7 +172,7 @@ enum SelfTest {
         await wait(3); say("tv page \(await peek())"); say("choices \(game.moment.choices.map(\.label))")
         say(pad.bounds.width > pad.bounds.height ? "ok the phone is sideways" : "FAIL the phone is still upright \(pad.bounds.size)")
         say("size \(pad.bounds.size) safe \(pad.safeAreaInsets) spots \(pad.spots)")
-        await tap(pad, 1, 0); say("pointing at \(pad.status.text ?? "")"); await shot("2-tv-card"); await tap(pad, -1, 0)
+        await tap(pad, 1, 0); say("pointing at \(pad.status.text ?? "")"); await wait(2); await shot("2-tv-card"); await tap(pad, -1, 0)
         guard await start(pad) else { return done() }
         await wait(0.5)
         let walked = await walk(pad, run: false); if game.moment.mode == .note { await tap(pad, .main) }

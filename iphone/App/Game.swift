@@ -152,9 +152,9 @@ final class Game: NSObject {
         guard place == .tv else { return watchTV() }
         let gone = whyGone
         misses = gone == nil ? 0 : misses + 1
-        guard let gone, misses >= 2 else { return }
+        guard gone != nil, misses >= 2 else { return }
         #if DEBUG
-        print("SELFTEST NOTE the TV went away without a word: \(gone)"); fflush(stdout)
+        print("SELFTEST NOTE the TV went away without a word: \(gone ?? "")"); fflush(stdout)
         #endif
         leaveTV()
     }
