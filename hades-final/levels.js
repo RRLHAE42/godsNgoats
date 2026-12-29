@@ -1,10 +1,12 @@
 // ============================================================
 //  HADES, THE FINAL LEVEL (Dec 29). Kelly's final mazes from the Greece Figma file, page "Hades · Maze, final hifi" (frame 126:136),
-//  square for square (the same letters as the lo-fi page and /mnt/project-files/hades-final-maze-2026-12-29/maps.json).
+//  square for square (the same letters as the lo-fi page; now the fourth set, /mnt/project-files/hades-final-maze-4-2026-12-29/maps.json).
 //  Kelly (Dec 29, 2:59 PM): "I updated Cerberus so you can see what happens when he wakes up. If you can add all that to the Hades
 //   level, and build that one out for me to play and test."
-//  EASY is built and checked. MEDIUM and HARD wait in window.LEVELS_TODO below: their maps and wall pieces are copied from the
-//   hifi page too, but nothing in them is tuned or played yet (NOTES.md says what's left).
+//  EASY is built and checked on the fourth set of final mazes (Cerberus' pen with its doghouse in the garden's far top corner).
+//  MEDIUM and HARD: their gardens are built from the fourth set too, but their palace halves are HELD (Kelly wants a furnished palace,
+//   3:55 PM; the maze thread is laying out those rooms again). They wait in window.LEVELS_HELD, off the menu. NOTES.md says how to drop
+//   the new palace squares in.
 //
 //  One row of letters per maze row. Column, row, both counted from 0 at the top left.
 //    #  palace wall            T  hedge (dogwood red; teal leaves inside Persephone's circle)
@@ -21,79 +23,87 @@
 //  persephone.at: where she appears with Hades; he goes back to H. Both from the hifi page's "With Persephone" map.
 //  Numbers marked AI below are AI assumptions; alone 35 s and together 25 s are version 2's.
 // ============================================================
+// The maps, Cerberus' pen and the hidden carrots are read from maps.js (window.HADES_MAPS, made from the Hades maze thread's maps.json
+// by tools/hades-maps.cjs), so a new set of maps (the furnished palace) is one file. Each letter's piece is in window.PIECES below.
+// Kelly (Dec 29, 3:24 PM): "put the honey cake all the way in the corner" (all three maps: column 1, row 5) and, on Hard, "the fence
+//  being inside at Hades Palace is weird. I would put that fence outside somewhere." (now in the garden, column 67, row 3).
+const HM = window.HADES_MAPS;
+const hide = d => Object.fromEntries(Object.entries(HM.hidden[d]).map(([k, v]) => [k, v === "carrot" ? "treat3" : v]));   // three carrots under each wall (AI)
 window.LEVELS = [
   {
     name: "Hades' palace", difficulty: "Easy",
-    alone: 35, together: 25,
-    time: 90,                                          // AI: the level clock, tuned so a clean run leaves about half a minute (NOTES.md)
+    alone: HM.alone || 35, together: HM.together || 25,
+    time: 90,                                          // AI: the level clock: a clean autopilot run in a phone-size browser leaves about 39 s (RULES.md)
     hades: { speed: 0.5, range: 3 },                   // AI: he paces near his throne
-    persephone: { at: [19, 3], radius: 4.3, speed: 0.75, range: 7 },   // radius from the hifi page (AI); speed and range AI
-    cerberus: { radius: 1.6, speed: 1.6, range: 3, roam: 6, reach: 12, scatter: 3.5, sleep: 30 },   // AI: ring, pace (you walk at 3), den stroll, how far from his start his den may be, how far he goes for a goat, scatter time, nap
-    treats: { hide: { "9,5": "treat3", "34,2": "treat3" } },   // the hifi page's carrots; three under each wall (AI)
+    persephone: { at: HM.persephoneThenHades.Easy[0], radius: 4.3, speed: 0.75, range: 7 },   // radius from the hifi page (AI); speed and range AI
+    cerberus: { radius: 1.6, speed: 1.6, reach: 16, scatter: 3.5, sleep: 30 },   // AI: his ring, his pace (you walk at 3), how many steps from his post he goes for a goat (16: the west garden), scatter time, nap
+    dogPen: HM.dogPen.Easy,                            // his pen, doghouse, post and fence (maps.js)
+    treats: { hide: hide("Easy") },
     decor: { lamp: [[2, 0], [7, 0]], niche: [[12, 0], [17, 0]], carving: [[20, 1], [20, 5], [9, 2], [9, 4]], doors: [19, 1] },
-    map: [
-      "#####################TTTTTTTTTTTTTTTTTTTTTTTTT",
-      "#..BKKB..#.......g..#,g,,,,,,T,,g,,,,,,,,,PPPP",
-      "#...KK...#.C..LL..C.D,,,,,,,,T,TT,I,T,,,,@PPPP",
-      "#....H........SS....D,,,,M,,,,,,,T,,,,L,,,PPPP",
-      "#..C..C..#.C..SS..C.D,,,,,,,,T,SSTT,,LL,,,PPPP",
-      "#.h....g.I..........#,,g,,,,,T,SSF,,~~g,,,TTTT",
-      "#####################TTTTTTTTTTTTTTTTTTTTTTTTT"
-    ]
+    map: HM.maps.Easy
   }
 ];
 
 // ============================================================
-//  MEDIUM AND HARD, waiting for the next worker (not on the menu yet). Maps and decor are the hifi page's; the numbers are copied from
-//  Easy or from maps.json (clocks 3:30 and 4:30 there) and are NOT tuned. To add one: move it into LEVELS, add its button in index.html,
-//  then play and tune it (NOTES.md). Medium's waiting room for new souls is only a plan: build the rooms as the maps show them now.
+//  MEDIUM AND HARD, HELD (not on the menu, not on the test page). Gardens from the fourth set; the palace halves (columns 0 to the big
+//  doors' column) are still today's empty palace and will be swapped for the furnished one. The clocks and Cerberus' numbers are NOT tuned.
+//  `palace: "held"` marks them. To try one in a check: LEVELS.push(...LEVELS_HELD), or open the page with ?held=1.
 // ============================================================
-window.LEVELS_TODO = [
+window.LEVELS_HELD = [
   {
-    name: "Hades' palace", difficulty: "Medium",
-    alone: 35, together: 25, time: 210,
+    name: "Hades' palace", difficulty: "Medium", palace: "held",
+    alone: HM.alone || 35, together: HM.together || 25, time: 180,
     hades: { speed: 0.5, range: 3 },
-    persephone: { at: [6, 3], radius: 4.3, speed: 0.75, range: 7 },
-    cerberus: { radius: 1.6, speed: 1.8, range: 3, roam: 6, reach: 14, scatter: 3.5, sleep: 30 },
-    treats: { hide: { "11,5": "treat3", "20,5": "treat3", "45,3": "treat3" } },
+    persephone: { at: HM.persephoneThenHades.Medium[0], radius: 4.3, speed: 0.75, range: 7 },
+    cerberus: { radius: 1.6, speed: 1.7, reach: 14, scatter: 3.5, sleep: 32 },
+    dogPen: HM.dogPen.Medium,
+    treats: { hide: hide("Medium") },
     decor: { lamp: [[13, 0], [18, 0]], niche: [[3, 0], [8, 0], [22, 0], [25, 0]], carving: [[27, 1], [27, 5], [11, 2], [11, 4], [20, 1], [20, 3]], doors: [26, 1] },
-    map: [
-      "############################TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "#...BKKB...#....g...#......#,,g,,,,,,,T,,,,,,,,LLLL,,,,,,g,,T,,,PPPP",
-      "#....KK....#.C.LL.C...C..C.D,,,,,,,,,,T,TT,T,T,,,,L,T,TT,,T,T,,@PPPP",
-      "#....H.........SS...#......D,,,,M,,,,,,,T,,,,I,,T,L,,g,,T,,,,,,,PPPP",
-      "#...C..C...#.C.SS.C.#.C..C.D,,,,,,,,,,T,T,SS,T,,T,,,TT,,T,SS,T,,PPPP",
-      "#.h......g.I........I...g..#,g,,,,,,,,,,,,SS,LLL,,~~,,g,F,SS,,,,TTTT",
-      "############################TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
-    ]
+    map: HM.maps.Medium
   },
   {
-    name: "Hades' palace", difficulty: "Hard",
-    alone: 35, together: 25, time: 270,
+    name: "Hades' palace", difficulty: "Hard", palace: "held",
+    alone: HM.alone || 35, together: HM.together || 25, time: 240,
     hades: { speed: 0.5, range: 3 },
-    persephone: { at: [60, 3], radius: 4.3, speed: 0.75, range: 7 },
-    cerberus: { radius: 1.6, speed: 2, range: 3, roam: 6, reach: 16, scatter: 3.5, sleep: 30 },
-    treats: { hide: { "13,5": "treat3", "24,5": "treat3", "56,4": "treat3", "77,5": "treat3" } },
+    persephone: { at: HM.persephoneThenHades.Hard[0], radius: 4.3, speed: 0.75, range: 7 },
+    cerberus: { radius: 1.6, speed: 1.8, reach: 16, scatter: 3.5, sleep: 34 },
+    dogPen: HM.dogPen.Hard,
+    treats: { hide: hide("Hard") },
     decor: { lamp: [[16, 0], [21, 0]], niche: [[4, 0], [9, 0], [27, 0], [32, 0]], carving: [[35, 1], [35, 5], [13, 2], [13, 4], [24, 1], [24, 3]], doors: [34, 1] },
-    map: [
-      "####################################TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "#....BKKB....#.....g....#..........#,,g,,,,,,,,T,,,T,,,,,T,,LLLL,,,,,,g,,,,,T,,,PPPP",
-      "#.....KK.....#.C..LL..C...LLC..CLL.D,,,,,,,,,,,,,T,T,TT,,,T,,L,,T,,T,TT,,T,T,,,@PPPP",
-      "#.....H...........SS....#..........D,,,,,M,,,,,T,T,,g,,T,,,,,L,,,,,,,,g,,T,,,,,,PPPP",
-      "#....C..C....#.C..SS..C.#.LLC..CLL.D,,,,,,,,,,,T,TT,SS,TIT,,,L,,SS,T,,TT,TSS,T,,PPPP",
-      "#.h........g.I..........I..F....g..#,g,g,,,~~~,,,,,,SS,,,F,,g,,,SS,T,,LLLLSS,I,,TTTT",
-      "####################################TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
-    ]
+    map: HM.maps.Hard
   }
 ];
 
 // ============================================================
-//  THE RULES (Kelly's, Dec 29, in her words where she gave them). Every switch an AI assumption is named here.
-//  CERBERUS_WAKES_HAPPY (AI assumption, Kelly hasn't answered yet): when Cerberus wakes up after the honey cake (he opens an eye,
-//   stretches, shakes, then sits happy with his tail wagging) he leaves the goats alone for the rest of the round. Set it to false and he
-//   herds again when he wakes, and a new honey cake waits in Hades' palace where the first one was.
+//  THE PIECES: what each letter on the maps is, by data, so the palace can be furnished later without touching game.js.
+//   pass: "walk" (walked over or past), "block" (stops everyone), "push" (a wall that moves every time you bump it), "hop" (a fence:
+//         the shepherd hops it, goats can't), "lake", "mud" (slows everyone), "shrine", "pen".
+//   look: how game.js draws it (brick, hedge, column, flame, throne, dogpen, doghouse). art + size: a picture in ASSETS.walls drawn
+//   once from the piece's top left letter over size squares (a new piece of furniture needs only this line and its picture).
+//   who: someone or something that starts there. keep: a pushed wall may never cut it off.
 // ============================================================
-window.RULES = { CERBERUS_WAKES_HAPPY: true };
+window.PIECES = {
+  "#": { pass: "block", look: "brick" },     "T": { pass: "block", look: "hedge" },
+  "K": { pass: "block", look: "throne", art: "throne", size: [2, 2] },
+  "C": { pass: "block", look: "column" },    "B": { pass: "block", look: "flame" },
+  "I": { pass: "push" },
+  ".": { pass: "walk" }, ",": { pass: "walk" }, "D": { pass: "walk" }, "~": { pass: "mud" },
+  "F": { pass: "hop", keep: true },          "L": { pass: "lake" },
+  "S": { pass: "shrine", keep: true },       "P": { pass: "pen", keep: true },
+  "Q": { pass: "walk", look: "dogpen" },     "Y": { pass: "block", look: "doghouse" },   // Cerberus' pen and his doghouse (cerberus.js draws them)
+  "@": { pass: "walk", who: "shepherd" },    "g": { pass: "walk", who: "goat" },
+  "H": { pass: "walk", who: "hades" },       "M": { pass: "walk", who: "cerberus" },
+  "h": { pass: "walk", who: "cake", keep: true }
+};
+window.TIPS = { fence: "Goats can't jump fences." };   // Kelly's words (3:24 PM): "a notification that says goats can't jump fences"
+
+// ============================================================
+//  THE RULES. Kelly (3:33 PM): "that's what he's guarding, is he chases them there and then guards them there, and you don't get them
+//   back until he falls asleep." So the old "wakes happy" switch is gone: awake, Cerberus always chases and guards (cerberus.js).
+//   When he wakes, goats still inside his pen are trapped again; ones already out are free (AI assumption). Always winnable: awake,
+//   with goats in his pen and no honey cake left, a new one appears in Hades' house after 4 s (cerberus.js CAKE_BACK, AI assumption).
+// ============================================================
+window.RULES = {};
 
 // ============================================================
 //  TREATS (the shared rules, ../terrain/treats.js): one carrot wins one goat, for good. Goats Cerberus brings back after his nap are won.
@@ -116,6 +126,8 @@ window.SPEECH = {
       faces: { glad: ["art/persephone/persephone.png", 0.228, 0.084, 0.532, 0.344] } },
     cerberus: { row: "top", bg: "#f7dcc0", line: "#7a3a12", faceBg: "#f7dcc0", pace: { word: 0.14, gap: 0.5 }, sound: "woof",
       faces: { plain: ["art/cerberus/sit.png", 0.31, 0.075, 0.381, 0.417] } },
+    shepherd: { row: "top", bg: "#e4ecfa", line: "#1f3a7a", faceBg: "#e4ecfa", pace: { word: 0.16, gap: 0.5 }, sound: null,
+      faces: { plain: ["art/shepherd/shep-front.png", 0.25, 0, 0.5, 0.5] } },
     goat: { row: "top", bg: "#ffffff", line: "#0b0805", faceBg: "#dff7f0", pace: { word: 0.07, think: 0.7, gap: 0.5 }, sound: "bleat",
       faces: { blank: ["art/goats/bones-stand.png", 0.543, 0.083, 0.396, 0.367], scared: ["art/goats/bones-scared.png", 0.573, 0.133, 0.412, 0.367], rust: ["art/goats/rust-stand.png", 0.584, 0.167, 0.394, 0.367] } }
   },
@@ -128,27 +140,30 @@ window.SPEECH = {
     introGoats: { who: "storyteller", text: ["Your goats wandered down here.", "In his world, they're all bones."], when: "the view slides along the goats" },
     premise: { who: "storyteller", text: ["Goats are dumb. The world is dangerous.", "Get them home."], when: "the view comes back to you (Kelly's words)" },
     // in play
+    pomShep: { who: "shepherd", face: "plain", text: ["So this is where all the goats", "that ate pomegranates went."], when: "every round, as soon as a skeleton goat is on the screen (Kelly's words, 3:23 PM)" },
     goal: { who: "storyteller", text: ["Find your goats. Walls that", "move hide carrots."], when: "you take over" },
     snub: { who: "goat", face: "blank", text: ["No carrot?", "Then no goat."], when: "the first time you reach a goat with no carrot" },
     home: { who: "goat", face: "blank", text: ["Home! Do bones", "need dinner?"], when: "the first goat you walk into the pen" },
     shrine: { who: "goat", face: "scared", text: ["Wheeeee!"], when: "the first goats a shrine sends home" },
     hear: { who: "cerberus", face: "plain", text: ["Woof? Woof woof?"], when: "you first come within 8 squares of him: you hear him before you see him" },
     woof: { who: "cerberus", face: "plain", text: ["WOOF! Walkies?"], when: "THE ONE STOP: the first time you meet him (the game waits)" },
-    rule: { who: "storyteller", text: ["Cerberus herds loose goats away.", "Feed him the honey cake."], when: "right after his line, in the same stop" },
-    herd: { who: "cerberus", face: "plain", text: ["Good goat. My goat."], when: "the first goat he takes" },
+    rule: { who: "storyteller", text: ["Cerberus chases goats into his pen.", "Feed him the honey cake."], when: "right after his line, in the same stop" },
+    herd: { who: "cerberus", face: "plain", text: ["Into the pen.", "Good goat. My goat."], when: "the first goat he chases into his pen" },
+    mine: { who: "cerberus", face: "plain", text: ["Grrr. Mine.", "My pen, my goats."], when: "the first time you reach a goat in his pen while he's awake" },
     nocake: { who: "storyteller", text: ["He barks at goats.", "Bring the cake, not the goats."], when: "his first bark" },
-    cakeWhere: { who: "storyteller", text: ["His honey cake is in", "Hades' palace."], when: "the first time he has goats and you have no cake" },
+    cakeWhere: { who: "storyteller", text: ["His honey cake is in the corner", "of Hades' house."], when: "the first time he has goats and you have no cake" },
     cake: { who: "hades", face: "plain", text: ["My honey cake! Fine.", "He always naps after."], when: "you pick it up" },
     nap: { who: "cerberus", face: "plain", text: ["Nom. Nom. Nom.", "Zzz."], when: "he eats it and falls asleep" },
-    wake: { who: "cerberus", face: "plain", text: ["Best nap ever.", "Good goats! Go home!"], when: "he wakes up happy (RULES.CERBERUS_WAKES_HAPPY)" },
-    wakeHerd: { who: "cerberus", face: "plain", text: ["WOOF! Who wants walkies?"], when: "he wakes up and herds again (RULES.CERBERUS_WAKES_HAPPY false)" },
+    napOut: { who: "storyteller", text: ["He's asleep! Lead your goats", "out of his pen, past him."], when: "he falls asleep with goats in his pen" },
+    cakeAgain: { who: "storyteller", text: ["A new honey cake waits", "in Hades' house."], when: "the cake comes back (he woke up with goats, or has goats and no cake is left)" },
+    wakeHerd: { who: "cerberus", face: "plain", text: ["WOOF! Who's still", "in my pen? Mine again."], when: "he wakes up with goats still in his pen" },
     heartbreak: { who: "hades", face: "sad", text: ["Gone again.", "My poor heart."], when: "the first time she leaves (his heart breaks, then his teal smoke)" },
     fetch: { who: "hades", face: "sad", text: ["I can't stand it.", "I'm going to get her."], when: "the first time he goes to fetch her (then his teal smoke)" },
     back: { who: "persephone", face: "glad", text: ["I'm home, dear!", "Oh, look at the goats!"], when: "the first time he comes back with her" },
     bloom: { who: "storyteller", text: ["Near Persephone, things grow.", "Even bones grow fur."], when: "the first time a goat of yours turns in her circle" },
     // what's still needed (the shared prompts); {out} is a number in words
     find: { who: "storyteller", text: ["{Out} [goat is|goats are] still out there.", "Follow the arrow."], when: "you've wandered a while with goats still out" },
-    fetchCake: { who: "storyteller", text: ["Cerberus has {held}. Get the", "honey cake from Hades' palace."], when: "every goat left is in his herd and you have no cake" },
+    fetchCake: { who: "storyteller", text: ["Cerberus has {held} in his pen. Get the", "honey cake from Hades' house."], when: "every goat left is in his pen and you have no cake" },
     feed: { who: "storyteller", text: ["Now walk into Cerberus", "with the honey cake."], when: "you have the cake and he has goats" },
     home2: { who: "storyteller", text: ["Bring them home to the pen."], when: "every goat left is with you" },
     end: { who: "storyteller", text: ["Goats are still dumb.", "But they're home."], when: "the end card, when every goat is home" }

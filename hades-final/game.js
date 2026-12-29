@@ -10,10 +10,12 @@
 //     Goats are teal skeletons and turn into the rust goat with the teal blanket only inside Persephone's circle; columns, niches
 //     and hedges bloom (and glow a little) the same way, with only a couple of flowers at her feet.
 //   - "I want the level to start in faded darkness with all the torches out, and then I want Hades to use his power up to turn them on".
-//   - The pen and the start far right, Cerberus in the middle, Hades mostly alone in his palace and sometimes with Persephone, the
-//     honey cake in his house: "that's what you need for the dog."
-//   - Cerberus "goes and picks them up one at a time", herds them away from the pen, "he's like your final boss". "You should feed him
-//     the cake so he passes out. And then you get the [goats] back." He eats nobody.
+//   - The pen and the start far right, Hades mostly alone in his palace and sometimes with Persephone, the honey cake in his house
+//     ("put the honey cake all the way in the corner"): "that's what you need for the dog."
+//   - Cerberus "goes and picks them up one at a time", "he's like your final boss"; "that's what he's guarding, is he chases them there
+//     and then guards them there, and you don't get them back until he falls asleep" (his pen, cerberus.js). "You should feed him the
+//     cake so he passes out. And then you get the [goats] back." He eats nobody.
+//   - The shepherd's first words: "So this is where all the goats that ate pomegranates went." Fences: "goats can't jump fences."
 //   - "I should be able to walk past [monsters], but the goats can't."
 //   - When Hades is alone, "his heart breaks", and he goes in a puff of smoke; his smoke is teal.
 //  Everything else is an AI assumption, named where it is decided (RULES.md lists them all).
@@ -28,26 +30,12 @@ const TUNE = {
   tiltMax: 22, tiltDead: 3,
   stickDead: 0.12, stickRun: 0.9
 };
-// ---------- Cerberus the herder: the switches (all AI assumptions; the per-map numbers are in levels.js `cerberus`) ----------
-const CERB = {
-  COLLECT_RANGE: 0.75,   // squares: how close he gets to a goat to take it into his herd
-  PICK_PAUSE: 0.8,       // seconds he stands after taking each goat ("one at a time")
-  RETHINK: 0.5,          // seconds between looks for the nearest loose goat
-  HERD_GAP: 0.62,        // squares between goats in his herd, along his trail
-  HERD_SNAP: 1.3,        // a herd goat farther than this from its place walks his paths to him instead
-  GROWL: 1.0,            // seconds he stands and growls (his guarding picture) when you walk into his ring without the cake
-  TROT_SECS: 2.2,        // ... then he trots off with his herd for this long (his run-and-bark pictures)
-  TROT_PACE: 1.6,        // times his speed while he trots off
-  BARK_REACH: 3.5,       // squares from you: goats following you this close scatter at his bark
-  BARK_EVERY: 3,         // seconds before he can bark again
-  CAKE_REACH: 0.75,      // squares: how close you walk to the honey cake to pick it up
-  EAT_SECS: 1.6,         // he eats the honey cake (Kelly's picture), then falls asleep
-  SLEEP_FRAMES: [0.7, 0.7],   // seconds on "yawns" and "lies down"; then "fast asleep" until he wakes
-  WAKE_FRAMES: [0.8, 1.0, 0.9],   // seconds on "opens an eye", "stretches", "shakes"; then "sits happy"
-  RETURN_SECS: 8,        // after he passes out his goats walk to you for up to this long (then they wait where they are)
-  RETURN_PACE: 0.75      // times the goats' follow speed while they walk to you
-};
-const RULE = window.RULES || { CERBERUS_WAKES_HAPPY: true };
+// ---------- Cerberus: his behaviour and its numbers are in cerberus.js (window.CERBERUS); the per-map numbers are in levels.js `cerberus` ----------
+const CERB = window.CERBERUS.NUM;
+const CAKE_REACH = 0.75;   // squares: how close you walk to the honey cake to pick it up
+const RULE = window.RULES || {};
+// Medium and Hard are held (levels.js LEVELS_HELD) until the furnished palace lands; ?held=1 adds them for checks (keys 2 and 3 pick them)
+if (/[?&]held=1/.test(location.search || "") && window.LEVELS_HELD) LEVELS.push(...window.LEVELS_HELD);
 // Hades and Persephone (AI assumptions): how long each scene takes, in seconds
 const SCENE = { heart: 1.8, smoke: .9, back: 1.6, kiss: 1.3, leave: .9 };
 const BLOOM = { on: .4, off: .9 };   // Persephone's circle: seconds for a square to grow in, and to die back behind her (her level's numbers)
@@ -84,8 +72,10 @@ let look = [], palaceEnd = 0, doors = null, souls = [], deco = new Map();   // w
 let usedShrines = new Set();
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0, ex: 0, ey: 0 };
-const KIND = { "#": "wall", "T": "wall", "K": "wall", "C": "wall", "B": "wall", "I": "wall", ".": "floor", ",": "floor", "~": "mud", "F": "fence", "L": "pond", "S": "shrine", "P": "pen",
-  "D": "floor", "H": "floor", "M": "floor", "h": "floor", "@": "floor", "g": "floor" };
+// every letter on the map is a piece (levels.js window.PIECES): walked past, blocking or pushed, by data
+const PIECES = window.PIECES || {};
+const PASS = { walk: "floor", block: "wall", push: "wall", hop: "fence", lake: "pond", shrine: "shrine", pen: "pen", mud: "mud" };
+const KIND = Object.fromEntries(Object.entries(PIECES).map(([k, p]) => [k, PASS[p.pass] || "floor"]));
 let penBox = null;
 const together = () => phase === "together";
 
@@ -123,10 +113,10 @@ function box(ch) {
 
 // ---------- walls that move (terrain/terrain.js, Persephone's: every bump moves the wall) ----------
 let PUSHW = null, hopT = null, mapVer = 0;
-const PUSH_PLAIN = "#.,I@gT~CBKDHM";   // every other letter (pen, shrines, fences, lakes, the honey cake) must stay in reach
 function makePush() {
   const keyStatic = [];
-  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (!PUSH_PLAIN.includes(c) && c !== "L") keyStatic.push(y * W + x); }));
+  // the pen, shrines, fences and the honey cake must stay in reach of every push
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (PIECES[c] && PIECES[c].keep) keyStatic.push(y * W + x); }));
   const live = () => goats.filter(g => g.st !== "saved");
   PUSHW = TERRAIN.pushWalls({ W, H, grid: () => grid, heroR: TUNE.heroR, hero: () => hero,
     bodies: () => [{ x: hero.x, y: hero.y, r: TUNE.heroR }, ...live().map(g => ({ x: g.x, y: g.y, r: TUNE.goatR })), ...pushBodies()],
@@ -142,7 +132,7 @@ function makePush() {
     clear: (t, dx, dy) => { const b = backOff(t, dx, dy); for (const g of onTile(t)) g.shove = { x: b.x + (Math.random() - .5) * .3, y: b.y + (Math.random() - .5) * .2, t: 0 }; },
     allow: () => true,
     keys: () => TR ? [...keyStatic, ...TR.keys()] : keyStatic, say, pop, moved: (a, b) => { if (TR) { if (TR.hidden.has(a)) shake = .12; TR.moved(a); } mapChanged(); } });
-  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "I") PUSHW.add(y * W + x, "floor"); }));
+  L.map.forEach((row, y) => [...row].forEach((c, x) => { if (PIECES[c] && PIECES[c].pass === "push") PUSHW.add(y * W + x, "floor"); }));
 }
 const onTile = t => goats.filter(g => g.st !== "saved" && Math.abs(g.x - (t % W + .5)) < .5 + TUNE.goatR && Math.abs(g.y - (((t / W) | 0) + .5)) < .5 + TUNE.goatR);
 const backOff = (t, dx, dy) => { for (const d of [-dy * W - dx, dx ? W : 1, dx ? -W : -1]) { const n = t + d; if (!goatBlocks(grid[n]) && grid[n] !== "shrine") return { x: n % W + .5, y: ((n / W) | 0) + .5 }; } return null; };
@@ -153,18 +143,17 @@ const inPalace = x => x <= palaceEnd;   // the palace: from the left edge to its
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
-  grid = []; look = []; goats = []; trail = []; flock = []; popups = []; puffs = []; hades = null; per = null; cerb = null; scene = null;
+  grid = []; look = []; goats = []; trail = []; flock = []; popups = []; puffs = []; hades = null; per = null; cerb = null; dog = null; cake = null; scene = null;
   bloom = new Float32Array(W * H); deco = new Map(); litAt = new Map();
   const D = L.decor || {}; doors = D.doors ? { x: D.doors[0], y: D.doors[1] } : null;
   palaceEnd = 0; L.map.forEach(r => { const k = r.indexOf("D"); if (k > palaceEnd) palaceEnd = k; }); if (!palaceEnd) palaceEnd = L.map[0].lastIndexOf("#");
   L.map.forEach((row, y) => [...row].forEach((c, x) => {
     const i = y * W + x; grid[i] = KIND[c] || "floor";
-    look[i] = c === "#" ? "brick" : c === "T" ? "hedge" : c === "K" ? "throne" : c === "C" ? "column" : c === "B" ? "flame" : null;
-    if (c === "@") hero = { x: x + .5, y: y + .5, vx: 0, vy: 0, face: -1, walk: 0, lift: 0 };
-    if (c === "g") goats.push({ x: x + .5, y: y + .5, fear: 0, st: "idle", t: 0, face: Math.random() < .5 ? -1 : 1, grace: 0, stuck: 0, id: goats.length, fur: 0 });
-    if (c === "H") hades = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, face: 1, gone: false, home: null };
-    if (c === "M") cerb = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, face: -1, barkT: 0, trotT: 0, growlT: 0, pause: 0, thinkT: 0, target: null, mode: "look", sleepT: 0, eatT: 0, wakeT: -1, happy: false, met: false };
-    if (c === "h") cake = { x: x + .5, y: y + .5, sx: x, sy: y };
+    const pc = PIECES[c] || {}; look[i] = pc.look || null;
+    if (pc.who === "shepherd") hero = { x: x + .5, y: y + .5, vx: 0, vy: 0, face: -1, walk: 0, lift: 0 };
+    if (pc.who === "goat") goats.push({ x: x + .5, y: y + .5, fear: 0, st: "idle", t: 0, face: Math.random() < .5 ? -1 : 1, grace: 0, stuck: 0, id: goats.length, fur: 0 });
+    if (pc.who === "hades") hades = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, face: 1, gone: false, home: null };
+    if (pc.who === "cake") cake = { x: x + .5, y: y + .5, sx: x, sy: y };
   }));
   for (const [kind, list] of Object.entries(D)) if (kind !== "doors") for (const [x, y] of list) deco.set(y * W + x, kind);
   // the pen: its 4 by 4 letters are the fence ring and the inside; the gate is the ring's left side, second row
@@ -179,7 +168,8 @@ function loadLevel(i) {
   makePush();
   phase = "alone"; phaseT = L.alone; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   if (hades) { hades.home = homeAround(hades, L.hades.range); pickStep(hades, hades.home); }
-  dogInit();
+  dogInit();   // Cerberus and his pen (cerberus.js), where the map's dogPen says
+  fenceTip = { shown: 0, t: 0, text: "" }; lastHop = -99; pom = { due: true, said: false, t: 0 };
   souls = window.SOULS ? SOULS.place((x, y) => tileAt(x, y) === "pond", W, H) : [];
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
   resize(); updateHud();
@@ -228,7 +218,7 @@ function stroll(o, speed, dt, home) {   // one step along the paths near home; t
   return true;
 }
 function popBig(x, y, t) { popups.push({ x, y, t, life: 1.8, big: true }); }
-function mapChanged() { mapVer++; if (cerb) findDen(); }
+function mapChanged() { mapVer++; }
 
 // ---------- input: keyboard (Persephone's) ----------
 const KEYMAP = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
@@ -641,7 +631,7 @@ function tapLine() {   // a tap finishes the line (it isn't needed: lines leave 
 
 // ---------- the one stop: the first time you meet Cerberus (Persephone's rule: one stop, he speaks first, then the rule) ----------
 // AI assumptions: it starts when he is within his ring plus 2 squares of you with nothing solid between, or his ring plus 1 of a goat
-// following you; you hear him from 8 squares first. He herds from the start, stop or no stop ("he kind of ends up with a herd while you do something").
+// following you; you hear him from 8 squares first. He chases goats into his pen from the start, stop or no stop ("he kind of ends up with a herd while you do something").
 let stop = null, stopShown = 0;
 function checkStop() {
   if (!cerb || cerb.met || scene) return;
@@ -675,7 +665,7 @@ function start(withIntro) {
   loadLevel(level); overlay.hidden = true; $("ovGoal").hidden = false; $("nextGod").hidden = true;
   stop = null; talk = null; talkQ = []; heard = new Set(); opn = null; fin = null; dark = 0; lit = true;
   if (withIntro) { beginOpen(); layout(); zeroTilt(); return; }
-  state = "play"; layout(); zeroTilt(); speak("goal", null);
+  state = "play"; layout(); zeroTilt();   // the shepherd speaks first (stepPom), then the storyteller's "goal"
 }
 
 // ---------- the opening: faded darkness, every torch out; Hades uses his power and they all light ----------
@@ -721,7 +711,6 @@ function stepOpen(dt) {
 function endOpen() {
   if (state !== "open") return;
   opn = null; told = true; loadLevel(level); dark = 0; lit = true; state = "play"; talk = null; talkQ = []; keys.clear(); layout(); zeroTilt(); input.tx = input.ty = 0;
-  speak("goal", null);
 }
 function skipOpen() { if (state === "open") endOpen(); }
 const torchLit = i => state !== "open" || !opn || (litAt.has(i) && opn.t >= litAt.get(i));
@@ -772,7 +761,7 @@ function stepBloom(dt) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, a = on && Math.hypot(x + .5 - per.x, y + .5 - per.y) <= r;
     bloom[i] = a ? Math.min(1, bloom[i] + up) : Math.max(0, bloom[i] - down); }
 }
-function stepFur() {   // bones or fur, by her circle (also in the pen, and in Cerberus' herd)
+function stepFur() {   // bones or fur, by her circle (also in the pen, and in Cerberus' pen)
   for (const g of goats) { const f = inCircle(g); if (f !== !!g.fur) { g.fur = f;
     if (state === "play") { for (let k = 0; k < 5; k++) puffs.push({ x: g.x, y: g.y - .2, vx: Math.cos(k * 1.26) * 1, vy: Math.sin(k * 1.26) * 1 - .5, life: .45, teal: !f }); if (f && g.st === "follow") speak("bloom", null); } } }
 }
@@ -837,7 +826,8 @@ const ENDZ = 1.5;   // how close the view comes to the pen
 const endView = () => ({ x: Math.min((penBox.x + penBox.w + 2) * T - VW / 2 / ENDZ, (penBox.x + penBox.w / 2) * T + VW * .02), y: (penBox.y + penBox.h / 2) * T, z: ENDZ });
 function endFate() {   // what became of the ones that aren't home, in words
   let left = goal - homeCount(); const by = f => { const n = Math.max(0, Math.min(left, goats.filter(f).length)); left -= n; return n; };
-  return { cerberus: by(g => g.st === "herded"), out: by(g => g.st !== "saved" && g.st !== "herded") };
+  const his = g => g.st === "kept" || g.st === "chased";
+  return { cerberus: by(his), out: by(g => g.st !== "saved" && !his(g)) };
 }
 function endText() {   // one set of words for the picture and for the card
   const n = homeCount(), all = n >= goal, w = (s, k) => cap(fillIn(s, { n: k, goal }, k)), fate = endFate(), more = [];
@@ -923,26 +913,40 @@ function finish() {
   ovIcons.hidden = true; $("ovGoal").hidden = true; $("nextGod").hidden = true;
   $("pickLabel").textContent = all ? "Play again, or try another map:" : "Try again, or pick another map:"; markLevel(); overlay.hidden = false; unturn();
 }
+// ---------- tips on the screen (the page's own message line is hidden in version 2) ----------
+// Kelly (3:24 PM): "When you jump a fence, there should be a notification that says goats can't jump fences." AI assumption: on the
+// first hop each round, then again only when a goat following you gets left behind at a fence.
+const TIP = window.TIPS || { fence: "Goats can't jump fences." }, TIP_SECS = 2.8;
+let fenceTip = { shown: 0, t: 0, text: "" }, lastHop = -99;
+function showTip(text, firstOnly) { if (firstOnly && fenceTip.shown) return; fenceTip.shown++; fenceTip.text = text; fenceTip.t = TIP_SECS; }
+function drawTip() {
+  if (!fenceTip.t || state !== "play" || stop) return; const k = Math.min(1, fenceTip.t / .3, (TIP_SECS - fenceTip.t) / .15 + .2);
+  const fs = Math.max(13, Math.min(20, T * .36)); ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, k)); ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+  const tw = ctx.measureText(fenceTip.text).width + fs * 1.6, th = fs * 1.9, hp = toScreen(hero.x, hero.y);   // just above the shepherd's head (the top row is for speech)
+  const x = Math.max(6, Math.min(VW - tw - 6, hp.x - tw / 2)); let y = hp.y - T * 1.35 - th; if (y < BH + fs * 4.2) y = hp.y + T * .75;
+  ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, y, tw, th, th / 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1d1b18"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(fenceTip.text, x + tw / 2, y + th / 2 + 1); ctx.restore();
+}
+// ---------- the shepherd's first words (Kelly, 3:23 PM): "in the beginning of the Hades level, make the shepherd say something like, 'So
+// this is where all the goats that ate pomegranates went.'" AI assumptions: every round, as soon as the torches are lit and a skeleton
+// goat is on the screen; the storyteller's first line waits behind it (at most 3 s).
+let pom = { due: true, said: false, t: 0 };
+const onScreen = o => { const p = toScreen(o.x, o.y); return p.x > T * .3 && p.x < VW - T * .3 && p.y > BH && p.y < BH + VH; };
+function stepPom(dt) {
+  if (!pom.due || stop) return; pom.t += dt;
+  const g = dark <= 0 && goats.find(o => o.st !== "saved" && !o.fur && onScreen(o));
+  if (g) { pom.due = false; pom.said = true; pom.goat = g.id; pom.at = levelT; heard.delete("pomShep"); speakNow("pomShep", hero, null); speak("goal", null); }
+  else if (pom.t > 3) speak("goal", null);
+}
 let msgTimer = 0;
 function say(t) { hud.msg.textContent = t; msgTimer = 3.5; }
 function pop(x, y, t) { popups.push({ x, y, t, life: 1.2 }); }
 
-// ---------- Cerberus (Dec 29): the herder, the honey cake, the nap and the wake-up ----------
-// Kelly: "he goes and picks them up one at a time. So he kind of ends up with a herd while you do something." "he's like your final
-// boss". "Honey cake." "you should feed him the cake so he passes out. And then you get the [goats] back." He eats nobody.
-// Her pictures: sitting, walk, run and bark, guarding, eating the honey cake, falling asleep (yawns, lies down, fast asleep) and
-// waking up (opens an eye, stretches, shakes, sits happy). AI assumptions, each a switch in CERB or levels.js `cerberus`:
-//  - he walks his paths and takes the nearest loose goat (standing about or scattered), then stops for a moment; his goats follow him
-//    in a line, each with a red ring at its feet. With nobody left to take he walks his herd to his den, the squares he can reach that
-//    are farthest from the pen ("the opposite direction"), and strolls there;
-//  - he keeps to plain floor and mud: no lakes, fences, shrines, the pen or a movable wall. You can't take goats out of his herd yourself;
-//  - walk into his ring without the cake: he growls (his guarding picture), then barks and trots off; goats following you near you scatter;
-//  - walk into his ring with the cake: he eats it, falls asleep, and his goats walk back to you, won (no carrot needed);
-//  - he sleeps L.cerberus.sleep seconds, then wakes up in Kelly's four pictures. RULES.CERBERUS_WAKES_HAPPY (true until Kelly says):
-//    he sits happy with his tail wagging and leaves the goats alone for the rest of the round. False: he herds again and a new
-//    honey cake waits in the palace where the first one was.
-let homeField = [], herd = [], dogTrail = [], den = null, denHome = new Set(), fieldCache = { key: "", f: null }, heroField = null, heroFieldT = 0, heroFieldK = "", gateIdx = -1;
-const dogTile = i => i >= 0 && i < W * H && walks(grid[i]) && !(PUSHW && PUSHW.has(i)) && i !== gateIdx && i % W > palaceEnd;   // he stays out in the garden (AI assumption: Kelly put him in the middle)
+// ---------- Cerberus (Dec 29): his pen, the honey cake, the nap and the wake-up. His behaviour is in cerberus.js. ----------
+// Kelly (3:33 PM): "that's what he's guarding, is he chases them there and then guards them there, and you don't get them back until
+// he falls asleep." Here the level hands him its map, its goats and its words. His pen is the map's dogPen (maps.js).
+let dog = null, dogP = null, gateIdx = -1;
+const dogTile = i => i >= 0 && i < W * H && walks(grid[i]) && !(PUSHW && PUSHW.has(i)) && i !== gateIdx && i % W > palaceEnd;   // he stays out in the garden (Kelly put him in the middle)
 function bfs(from, ok) {   // steps from one square (or a list of squares) to every square `ok` lets you walk
   const d = new Array(W * H).fill(1e9), q = [].concat(from).filter(i => i >= 0);
   for (const i of q) d[i] = 0;
@@ -950,7 +954,7 @@ function bfs(from, ok) {   // steps from one square (or a list of squares) to ev
     const c = q[k], cx = c % W, cy = (c / W) | 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = cx + dx, ny = cy + dy, n = ny * W + nx;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H || d[n] <= d[c] + 1 || !ok(n)) continue;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || d[n] <= d[c] + 1 || !ok(n) || (dogP && CERBERUS.edgeBlocked(dogP, c, n))) continue;
       d[n] = d[c] + 1; q.push(n);
     }
   }
@@ -963,148 +967,44 @@ function downhill(o, f, to) {   // the next square on a distance field, kept to 
   if (best && (Math.abs(o.x - (cx + .5)) > .15 && best.y !== cy + .5 || Math.abs(o.y - (cy + .5)) > .15 && best.x !== cx + .5)) return { x: cx + .5, y: cy + .5 };
   return best || to;
 }
-function fieldTo(i) { const key = mapVer + ":" + i; if (fieldCache.key !== key) fieldCache = { key, f: bfs(i, dogTile) }; return fieldCache.f; }
-function standFor(g) {   // where he can stand to take a goat: its own square, or a path square next to it
-  const i = at(g); if (dogTile(i)) return i;
-  let best = -1, bd = 9;
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = i + dy * W + dx, cx = (n % W) + .5, cy = ((n / W) | 0) + .5, d = Math.hypot(cx - g.x, cy - g.y); if (dogTile(n) && d < bd) { bd = d; best = n; } }
-  return best;
-}
-function findDen() {   // Kelly: "the dog would be hanging out like somewhere in the middle"; he herds them "in the opposite direction" (away from the pen).
-  // AI assumption: his den is the square, within L.cerberus.roam steps of where he starts, that is farthest from the pen; he takes only
-  // goats within L.cerberus.reach steps of where he starts, so he stays in the middle and never comes up to the pen.
-  if (!cerb) return;
-  const pens = []; for (let i = 0; i < W * H; i++) if (grid[i] === "pen") pens.push(i);
-  const penField = bfs(pens, i => !goatBlocks(grid[i]) || (PUSHW && PUSHW.has(i)));
-  homeField = bfs(cerb.sy * W + cerb.sx, dogTile);
-  let best = -1, bd = -1;
-  for (let i = 0; i < homeField.length; i++) if (homeField[i] <= L.cerberus.roam && penField[i] < 1e9 && penField[i] > bd) { bd = penField[i]; best = i; }
-  if (best < 0) best = cerb.sy * W + cerb.sx;
-  den = { x: best % W + .5, y: ((best / W) | 0) + .5, i: best };
-  denHome = homeAround(den, L.cerberus.range);
-}
-function dogInit() {
-  herd = []; dogTrail = cerb ? [{ x: cerb.x, y: cerb.y }] : []; den = null; fieldCache = { key: "", f: null }; heroField = null;
-  gateIdx = penBox ? (() => { const g = PENS.gateAt(penBox); return g.y * W + g.x; })() : -1;
-  if (cerb) findDen();
-}
-function addToHerd(g) {
-  const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
-  g.st = "herded"; g.fear = 0; g.grace = 0; herd.push(g);
-  pop(g.x, g.y, "woof!"); voiceNote("woof", 0);
-  say(`Cerberus herded a goat. He has ${herd.length}.`);
-  speak("herd", cerb);
-}
-function freeHerd() {   // he passed out: his goats walk back to you, won
-  for (const g of herd) if (g.st === "herded") { g.st = "homing"; g.t = CERB.RETURN_SECS; g.fear = 0; g.won = true; pop(g.x, g.y, "baa!"); }
-  herd = []; dogTrail = [{ x: cerb.x, y: cerb.y }];
-}
-function dogTrailPoint(back) {
-  let acc = 0; const tr = dogTrail;
-  for (let i = tr.length - 1; i > 0; i--) { const a = tr[i], b = tr[i - 1], s = Math.hypot(a.x - b.x, a.y - b.y); if (acc + s >= back) { const k = (back - acc) / s; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; } acc += s; }
-  return tr[0] || cerb;
-}
-function dogGo(i, speed, dt) {   // one step toward square i along his paths; true once he stands on it
-  const f = fieldTo(i), here = at(cerb), to = { x: i % W + .5, y: ((i / W) | 0) + .5 };
-  if (f[here] >= 1e9) return true;   // he can't get there from here (a wall moved): give up on it
-  const tg = f[here] === 0 ? to : downhill(cerb, f, to), dx = tg.x - cerb.x, dy = tg.y - cerb.y, d = Math.hypot(dx, dy), mv = speed * dt * groundPace(cerb);
-  if (d <= mv) { cerb.x = tg.x; cerb.y = tg.y; } else { cerb.x += dx / d * mv; cerb.y += dy / d * mv; }
-  if (Math.abs(dx) > .02) cerb.face = Math.sign(dx);
-  return f[here] === 0 && d <= mv;
-}
-function nextGoat() {   // the nearest loose goat he can walk to
-  const mine = bfs(at(cerb), dogTile); let best = null, bd = 1e9;
-  for (const g of goats) {
-    if (!(g.st === "idle" || g.st === "scatter") || safeTile(tileAt(g.x, g.y)) || g.shove) continue;
-    const s = standFor(g); if (s < 0 || mine[s] >= bd || !(homeField[s] <= L.cerberus.reach)) continue;   // only goats near the middle (AI assumption)
-    bd = mine[s]; best = { g, s };
-  }
-  return best;
-}
 // where a scattered goat runs: a goat path square 2 to 4 steps away, as far from what scared it as it can get (AI assumption)
 function scatterSpot(g, from) {
   const s = at(g), d = new Map([[s, 0]]), q = [s]; let best = s, bd = -1;
   for (let k = 0; k < q.length; k++) { const c = q[k], n0 = d.get(c); if (n0 >= 2) { const v = Math.hypot(c % W + .5 - from.x, ((c / W) | 0) + .5 - from.y) + Math.random() * .6; if (v > bd) { bd = v; best = c; } } if (n0 >= 4) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = c + dy * W + dx; if (!d.has(n) && !goatBlocks(grid[n]) && !safeTile(grid[n]) && !(PUSHW && PUSHW.has(n))) { d.set(n, n0 + 1); q.push(n); } } }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = c + dy * W + dx; if (!d.has(n) && !goatBlocks(grid[n]) && !safeTile(grid[n]) && !(PUSHW && PUSHW.has(n)) && !(dogP && (CERBERUS.edgeBlocked(dogP, c, n) || dogP.inSq(n % W, (n / W) | 0)))) { d.set(n, n0 + 1); q.push(n); } } }
   return { x: best % W + .5, y: ((best / W) | 0) + .5 };
 }
-function scatter(g, from) { const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1); g.st = "scatter"; g.spot = scatterSpot(g, from); g.t = L.cerberus.scatter; g.fear = Math.min(90, g.fear + 30); }
-function bark() {   // his bark: goats following you, near you, scatter; then they are loose, so he may take them
-  let n = 0;
-  for (const g of [...flock]) { if (dist(g, hero) > CERB.BARK_REACH || safeTile(tileAt(g.x, g.y))) continue; scatter(g, cerb); n++; }
-  if (n) { popBig(cerb.x, cerb.y - .4, "WOOF!"); shake = .3; voiceNote("woof", 1); say(`Cerberus barked and ${n} of your goat${n === 1 ? "" : "s"} scattered! Bring him the honey cake.`); speak("nocake", cerb); }
-  return n;
+function scatter(g, from) { g.st = "scatter"; g.spot = scatterSpot(g, from); g.t = L.cerberus.scatter; g.fear = Math.min(90, g.fear + 30); }
+function respawnCake() {   // always winnable: a new honey cake in Hades' house, where the first one was
+  const y = L.map.findIndex(r => [...r].some(c => (PIECES[c] || {}).who === "cake")); if (y < 0) return;
+  const x = [...L.map[y]].findIndex(c => (PIECES[c] || {}).who === "cake"); cake = { x: x + .5, y: y + .5, sx: x, sy: y, fresh: true };
+  for (let k = 0; k < 8; k++) puffs.push({ x: cake.x, y: cake.y - .2, vx: Math.cos(k * .785) * 1.3, vy: Math.sin(k * .785) * 1.3 - .5, life: .7 });
+  say("A new honey cake waits in Hades' house."); speak("cakeAgain", null);
 }
-const asleep = () => !!cerb && cerb.sleepT > 0;
-const busyDog = () => !cerb || asleep() || cerb.eatT > 0 || cerb.wakeT >= 0 || cerb.happy;
-function feed() {   // he eats the honey cake (Kelly's picture), then falls asleep; his goats come back to you
-  cakeHeld = false; cake = null; cerb.eatT = CERB.EAT_SECS; cerb.trotT = cerb.growlT = 0; cerb.target = null; cerb.mode = "eat";
-  popBig(cerb.x, cerb.y - .5, "nom nom"); shake = .2;
-  const n = herd.length; freeHerd();
-  say(n ? `Cerberus is eating the honey cake. ${n} goat${n === 1 ? " is" : "s are"} coming back to you!` : "Cerberus is eating the honey cake.");
-  speak("nap", cerb);
+function dogInit() {
+  gateIdx = penBox ? (() => { const g = PENS.gateAt(penBox); return g.y * W + g.x; })() : -1;
+  dogP = L.dogPen ? CERBERUS.pen(L.dogPen, W) : null; dog = null; cerb = null;
+  if (!dogP) return;
+  dog = CERBERUS.create({ pen: dogP, cfg: L.cerberus, W: () => W, H: () => H, grid: i => grid[i], dogTile, goatPass: i => !goatBlocks(grid[i]) && !(PUSHW && PUSHW.has(i)),
+    goats: () => goats, hero: () => hero, flock: () => flock, safe: i => safeTile(grid[i]), pace: o => groundPace(o), goatMove, scatter,
+    cakeHeld: () => cakeHeld, cakeExists: () => !!cake && !cake.gone, eatCake: () => { cakeHeld = false; cake = null; }, respawnCake,
+    mapVer: () => mapVer, on: dogSaid });
+  cerb = dog.c;
 }
-function stepCerberus(dt) {
-  const near = dist(hero, cerb) < L.cerberus.radius;
-  herd = herd.filter(g => g.st === "herded");
-  cerb.barkT = Math.max(0, cerb.barkT - dt); cerb.pause = Math.max(0, cerb.pause - dt);
-  if (cake && !cakeHeld && !cake.gone && dist(hero, cake) < CERB.CAKE_REACH) { cakeHeld = true; pop(hero.x, hero.y - .6, "honey cake!"); say("You found the honey cake. Walk into Cerberus' ring to feed it to him."); speak("cake", hades && !hades.gone ? hades : null); }
-  if (cerb.eatT > 0) { if ((cerb.eatT -= dt) <= 0) { cerb.eatT = 0; cerb.sleepT = L.cerberus.sleep; cerb.slept = 0; cerb.mode = "sleep"; popBig(cerb.x, cerb.y - .5, "Z z z"); } return; }
-  if (asleep()) { cerb.slept += dt; if ((cerb.sleepT -= dt) <= 0) { cerb.sleepT = 0; cerb.wakeT = 0; cerb.mode = "wake"; popBig(cerb.x, cerb.y - .5, "WOOF?"); } return; }
-  if (cerb.wakeT >= 0) {   // opens an eye, stretches, shakes, then sits happy
-    cerb.wakeT += dt; const end = CERB.WAKE_FRAMES.reduce((a, b) => a + b, 0);
-    if (cerb.wakeT >= end) { cerb.wakeT = -1;
-      if (RULE.CERBERUS_WAKES_HAPPY) { cerb.happy = true; cerb.mode = "happy"; speak("wake", cerb); say("Cerberus woke up happy. He leaves your goats alone now."); }
-      else { cerb.mode = "look"; cerb.thinkT = 0; if (!cake) { const y = L.map.findIndex(r => r.includes("h")); if (y >= 0) { const x = L.map[y].indexOf("h"); cake = { x: x + .5, y: y + .5, sx: x, sy: y }; } } speak("wakeHerd", cerb); say("Cerberus woke up and is herding again. A new honey cake waits in Hades' palace."); } }
-    return;
-  }
-  if (cerb.happy) { cerb.mode = "happy"; if (Math.random() < dt * .25) pop(cerb.x + (Math.random() - .5) * .6, cerb.y - .9, "\u2665"); return; }   // sits where he woke, tail wagging
-  if (cakeHeld && near) { feed(); return; }
-  if (near && cerb.trotT <= 0 && cerb.growlT <= 0) { cerb.growlT = CERB.GROWL; if (cerb.barkT <= 0 && flock.length) { cerb.barkT = CERB.BARK_EVERY; cerb.barkAt = CERB.GROWL * .5; } }
-  let moved = false;
-  if (cerb.growlT > 0) {   // he stands and growls (his guarding picture), barks, then trots off with his herd
-    cerb.mode = "growl"; const g0 = cerb.growlT; cerb.growlT -= dt;
-    if (cerb.barkAt != null && g0 > cerb.barkAt && cerb.growlT <= cerb.barkAt) { cerb.barkAt = null; bark(); }
-    if (cerb.growlT <= 0) cerb.trotT = CERB.TROT_SECS;
-  } else if (cerb.trotT > 0) {   // trotting off: the next square that is farthest from you on his paths
-    cerb.trotT -= dt; cerb.mode = "trot";
-    const hf = heroPaths(), here = at(cerb); let best = here, bd = hf[here];
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = here + dy * W + dx; if (dogTile(n) && hf[n] < 1e9 && hf[n] > bd) { bd = hf[n]; best = n; } }
-    dogGo(best, L.cerberus.speed * CERB.TROT_PACE, dt); moved = true;
-  } else if (cerb.pause > 0) cerb.mode = "pause";
-  else {   // collect: look for the nearest loose goat now and then; walk to it and take it
-    const tg0 = cerb.target;
-    if ((cerb.thinkT -= dt) <= 0 || (tg0 && !(tg0.g.st === "idle" || tg0.g.st === "scatter"))) { cerb.thinkT = CERB.RETHINK; cerb.target = nextGoat(); }
-    const tg = cerb.target;
-    if (tg) {
-      cerb.mode = "collect"; tg.s = standFor(tg.g);
-      const arrived = tg.s < 0 || dogGo(tg.s, L.cerberus.speed, dt); moved = true;
-      if (dist(cerb, tg.g) < CERB.COLLECT_RANGE || (arrived && dist(cerb, tg.g) < 1.05)) { addToHerd(tg.g); cerb.target = null; cerb.thinkT = 0; cerb.pause = CERB.PICK_PAUSE; }
-      else if (arrived) cerb.target = null;
-    } else if (den) {   // nobody to take: to his den, away from the pen, then stroll there
-      if (cerb.mode !== "den") { cerb.mode = "home"; if (dogGo(den.i, L.cerberus.speed, dt)) { cerb.mode = "den"; cerb.tx = den.i % W; cerb.ty = (den.i / W) | 0; cerb.px = cerb.py = -1; pickStep(cerb, denHome); } }
-      else stroll(cerb, L.cerberus.speed * .5, dt, denHome);
-      moved = true;
-    }
-  }
-  if (moved) { cerb.moving = true; const l = dogTrail[dogTrail.length - 1]; if (!l || Math.hypot(l.x - cerb.x, l.y - cerb.y) > .06) { dogTrail.push({ x: cerb.x, y: cerb.y }); if (dogTrail.length > 500) dogTrail.shift(); } } else cerb.moving = false;
+function dogSaid(ev, a, b, c) {   // what the level says and plays when Cerberus does something (words in levels.js SPEECH)
+  if (ev === "took") { pop(a.x, a.y, "woof!"); voiceNote("woof", 0); say("Cerberus is chasing a goat into his pen."); speak("herd", cerb); }
+  else if (ev === "kept") { if (b) for (let k = 0; k < 6; k++) puffs.push({ x: a.x, y: a.y, vx: Math.cos(k * 1.05) * 1.2, vy: Math.sin(k * 1.05) * 1.2 - .8, life: .7 }); say(`Cerberus has ${c} in his pen.`); }
+  else if (ev === "bark") { if (a) { popBig(cerb.x, cerb.y - .4, "WOOF!"); shake = .3; voiceNote("woof", 1); say(`Cerberus barked and ${a} of your goat${a === 1 ? "" : "s"} scattered! Bring him the honey cake.`); speak("nocake", cerb); } }
+  else if (ev === "growl") { voiceNote("woof", 2); }
+  else if (ev === "fed") { popBig(cerb.x, cerb.y - .5, "nom nom"); shake = .2; say(a ? `Cerberus is eating the honey cake. Lead your ${a} goat${a === 1 ? "" : "s"} out of his pen!` : "Cerberus is eating the honey cake."); speak("nap", cerb); }
+  else if (ev === "sleep") { popBig(cerb.x, cerb.y - .5, "Z z z"); if (goats.some(g => g.st === "idle" && dogP.inside(g))) speak("napOut", null); }
+  else if (ev === "waking") popBig(cerb.x, cerb.y - .5, "WOOF?");
+  else if (ev === "wake") { heard.delete("wakeHerd"); if (a) speak("wakeHerd", cerb); say(a ? `Cerberus woke up. ${a} goat${a === 1 ? " is" : "s are"} stuck in his pen again.` : "Cerberus woke up and is on guard again."); }
 }
-function heroPaths() { if (!heroField || time - heroFieldT > .25 || heroFieldK !== mapVer) { heroField = bfs(at(hero), i => !goatBlocks(grid[i]) || grid[i] === "fence"); heroFieldT = time; heroFieldK = mapVer; } return heroField; }
-function stepHerdGoat(g, dt) {   // a goat in his herd follows his trail; one that fell behind walks his paths to him
-  const k = herd.indexOf(g), tgt = dogTrailPoint((k + 1) * CERB.HERD_GAP);
-  let dx = tgt.x - g.x, dy = tgt.y - g.y, d = Math.hypot(dx, dy);
-  if (d > CERB.HERD_SNAP) { const f = fieldTo(at(cerb)), s = f[at(g)] < 1e9 ? downhill(g, f, cerb) : tgt; dx = s.x - g.x; dy = s.y - g.y; d = Math.hypot(dx, dy); }
-  if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * .8 * dt * groundPace(g) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
-  g.fear = 0;
-}
-function stepHomingGoat(g, dt) {   // after he passes out his goats walk to you; they join you when they reach you, or wait where they are
-  if ((g.t -= dt) <= 0) { g.st = "idle"; return; }
-  if (dist(g, hero) < TUNE.pickup && hero.lift < .5) { g.st = "follow"; g.won = true; g.met = true; flock.push(g); pop(g.x, g.y, "baa"); return; }
-  const f = bfs(at(hero), i => !goatBlocks(grid[i])), i = at(g), tg = f[i] >= 1e9 ? null : f[i] <= 1 ? hero : downhill(g, f, hero);
-  if (!tg) { g.st = "idle"; return; }
-  const dx = tg.x - g.x, dy = tg.y - g.y, d = Math.hypot(dx, dy);
-  if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * CERB.RETURN_PACE * dt * groundPace(g)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
-}
+const asleep = () => !!dog && dog.asleep();
+const busyDog = () => !dog || dog.busy();
+const keptCount = () => dog ? dog.keptCount() : 0;
+function feed() { if (dog) dog.feed(); }
 
 // ---------- simulation ----------
 function step(dt) {
@@ -1143,7 +1043,11 @@ function step(dt) {
   if (TR) TR.step(dt);
   if (Math.max(hitX, hitY) > TUNE.thudSpeed) thud();
   if (sp > TUNE.maxSpeed * 1.15) for (const g of flock) if (dist(g, hero) < 3.5) g.fear += TUNE.rushFear * dt;   // running scares the herd
-  hero.lift += ((tileAt(hero.x, hero.y) === "fence" ? 1 : 0) - hero.lift) * Math.min(1, dt * 14);
+  const onFence = tileAt(hero.x, hero.y) === "fence";
+  if (dogP && CERBERUS.crossed(dogP, hero.prev || hero, hero)) { hero.hopK = 1; lastHop = time; showTip(TIP.fence, true); }   // over Cerberus' fence: a hop
+  if (onFence && !hero.wasOn) { lastHop = time; showTip(TIP.fence, true); }
+  hero.wasOn = onFence; hero.prev = { x: hero.x, y: hero.y }; hero.hopK = Math.max(0, (hero.hopK || 0) - dt / .35);
+  hero.lift += ((onFence ? 1 : 0) + Math.sin((hero.hopK || 0) * Math.PI) * .9 - hero.lift) * Math.min(1, dt * 14);
   const last = trail[trail.length - 1];
   if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > .06) { trail.push({ x: hero.x, y: hero.y }); if (trail.length > 600) trail.shift(); }
 
@@ -1167,14 +1071,15 @@ function step(dt) {
   }
   if (per && !per.gone) { const x0 = per.x, y0 = per.y; stroll(per, L.persephone.speed, dt, per.home); per.moving = Math.hypot(per.x - x0, per.y - y0) > 1e-4; }
   stepFur();
-  if (cerb) stepCerberus(dt);
+  if (cake && !cakeHeld && !cake.gone && dist(hero, cake) < CAKE_REACH) {   // walk over the honey cake to pick it up; the shepherd carries it
+    cakeHeld = true; pop(hero.x, hero.y - .6, "honey cake!"); say("You found the honey cake. Walk into Cerberus' ring to feed it to him."); speak("cake", hades && !hades.gone ? hades : null); }
+  if (dog) dog.step(dt);
 
   for (const g of goats) {
     if (g.eatT > 0) g.eatT -= dt;
     if (g.shove) { const s = g.shove, k = Math.min(1, dt * 12); g.x += (s.x - g.x) * k; g.y += (s.y - g.y) * k; if ((s.t += dt) > .25) { g.x = s.x; g.y = s.y; g.shove = null; } continue; }
     if (g.st === "saved") { const dx = g.spot.x - g.x, dy = g.spot.y - g.y, d = Math.hypot(dx, dy); if (d > .02) { const mv = Math.min(d, 2.5 * dt); g.x += dx / d * mv; g.y += dy / d * mv; } continue; }
-    if (g.st === "herded") { stepHerdGoat(g, dt); continue; }
-    if (g.st === "homing") { stepHomingGoat(g, dt); continue; }
+    if (g.st === "chased" || g.st === "kept") { if (g.st === "kept" && dist(g, hero) < TUNE.pickup) { pop(g.x, g.y, "grr"); speak("mine", cerb); } dog.stepGoat(g, dt); continue; }   // you can't get them back while he's awake
     g.grace = Math.max(0, g.grace - dt);
     const tile = tileAt(g.x, g.y);
     if (g.st === "shrine") continue;
@@ -1200,13 +1105,14 @@ function step(dt) {
       // Kelly: "I kind of like that they drop off. It's annoying and makes you have to go recollect them."
       if (dist(g, hero) > TUNE.loseTrail) {
         g.st = "idle"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "baa?");
-        const fenceNear = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => tileAt(g.x + ox, g.y + oy) === "fence");
+        const fenceNear = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => tileAt(g.x + ox, g.y + oy) === "fence") || time - lastHop < 5;
         say(fenceNear ? "Goats can't jump fences. Go back the long way." : "A goat lost the trail. Go back for it.");
+        if (fenceNear) showTip(TIP.fence);   // again only when a goat following you got left behind at a fence (AI assumption)
       }
     }
   }
   updateHud();
-  stepGuide(dt);
+  stepGuide(dt); stepPom(dt); fenceTip.t = Math.max(0, fenceTip.t - dt);
   if (homeCount() >= goal && !flock.length) gateShut = .001;   // every goat is home
 }
 function moveAxis(o, ax, d, r, blocks, bounce) {
@@ -1215,7 +1121,7 @@ function moveAxis(o, ax, d, r, blocks, bounce) {
   o[ax] += d;
   const x0 = Math.floor(o.x - r), x1 = Math.floor(o.x + r), y0 = Math.floor(o.y - r), y1 = Math.floor(o.y + r);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    if (!blocks(tileAt(tx, ty)) || (tx >= px0 && tx <= px1 && ty >= py0 && ty <= py1)) continue;
+    if (!blocks(tileAt(tx, ty), tx, ty) || (tx >= px0 && tx <= px1 && ty >= py0 && ty <= py1)) continue;
     const v = bounce ? (ax === "x" ? o.vx : o.vy) : 0;
     if (ax === "x") o.x = d > 0 ? tx - r - 1e-4 : tx + 1 + r + 1e-4; else o.y = d > 0 ? ty - r - 1e-4 : ty + 1 + r + 1e-4;
     if (bounce) { if (ax === "x") o.vx = 0; else o.vy = 0; }   // slide along the hedge instead of bouncing off it
@@ -1223,7 +1129,9 @@ function moveAxis(o, ax, d, r, blocks, bounce) {
   }
   return 0;
 }
-function goatMove(g, dx, dy) { moveAxis(g, "x", dx, TUNE.goatR, goatBlocks, false); moveAxis(g, "y", dy, TUNE.goatR, goatBlocks, false); }
+// goats: walls, Cerberus' sleeping body (Kelly: "I should be able to walk past [him], but the goats can't") and his pen's fence
+const goatStop = (t, x, y) => goatBlocks(t) || (!!dog && dog.blocksGoat(x, y));
+function goatMove(g, dx, dy) { for (const [ax, d] of [["x", dx], ["y", dy]]) { const o = g[ax]; moveAxis(g, ax, d, TUNE.goatR, goatStop, false); if (dogP) CERBERUS.clamp(dogP, g, ax, o, TUNE.goatR); } }
 
 function trailPoint(back) {
   let acc = 0;
@@ -1254,7 +1162,7 @@ const GUIDE = { find: 14, arrow: 9, again: 16 };
 let guide = null;
 function stepGuide(dt) {
   if (!guide) guide = { t: 0, stage: "", next: 0, mark: "", at: null, bleat: 0 };
-  const u = guide, out = goats.filter(g => ["idle", "scatter", "fainted", "homing"].includes(g.st)), held = herd.length;
+  const u = guide, out = goats.filter(g => ["idle", "scatter", "fainted"].includes(g.st)), held = keptCount();
   const near = l => l.slice().sort((a, b) => dist(a, hero) - dist(b, hero))[0], pen = { x: penBox.x + penBox.w / 2, y: penBox.y + penBox.h / 2 };
   let stage = "", at = null, face = null;
   if (out.length && !flock.length) { stage = "find"; at = near(out); face = "goat"; }
@@ -1374,7 +1282,7 @@ function drawBar() {   // Persephone's bar, turned round: the pen is the RIGHT e
   x += pill(x, y, h, `Home ${homeCount()} of ${goal}`, "#140f1f", "#fbf6e6", fs) + 6;
   if (TR) x += TR.drawBar(ctx, x, y, h, fs) + 2;
   if (cakeHeld) { const r = h * .54; ctx.fillStyle = "#f2c230"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + r, y + h / 2, r, 0, 7); ctx.fill(); ctx.stroke(); drawFit(art(ASSETS.items.cake), x + r * .2, y + h / 2 - r * .8, r * 1.6, r * 1.6); x += r * 2 + 6; }
-  if (herd.length) x += pill(x, y, h, `Cerberus ${herd.length}`, "#7a3a12", "#fbf6e6", fs, "#0b0805") + 6;
+  if (keptCount()) x += pill(x, y, h, `Cerberus ${keptCount()}`, "#7a3a12", "#fbf6e6", fs, "#0b0805") + 6;
   const low = phaseT <= 5 || !!scene, label = scene ? (scene.k === "leave" ? "Hades alone" : "Persephone!") : together() ? `Persephone ${mmss(phaseT)}` : `Hades alone ${mmss(phaseT)}`;
   x += pill(x, y, h, label, low ? "#62f8d5" : "#140f1f", low ? "#1d1b18" : "#fbf6e6", fs, low ? "#0b0805" : null) + 10;
   ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
@@ -1388,7 +1296,7 @@ function drawBar() {   // Persephone's bar, turned round: the pen is the RIGHT e
       const sx = along(i % W + 1); ctx.fillStyle = usedShrines.has(i) ? "#f2c230" : "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, cy, h * .2, 0, 7); ctx.fill(); ctx.stroke();
     }
     ctx.lineWidth = 1; ctx.strokeStyle = "#0b0805";
-    for (const g of goats) if (g.st !== "saved" && g.st !== "follow") { ctx.fillStyle = g.st === "herded" ? "#e8862a" : "#ff7aa8"; ctx.beginPath(); ctx.arc(along(g.x), BH * .8, Math.max(2, h * .1), 0, 7); ctx.fill(); ctx.stroke(); }   // pink: still out; orange: in Cerberus' herd
+    for (const g of goats) if (g.st !== "saved" && g.st !== "follow") { ctx.fillStyle = g.st === "kept" || g.st === "chased" ? "#e8862a" : "#ff7aa8"; ctx.beginPath(); ctx.arc(along(g.x), BH * .8, Math.max(2, h * .1), 0, 7); ctx.fill(); ctx.stroke(); }   // pink: still out; orange: in Cerberus' pen
     faceDot(SHEP_FACE, along(hero.x), cy, h * .42, "#fbf6e6", "#0b0805");
   }
   ctx.restore();
@@ -1525,9 +1433,11 @@ function drawTiles() {
   if (window.SOULS) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isLake(x, y) && seen(x, y)) SOULS.draw(ctx, isLake, x, y, T); SOULS.drawGhosts(ctx, souls, T, time); }
   if (doors) drawFit(art(A.doors), doors.x * T, doors.y * T, T * 2, T * 5);   // swung in, standing on the floor: everyone walks over them
   if (penBox) PENS.drawPen(penBox, gateK);
+  if (dogP) CERBERUS.drawPen(ctx, dogP, T, { floor: art(ASSETS.pen.floor), house: art(ASSETS.dogPen.house), rail: art(ASSETS.dogPen.rail), post: art(ASSETS.dogPen.post), end: art(ASSETS.dogPen.end) });   // Cerberus' pen, its doghouse and fence
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, c = L.map[y][x]; if (!seen(x, y)) continue;
-    if (c === "K" && firstOf(x, y, "K")) drawFit(art(A.throne), x * T - T * .02, y * T - T * .06, T * 2.04, T * 2.06);
+    const pc = PIECES[c];   // a piece with its own picture (the throne now; furniture later): drawn once, from its top left letter, over its size in squares
+    if (pc && pc.art && firstOf(x, y, c)) { const [sw, sh] = pc.size || [1, 1]; drawFit(art(A[pc.art]), x * T - T * .02, y * T - T * .06, T * (sw + .04), T * (sh + .06)); }
     if (grid[i] === "shrine" && shrineId(i) === i) {   // the plain skull shrine, 2 by 2; a used one glows gold at its foot (AI assumption)
       if (usedShrines.has(i)) { ctx.save(); ctx.fillStyle = "rgba(255,200,30,.7)"; ctx.beginPath(); ctx.ellipse((x + 1) * T, (y + 1.6) * T, T * (.8 + Math.sin(time * 3) * .02), T * .24, 0, 0, 7); ctx.fill(); ctx.restore(); }
       drawFit(art(A.shrine), x * T, y * T, T * 2, T * 2);
@@ -1544,9 +1454,9 @@ function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); 
 
 function drawGoat(g) {
   const x = g.x * T, foot = (g.y + .3) * T, down = g.st === "fainted" || g.joy, sk = g.fur ? "rust" : "bones", h = T * (down ? ASSETS.tall.goatLying : ASSETS.tall.goat);
-  if (g.st === "herded") { ctx.save(); ctx.strokeStyle = "#c62839"; ctx.lineWidth = Math.max(2, T / 16); ctx.beginPath(); ctx.ellipse(x, foot, T * .3, T * .11, 0, 0, 7); ctx.stroke(); ctx.restore(); }   // in Cerberus' herd
+  if (g.st === "chased") { ctx.save(); ctx.strokeStyle = "#c62839"; ctx.lineWidth = Math.max(2, T / 16); ctx.beginPath(); ctx.ellipse(x, foot, T * .3, T * .11, 0, 0, 7); ctx.stroke(); ctx.restore(); }   // the goat he is chasing
   shadow(x, foot, T * .3 * (1 - (g.up || 0) * .5));
-  const moving = ["follow", "scatter", "herded", "homing"].includes(g.st) && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
+  const moving = ["follow", "scatter", "chased", "kept"].includes(g.st) && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
   g.lx = g.x; g.ly = g.y;
   const scared = g.st === "scatter" || g.fear > 55, im = down ? sprite(sk + "Faint") : scared ? sprite(sk + "Scared") : moving ? sprite(sk + "Walk", time + g.x * .13) : sprite(sk + "Idle");
   const bob = (g.up || 0) * T, jit = scared && !down ? Math.sin(time * 60) * T * .025 : 0;
@@ -1554,7 +1464,7 @@ function drawGoat(g) {
   if (state !== "play") return;
   if (TR && g.st === "idle" && TR.wants(g) && !TR.free()) TR.drawWant(ctx, T, x, foot - h - T * .06, time);
   else if (g.st === "idle") { ctx.fillStyle = "#fbf6e6"; ctx.globalAlpha = .5 + .5 * Math.sin(time * 4); ctx.font = `700 ${T * .32}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText("?", x, foot - h - T * .05); ctx.globalAlpha = 1; ctx.textAlign = "start"; }
-  if (g.fear > 2 && !down && g.st !== "scatter" && g.st !== "herded") {
+  if (g.fear > 2 && !down && g.st !== "scatter" && g.st !== "chased" && g.st !== "kept") {
     const w = T * .6, f = g.fear / 100, bh = Math.max(3, T / 10);
     ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x - w / 2, foot - h - bh - 2, w, bh); ctx.fillStyle = f > .6 ? "#d2452b" : "#e3b23c"; ctx.fillRect(x - w / 2, foot - h - bh - 2, w * f, bh);
   }
@@ -1580,9 +1490,8 @@ function drawCerberus() {
   if (cerb.eatT > 0) im = sprite("cerbCake");
   else if (asleep()) { const s = cerb.slept, k = s < CERB.SLEEP_FRAMES[0] ? 0 : s < CERB.SLEEP_FRAMES[0] + CERB.SLEEP_FRAMES[1] ? 1 : 2; im = frameOf("cerbSleep", k); flip = false; }
   else if (cerb.wakeT >= 0) { let k = 0, t = cerb.wakeT; while (k < 3 && t >= CERB.WAKE_FRAMES[k]) { t -= CERB.WAKE_FRAMES[k]; k++; } im = frameOf("cerbWake", k); flip = false; h = T * Tl * 1.08; }
-  else if (cerb.happy) { im = frameOf("cerbWake", 3); flip = false; h = T * Tl * 1.08; rot = Math.sin(time * 9) * .035; }   // sits happy, tail wagging
-  else if (cerb.mode === "growl") im = sprite("cerbGuard");
-  else if (cerb.mode === "trot") { im = sprite("cerbRun", time); h = T * Tl * .95; }
+  else if (cerb.show === "growl" || cerb.mode === "guard") im = sprite("cerbGuard");   // on guard at his pen's open side (Kelly's guarding picture)
+  else if (cerb.mode === "drive" && cerb.moving) { im = sprite("cerbRun", time); h = T * Tl * .95; }   // chasing a goat in: run and bark
   else if (cerb.moving) { im = sprite("cerbWalk", time); h = T * Tl * .92; }
   else im = sprite("cerbSit");
   shadow(x, y + T * .4, T * .55);
@@ -1653,7 +1562,7 @@ function draw() {
   if (TR) TR.drawOver(ctx, T);
   drawDark(); drawFlip();
   ctx.restore();
-  ctx.save(); drawGuide(); drawBar(); if (state === "open" && opn) drawTitle(); if (state === "end" && fin) drawEnd(); drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
+  ctx.save(); drawGuide(); drawBar(); drawTip(); if (state === "open" && opn) drawTitle(); if (state === "end" && fin) drawEnd(); drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
 }
 
 // ---------- loop ----------
@@ -1677,14 +1586,14 @@ requestAnimationFrame(frame);
 // read-only peek for testing in the console and in tools/checks
 const lineText = ln => { if (!ln) return null; let n = 0; while (n < ln.times.length && ln.t >= ln.times[n]) n++; let k = 0; return ln.rows.map(r => r.filter(() => k++ < n).join(" ")).filter(Boolean).join(" / "); };
 window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; },
-  heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get herd() { return herd; }, get cerb() { return cerb; }, get cake() { return cake; }, get cakeHeld() { return cakeHeld; },
+  heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get herd() { return dog ? dog.kept() : []; }, get dog() { return dog; }, get dogPen() { return dogP; }, get tip() { return fenceTip.t > 0 ? fenceTip.text : null; }, get tipsShown() { return fenceTip.shown; }, get pom() { return pom; }, edgeBlocked: (a, b) => !!dogP && CERBERUS.edgeBlocked(dogP, a, b), goatStop: (x, y) => goatStop(tileAt(x, y), x, y), onScreen: o => onScreen(o), respawnCake, get cerb() { return cerb; }, get cake() { return cake; }, get cakeHeld() { return cakeHeld; },
   get hades() { return hades; }, get per() { return per; }, get phase() { return phase; }, get phaseT() { return phaseT; }, set phaseT(v) { phaseT = v; }, get scene() { return scene; }, get dark() { return dark; }, get litCount() { return [...litAt.keys()].filter(i => torchLit(i)).length; }, get torchCount() { return torches().length; },
-  get pauseShown() { return stopShown; }, get stop() { return stop ? { t: stop.t, ready: stopReady(), first: lineText(stop.first), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; }, get clock() { return levelT; }, set clock(v) { levelT = v; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get goal() { return goal; },
+  get pauseShown() { return stopShown; }, get stop() { return stop ? { t: stop.t, ready: stopReady(), first: lineText(stop.first), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; }, get clock() { return levelT; }, set clock(v) { levelT = v; }, get seen() { return [...heard]; }, get talk() { return talk ? { id: talk.id, who: talk.who, t: talk.t } : null; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get goal() { return goal; },
   homeCount, shortBy: () => 0, canStop: () => false, inPen: o => inPen(o), dist, get bar() { return BH; }, updateHud, rules: RULE, endHop() { hopT = null; }, get puffs() { return puffs; }, get popups() { return popups; }, get bloomAll() { return bloom; },
   get blooming() { let n = 0; for (let i = 0; i < bloom.length; i++) if (bloom[i] > .5) n++; return n; }, bloomAt: (x, y) => bloomK(y * W + x), fur: () => goats.filter(g => g.fur).length,
   get line() { return talk ? { id: talk.id, who: talk.who, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / ") } : null; },
   get guide() { return guide && state === "play" ? { stage: guide.stage, show: !!guide.show, face: guide.face } : null; }, get fate() { return endFate(); },
   get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, all: fin.all } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, r: stickR() } : null; }, get steer() { return steerMode(); }, input,
-  skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go, start, startScene, feed: () => { if (cerb) { cakeHeld = true; feed(); } } };
+  skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go, start, startScene, feed: () => { if (dog) { cakeHeld = true; feed(); } }, set cakeHeld(v) { cakeHeld = v; }, set cake(v) { cake = v; } };
 }

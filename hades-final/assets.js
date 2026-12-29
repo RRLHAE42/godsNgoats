@@ -27,6 +27,8 @@ window.ASSETS = {
   },
   pen: { floor: "art/pen/floor.png", across: "art/pen/fence-across.png", up: "art/pen/fence-up.png", cornerTop: "art/pen/corner-top.png", cornerBottom: "art/pen/corner-bottom.png",
     gate: ["art/pen/gate-1.png", "art/pen/gate-2.png", "art/pen/gate-3.png"] },
+  // Cerberus' pen (Dec 29, the maze thread's third set): its doghouse, and his fence cut from the fence end (rails, posts)
+  dogPen: { house: "art/dogpen/doghouse.png", rail: "art/dogpen/rail.png", post: "art/dogpen/post.png", end: "art/dogpen/fence-end.png" },
   items: { cake: "art/items/honey-cake.png", flowers: "art/items/flowers.png" },
   sprites: {
     shepWalk: { frames: ["art/shepherd/shep-walk-1.png", "art/shepherd/shep-walk-2.png"], fps: 6 },

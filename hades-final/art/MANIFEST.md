@@ -20,6 +20,9 @@ Greece Figma file (cXOJouxRoPcuPFOIMucESh), read only. Saved through Figma's own
   walls/doors.png: big doors swung in (hades-big-doors-5-swung-in-2026-12-29, Kelly's yes); walls/movable-palace.png (movable-walls-2026-12-29), walls/movable-garden.png (movable-walls-garden-no-sticks-2026-12-29).
 - floors/palace-floor.png: one slab, softer (hades-palace-floor-one-slab-softer-2026-12-29), at half size; floors/purple-ash-1 to 3 (hades-purple-ash-2026-12-29).
   The purple mud is in ../terrain/art/floors/purple-mud-1 and -2 (same folder).
+- dogpen/ (Cerberus' pen, Dec 29, AI drawn, the maze thread's first version; Kelly may redraw): doghouse.png is tiles/22-doghouse-finished-look
+  (hades-final-maze-3 and -4, the same file) at 384 pixels; fence-end.png is tiles/23-fence-end-finished-look at 256; rail.png and post.png are
+  cut from that fence end (two rails, one post). His pen's floor is pen/floor.png.
 - Drawn in code: ../soul-lakes.js (lakes of souls, hades-soul-lakes-2026-12-29), ../thorn-hedge.js (the dogwood red hedge, hades-thorn-hedge-tiles-2026-12-29).
 
 ## Stand-ins and still to draw
