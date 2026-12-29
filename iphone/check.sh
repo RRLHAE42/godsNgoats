@@ -44,3 +44,4 @@ echo "== other lines"; grep -v SELFTEST "$OUT/run.log" | head -10 | cut -c1-300;
   [ -n "${CI:-}" ] && for f in *.jpg; do [ -f "$f" ] && sips -Z 720 -s formatOptions 45 "$f" --out /tmp/small.jpg >/dev/null && echo "PIC $f $(base64 -i /tmp/small.jpg | tr -d '\n')"; done )
 xcrun simctl shutdown "$SIM"
 ! grep -q "SELFTEST FAIL" "$OUT/run.log" && grep -q "SELFTEST DONE" "$OUT/run.log"
+
