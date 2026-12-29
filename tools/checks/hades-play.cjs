@@ -1,7 +1,7 @@
 // Plays Hades' final level through with the game's own code (headless.cjs): node tools/checks/hades-play.cjs [modes]
 // modes: normal | nowalls (never pushes a wall: carrots only from Cerberus' herd) | late (lets Cerberus take goats first, then feeds him)
 // REAL=thumb drives the on-screen arrows (v2/pad.js) frame by frame; otherwise GNG.setStick and the game's step(). SEEDS=n (default 5).
-// MAPS=0,1,2 picks maps (1 and 2 are Medium and Hard, held off the menu: they load with ?held=1). GARDEN=1: only check that the bot
+// MAPS=0,1,2 picks maps (Easy, Medium, Hard). GARDEN=1: only check that the bot
 // reaches every garden goat (for the held maps, whose palace halves will change).
 // It prints, per map and mode, whether every goat got home, and the clock left at the end.
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
@@ -54,12 +54,12 @@ const bot = ({ lv, mode, limit, seed, real }, g0) => {
   GNG.releaseStick(); window.levelPaused = false; const gs = G.goats; LEVELS[lv].time = clock0;
   return { map: LEVELS[lv].difficulty, mode, seed, secs: Math.round(t), left: Math.round(G.clock), clock: limit || clock0, home: gs.filter(o => o.st === 'saved').length, goal: G.goal, state: G.state, stall: +maxStall.toFixed(1), fedAt: fed ? 'yes' : 'no', garden: [...reached].filter(i => gardenIds.includes(i)).length + '/' + gardenIds.length, hidden: TR ? TR.hidden.size : null };
 };
-if (!isMainThread) { const { load } = require('./headless.cjs'); const out = []; for (const j of workerData) { const g = load(j.real ? { level: 'hades-final', touch: true, dpr: 1, store: { gngPad: 'arrows-left' }, query: j.lv ? '?held=1' : '' } : { level: 'hades-final', touch: true, dpr: 1, query: j.lv ? '?held=1' : '' }); global.GAME = g.GAME; global.GNG = g.GNG; global.LEVELS = g.win.LEVELS; global.window = g.win; out.push(bot(j, g)); } parentPort.postMessage(out); }
+if (!isMainThread) { const { load } = require('./headless.cjs'); const out = []; for (const j of workerData) { const g = load(j.real ? { level: 'hades-final', touch: true, dpr: 1, store: { gngPad: 'arrows-left' } } : { level: 'hades-final', touch: true, dpr: 1 }); global.GAME = g.GAME; global.GNG = g.GNG; global.LEVELS = g.win.LEVELS; global.window = g.win; out.push(bot(j, g)); } parentPort.postMessage(out); }
 else {
   const jobs = [], modes = (process.argv[2] || 'normal,nowalls,late').split(','), seeds = Array.from({ length: +(process.env.SEEDS || 5) }, (_, i) => 11 + i * 211), lvs = (process.env.MAPS || '0').split(',').map(Number);
   for (const lv of lvs) for (const mode of modes) for (const seed of seeds) jobs.push({ lv, mode, seed, limit: +(process.env.LIMIT || 0), real: process.env.REAL });
   const N = 3, all = []; let left = N; for (let k = 0; k < N; k++) new Worker(__filename, { workerData: jobs.filter((_, i) => i % N === k) }).on('message', r => { all.push(...r); if (!--left) report(all); });
-  const report = a => { let bad = 0; for (const m of modes) { const r = a.filter(x => x.mode === m), won = r.filter(x => x.home >= x.goal); if (won.length < r.length) bad++;
+  const report = a => { let bad = 0; for (const mp of [...new Set(a.map(x => x.map))]) for (const m of modes) { const r = a.filter(x => x.mode === m && x.map === mp).sort((x, y) => x.seed - y.seed), won = r.filter(x => x.home >= x.goal); if (won.length < r.length) bad++;
     console.log(`${r[0].map.padEnd(7)}${m.padEnd(9)} all home ${won.length}/${r.length}  play secs ${r.map(x => x.secs).join(' ')}  clock left ${r.map(x => x.left).join(' ')} of ${r[0].clock}  stall ${Math.max(...r.map(x => x.stall))}  fed ${r.map(x => x.fedAt).join(' ')}  garden goats reached ${r.map(x => x.garden).join(' ')}`); }
     console.log(bad ? bad + ' rows fell short' : 'every round finished'); };
 }

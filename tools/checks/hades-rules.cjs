@@ -5,9 +5,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   const g = load({ level: 'hades-final', dpr: 1 }); await g.ready(); await new Promise(r => setTimeout(r, 300));
   const G = g.GAME, W = () => G.W, run = s => { for (let i = 0; i < s * 60; i++) G.step(1 / 60); }, runPlay = s => { let t = 0, k = 0; while (t < s && k++ < 1e5) { G.step(1 / 60); if (!G.scene) t += 1 / 60; } }, frames = s => g.frames(Math.round(s * 60));
   // 1. the dark start, and Hades' power lights every torch
-  G.go(0); ok(G.state === 'open' && G.dark === 1 && G.litCount === 0, `opening starts dark (dark ${G.dark}), torches lit ${G.litCount} of ${G.torchCount}`);
+  G.go(0); ok(G.state === 'open' && G.dark === 1 && G.litCount === 0, `opening starts dark (dark ${G.dark}), torches lit ${G.litCount} of ${G.torchCount} (4 wall torches, 2 flame columns, the fireplace)`);
   let sawPower = false; while (G.state === 'open') { frames(.25); if (G.openBeat === 'power') sawPower = true; if (G.openBeat === 'sad') break; }
-  ok(sawPower && G.dark === 0 && G.litCount === G.torchCount && G.torchCount === 4, `after his power pose: dark ${G.dark.toFixed(2)}, torches lit ${G.litCount} of ${G.torchCount}`);
+  ok(sawPower && G.dark === 0 && G.litCount === G.torchCount && G.torchCount === 7, `after his power pose: dark ${G.dark.toFixed(2)}, torches lit ${G.litCount} of ${G.torchCount} (4 wall torches, 2 flame columns, the fireplace)`);
   while (G.state === 'open') frames(.5);
   ok(G.state === 'play' && G.dark === 0, 'the opening ends by itself and play starts lit');
   window = g.win; g.win.levelPaused = true;   // from here the checks drive step() themselves

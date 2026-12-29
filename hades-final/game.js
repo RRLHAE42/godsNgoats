@@ -34,7 +34,7 @@ const TUNE = {
 const CERB = window.CERBERUS.NUM;
 const CAKE_REACH = 0.75;   // squares: how close you walk to the honey cake to pick it up
 const RULE = window.RULES || {};
-// Medium and Hard are held (levels.js LEVELS_HELD) until the furnished palace lands; ?held=1 adds them for checks (keys 2 and 3 pick them)
+// ?held=1 is kept for old checks: Medium and Hard are in LEVELS now (LEVELS_HELD is empty)
 if (/[?&]held=1/.test(location.search || "") && window.LEVELS_HELD) LEVELS.push(...window.LEVELS_HELD);
 // Hades and Persephone (AI assumptions): how long each scene takes, in seconds
 const SCENE = { heart: 1.8, smoke: .9, back: 1.6, kiss: 1.3, leave: .9 };
@@ -70,6 +70,35 @@ let hades = null, per = null, cerb = null, cake = null, cakeHeld = false, scene 
 let dark = 0, lit = true, litAt = new Map();   // the opening: how dark it is (0 to 1); whether the torches burn; when each one caught
 let look = [], palaceEnd = 0, doors = null, souls = [], deco = new Map();   // what each wall square looks like; the palace's last column; the big doors; the ghosts
 let usedShrines = new Set();
+// ---------- the furnished palace (levels.js `furniture`, from maps.js): each piece's squares, kind and pictures ----------
+// "blocks": the letters under it (X, K, W) stop everyone; drawn standing on the bottom edge of its squares, centred, in the same depth order
+//  as the people (tall ones rise over the square or wall behind). "walk past": rugs, the bath mat, coins, the bone, drawn on the floor under
+//  everyone; on the top row, what hangs on the wall (fireplace, portrait, leads). Two pictures "-out" and "-lit": out in the dark opening,
+//  lit with the torches. Persephone's throne: bare, and in bloom inside her circle. Her dining chair is flipped to face his. The shrine and
+//  the soul pool are drawn by the shrine and lake code (their letters S and L).
+let furn = [];
+const FURN_ART = name => "art/furniture/" + name + ".png";
+for (const list of Object.values((window.HADES_MAPS || {}).furniture || {})) for (const f of list) for (const p of f.pictures) if (!/^\.\.\/tiles\/|lake squares/.test(p)) load(FURN_ART(p));   // every map's furniture pictures
+function makeFurniture() {
+  const sizes = (window.HADES_MAPS || {}).pictureSizes || {};
+  furn = (L.furniture || []).filter(f => !f.pictures.some(p => /^\.\.\/tiles\/|lake squares/.test(p))).map(f => {
+    const pics = f.pictures, lit = pics.find(p => /-lit$/.test(p)), out = pics.find(p => /-out$/.test(p)), bloomPic = pics.find(p => /in-bloom$/.test(p));
+    const base = out || pics.find(p => p !== bloomPic) || pics[0], blocks = f.kind === "blocks", wall = !blocks && f.y === 0;
+    const sq = []; for (let y = Math.floor(f.y); y < Math.ceil(f.y + f.h); y++) for (let x = Math.floor(f.x); x < Math.ceil(f.x + f.w); x++) sq.push(y * W + x);
+    return { name: f.piece, x: f.x, y: f.y, w: f.w, h: f.h, kind: blocks ? "block" : wall ? "wall" : "floor", base, lit: lit || null, bloom: bloomPic || null,
+      size: sizes[base] || [f.w, f.h], flip: /hers$/.test(base), at: Math.floor(f.y) * W + Math.floor(f.x), sq };
+  });
+}
+function drawPiece(f) {
+  const im = art(FURN_ART(f.lit && torchLit(f.at) ? f.lit : f.base)); if (!im) return;
+  const put = (pic, alpha) => { const p = art(FURN_ART(pic)); if (!p || alpha <= 0) return;
+    let x, y, w, h;
+    if (f.kind === "block") { w = f.size[0] * T; h = f.size[1] * T; x = (f.x + f.w / 2) * T - w / 2; y = (f.y + f.h) * T - h; }
+    else { const k = Math.min(f.w / f.size[0], f.h / f.size[1]); w = f.size[0] * k * T; h = f.size[1] * k * T; x = (f.x + f.w / 2) * T - w / 2; y = (f.y + f.h / 2) * T - h / 2; }   // rugs and wall pieces fill their own squares
+    ctx.save(); ctx.globalAlpha *= alpha; if (f.flip) { ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(p, 0, 0, w, h); } else ctx.drawImage(p, x, y, w, h); ctx.restore(); };
+  put(f.lit && torchLit(f.at) ? f.lit : f.base, 1);
+  if (f.bloom) { const k = Math.max(...f.sq.map(bloomK)); if (k > 0) put(f.bloom, Math.min(1, k * 1.4)); }   // her throne flowers inside her circle
+}
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0, ex: 0, ey: 0 };
 // every letter on the map is a piece (levels.js window.PIECES): walked past, blocking or pushed, by data
@@ -156,6 +185,7 @@ function loadLevel(i) {
     if (pc.who === "cake") cake = { x: x + .5, y: y + .5, sx: x, sy: y };
   }));
   for (const [kind, list] of Object.entries(D)) if (kind !== "doors") for (const [x, y] of list) deco.set(y * W + x, kind);
+  makeFurniture();
   // the pen: its 4 by 4 letters are the fence ring and the inside; the gate is the ring's left side, second row
   const pb = box("P"); penBox = pb ? { x: pb.x + 1, y: pb.y + 1, w: pb.w - 2, h: pb.h - 2 } : null;
   if (penBox) for (let y = pb.y; y < pb.y + pb.h; y++) for (let x = pb.x; x < pb.x + pb.w; x++) { const i = y * W + x, g = PENS.gateAt(penBox);
@@ -678,6 +708,7 @@ let opn = null, told = false;
 const TORCH = { first: .9, each: .2, fade: 2.4 };   // seconds into his power pose the first torch catches; between torches; how long the dark takes to lift (AI)
 function torches() {   // every flame column and wall torch, nearest Hades first
   const o = []; for (let i = 0; i < W * H; i++) if (look[i] === "flame" || deco.get(i) === "lamp") o.push(i);
+  for (const f of furn) if (f.lit && !o.includes(f.at)) o.push(f.at);   // the fireplace, candles and the nightstand lamp light with the torches
   const h = hades || hero; return o.sort((a, b) => Math.hypot(a % W - h.x, ((a / W) | 0) - h.y) - Math.hypot(b % W - h.x, ((b / W) | 0) - h.y));
 }
 function beginOpen() {
@@ -1412,6 +1443,7 @@ function drawTiles() {
   const A = ASSETS.walls, isWall = (x, y) => grid[y * W + x] === "wall" && !PUSHW.has(y * W + x), under = (x, y) => PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x];
   FLOORS.paint(ctx, { T, W, H, path: ASSETS.ground.path, on: ASSETS.ground.on, kind: under, wall: isWall });   // purple ash and purple mud with round edges
   const pf = art(ASSETS.palaceFloor); if (pf) { const w = Math.min(palaceEnd + 1, 40), s = pf.width / 40; ctx.drawImage(pf, 0, 0, w * s, Math.min(H, 10) * s, 0, 0, w * T, Math.min(H, 10) * T); }   // Kelly's one slab, laid once from the top left
+  for (const f of furn) if (f.kind === "floor") drawPiece(f);   // rugs, the bath mat, coins and the bone: on the floor, under the walls and everyone
   const hw = VW / 2 / cam.z + T * 2, hh = VH / 2 / cam.z + T * 2, seen = (x, y) => !((x + 1) * T < cam.x - hw || x * T > cam.x + hw || (y + 1) * T < cam.y - hh || y * T > cam.y + hh);
   // palace walls: Kelly's bricks, torches, pomegranate niches and Cerberus carvings; the walls touch (their pictures reach a little past the block)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (look[y * W + x] === "brick" && seen(x, y)) { ctx.fillStyle = ASSETS.behind; ctx.fillRect(x * T, y * T, T + .5, T + .5); }
@@ -1421,6 +1453,7 @@ function drawTiles() {
     else if (d === "niche") { wallPiece("niche", x, y, 1, 1 - k * .6); if (k > 0) wallPiece("nicheBloom", x, y, 1, Math.min(1, k * 1.4)); }   // wilted away from her; in flower, glowing a little, inside her circle
     else wallPiece(d === "carving" ? "carving" : "brick", x, y);
   }
+  for (const f of furn) if (f.kind === "wall") drawPiece(f);   // the fireplace, the portrait, the leads: hung on the top wall
   // hedges out in the garden: the dogwood red (drawn in code, thorn-hedge.js); her teal leaves inside her circle (Kelly picked hedge 1)
   const isHedge = (x, y) => x >= 0 && y >= 0 && x < W && y < H && look[y * W + x] === "hedge" && bloomK(y * W + x) < .5;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1436,7 +1469,7 @@ function drawTiles() {
   if (dogP) CERBERUS.drawPen(ctx, dogP, T, { floor: art(ASSETS.pen.floor), house: art(ASSETS.dogPen.house), rail: art(ASSETS.dogPen.rail), post: art(ASSETS.dogPen.post), end: art(ASSETS.dogPen.end) });   // Cerberus' pen, its doghouse and fence
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, c = L.map[y][x]; if (!seen(x, y)) continue;
-    const pc = PIECES[c];   // a piece with its own picture (the throne now; furniture later): drawn once, from its top left letter, over its size in squares
+    const pc = PIECES[c];   // a piece with its own picture (none now: the thrones and furniture come from the level's furniture list): drawn once, from its top left letter, over its size in squares
     if (pc && pc.art && firstOf(x, y, c)) { const [sw, sh] = pc.size || [1, 1]; drawFit(art(A[pc.art]), x * T - T * .02, y * T - T * .06, T * (sw + .04), T * (sh + .06)); }
     if (grid[i] === "shrine" && shrineId(i) === i) {   // the plain skull shrine, 2 by 2; a used one glows gold at its foot (AI assumption)
       if (usedShrines.has(i)) { ctx.save(); ctx.fillStyle = "rgba(255,200,30,.7)"; ctx.beginPath(); ctx.ellipse((x + 1) * T, (y + 1.6) * T, T * (.8 + Math.sin(time * 3) * .02), T * .24, 0, 0, 7); ctx.fill(); ctx.restore(); }
@@ -1546,6 +1579,7 @@ function draw() {
   things.push({ y: hero.y + .01, d: drawHero });
   if (cerb && state !== "open") things.push({ y: cerb.y, d: drawCerberus });   // you meet him in the game, not in the opening
   if (hades) things.push({ y: hades.y, d: drawHades });
+  for (const f of furn) if (f.kind === "block") things.push({ y: f.y + f.h - .52, d: () => drawPiece(f) });   // furniture stands in the same depth order as the people
   if (per || scene) things.push({ y: per ? per.y : scene.to ? scene.to.y : 3, d: drawPersephone });
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
@@ -1588,7 +1622,7 @@ const lineText = ln => { if (!ln) return null; let n = 0; while (n < ln.times.le
 window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; },
   heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get herd() { return dog ? dog.kept() : []; }, get dog() { return dog; }, get dogPen() { return dogP; }, get tip() { return fenceTip.t > 0 ? fenceTip.text : null; }, get tipsShown() { return fenceTip.shown; }, get pom() { return pom; }, edgeBlocked: (a, b) => !!dogP && CERBERUS.edgeBlocked(dogP, a, b), goatStop: (x, y) => goatStop(tileAt(x, y), x, y), onScreen: o => onScreen(o), respawnCake, get cerb() { return cerb; }, get cake() { return cake; }, get cakeHeld() { return cakeHeld; },
   get hades() { return hades; }, get per() { return per; }, get phase() { return phase; }, get phaseT() { return phaseT; }, set phaseT(v) { phaseT = v; }, get scene() { return scene; }, get dark() { return dark; }, get litCount() { return [...litAt.keys()].filter(i => torchLit(i)).length; }, get torchCount() { return torches().length; },
-  get pauseShown() { return stopShown; }, get stop() { return stop ? { t: stop.t, ready: stopReady(), first: lineText(stop.first), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; }, get clock() { return levelT; }, set clock(v) { levelT = v; }, get seen() { return [...heard]; }, get talk() { return talk ? { id: talk.id, who: talk.who, t: talk.t } : null; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get goal() { return goal; },
+  get pauseShown() { return stopShown; }, get stop() { return stop ? { t: stop.t, ready: stopReady(), first: lineText(stop.first), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; }, get clock() { return levelT; }, set clock(v) { levelT = v; }, get seen() { return [...heard]; }, get talk() { return talk ? { id: talk.id, who: talk.who, t: talk.t } : null; }, get furniture() { return furn.map(f => ({ name: f.name, kind: f.kind, x: f.x, y: f.y, w: f.w, h: f.h, sq: f.sq, lit: !!f.lit, pic: art(FURN_ART(f.base)) ? 1 : 0 })); }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get goal() { return goal; },
   homeCount, shortBy: () => 0, canStop: () => false, inPen: o => inPen(o), dist, get bar() { return BH; }, updateHud, rules: RULE, endHop() { hopT = null; }, get puffs() { return puffs; }, get popups() { return popups; }, get bloomAll() { return bloom; },
   get blooming() { let n = 0; for (let i = 0; i < bloom.length; i++) if (bloom[i] > .5) n++; return n; }, bloomAt: (x, y) => bloomK(y * W + x), fur: () => goats.filter(g => g.fur).length,
   get line() { return talk ? { id: talk.id, who: talk.who, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / ") } : null; },

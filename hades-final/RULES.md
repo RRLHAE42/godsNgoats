@@ -1,9 +1,9 @@
 # Gods N Goats: Hades' final level, the rules
 
-December 29, 2026 (evening: Cerberus' pen, the fourth set of mazes). Branch `hades-final-2` of RRLHAE42/godsNgoats (from `hades-final`), folder `hades-final/`. Built on Persephone's final level (`persephone/`,
+December 29, 2026 (evening: the furnished palace, the fifth set of mazes, on Easy, Medium and Hard). Branch `hades-final-3` of RRLHAE42/godsNgoats (from `hades-final-2`), folder `hades-final/`. Built on Persephone's final level (`persephone/`,
 branch `persephone-final-level`) and the Cerberus boss (`hades-cerberus/`, branch `hades-cerberus`). Nothing here is live.
-**Easy is built and checked on the fourth set. Medium's and Hard's gardens are built from the fourth set too, but their palace halves are held
-(Kelly wants a furnished palace): they wait in `window.LEVELS_HELD` (levels.js), off the menu (`?held=1` adds them for checks). See NOTES.md.**
+**All three maps are built and checked on the fifth set: set 4's gardens, Cerberus' pen and big doors, and the palace furnished, each map with
+its own rooms. Easy, Medium and Hard are on the level card's menu.**
 Everything not in quotes is an AI assumption.
 
 ## Kelly's words
@@ -32,6 +32,30 @@ Everything not in quotes is an AI assumption.
 - Easy is 46 by 7: the palace (columns 0 to 20, its big doors in column 20), the garden, Cerberus' pen in the garden's far top corner
   (squares 25,1 to 28,3, doghouse 27,1 to 28,2), the goats' pen far right. 6 goats. The honey cake is in the palace's corner, 1,5 (also on
   Medium and Hard). Hard's fence is in the garden at 67,3 (none in the palace now). Rows 4 and 5 are clear from the big doors.
+
+## The furnished palace (the fifth set; every room, piece and place is an AI assumption, not yet seen by Kelly)
+- Kelly (Dec 29, voice): "Can you draw Hades some friggin' furniture? Why does he live in a big empty castle with marble floors? No wonder he's
+  lonely." "make those room layouts make sense... he lives there. And he's a king." "I like that there are two thrones. Um, I like that there's
+  like a Cerberus place to be." "I don't really want the medium's front waiting room... it reads as a restaurant." "in the bigger maps,
+  Cerberus's bed is in a different room and stuff is a little bit spread throughout the house in a different way."
+- Rooms, left to right. Easy: bedroom (wardrobe, royal bed, fireplace, fur rug); his private bath and shrine (shrine, towel rack, soul pool, bath
+  mat, screen, oils); throne room with Cerberus' bed (his throne, Persephone's throne, throne rug, portrait of Persephone, Cerberus' bed,
+  three bowls, chewed bone, treasure heap). Medium: Cerberus' room (his bed, toy basket, three bowls, three leads, chewed bone); bedroom
+  (wardrobe, nightstand, royal bed, fireplace, fur rug, royal trunk); his bath and shrine; throne room (two thrones, rug, portrait, spilled
+  coins, two treasure heaps). Hard: bath and shrine; bedroom; throne room; Cerberus' room; dining hall (sideboard, wine jars, dining rug, table
+  with candles, his chair and hers, hers turned to face his).
+- Blocks everyone: beds, wardrobe, nightstand, trunk, shrine, soul pool, towel rack, screen, oils, both thrones, treasure heaps, table, chairs,
+  sideboard, wine jars, Cerberus' bed, bowls, toy basket. Walked over or past: the rugs, bath mat, spilled coins, chewed bone, and what hangs on
+  the top wall (fireplace, portrait, three leads). Only his movable walls push, as before.
+- Out in the dark opening and lit with the torches (the same moment, nearest Hades first): the fireplace, the table's and sideboard's candles,
+  the nightstand lamp. Persephone's throne is bare, and flowers inside her circle like the columns.
+- Pictures stand on the bottom edge of their squares, centred, and are drawn in the same depth order as the people; tall ones (the bed, the
+  wardrobe) rise over the wall behind. Rugs and wall pieces fill their own squares.
+- Wall torches and pomegranate niches: the maze thread's columns on the top row. Cerberus carvings: on the big doors' frame (rows 1 and 5) and
+  on each room wall at rows 2 and 4 where there is wall. The big doors stand swung in where they did, walked over (the maze notes say their
+  leaves block two squares; kept as set 4 played).
+- Cerberus keeps to the garden (as before), so no furniture stands in his way. His indoor bed is furniture only.
+- Each movable wall still hides three carrots: Easy 2 walls for 6 goats, Medium 3 for 8, Hard 4 for 10. The honey cake stays in the corner, 1,5.
 
 ## Hades and Persephone
 - Alone 35 s, together 25 s, round and round (version 2's numbers). The bar says "Hades alone 0:35" or "Persephone 0:25".
@@ -98,9 +122,13 @@ Everything not in quotes is an AI assumption.
 - A long herd drops goats: more than 3.4 squares behind you and a goat stops, says "baa?" and waits.
 
 ## The clock and the end screens
-- Easy: 90 s. A clean run with the in-page autopilot in a phone-size browser used 51 s of play and left 39 s (the stop and the scenes don't
-  count). The Node autopilot left 42 s; letting Cerberus take goats first and feeding him later left 20 s. Medium 180 s and Hard 240 s are
-  held and untuned (Node autopilot: 106 and 158 s left).
+- Easy 90 s, Medium 115 s, Hard 105 s (AI, tuned so a clean autopilot run leaves about 20 to 40 s; a person playing it fresh will be
+  slower). Node autopilot, clean run: Easy 44 s left, Medium 37, Hard 28; letting Cerberus take goats first, then feeding him: Easy 13,
+  Medium 22, Hard runs out (Hard is meant to be tight). In a phone-size browser (844 by 390, touch, the in-page autopilot): Easy 41 s left
+  (49 s of play), Medium 34 (86 s), Hard 35 (74 s). Hard's clock is shorter than Medium's though it has more goats: its garden is quicker
+  to sweep (AI assumption, worth a real try). The stop and the scenes don't count.
+- Cerberus' reach: Easy 16, Medium 14, Hard 16 steps from his post (unchanged: between 14 and 20 it changes nothing, since every other
+  garden goat is further off than that).
 - Both end screens are Persephone's, turned round for a pen on the right: back to the pen, each goat hops as it's counted, then "Six of six
   goats. / Good job!" with falling teal, white and pink sparks and one goat fainting from joy; or "N of six goats. / Better luck next time."
   at dusk, a pale skeleton for each one missing, and what became of them ("The clock ran out.", "Cerberus has N. He thinks he did a great
@@ -127,6 +155,8 @@ Everything not in quotes is an AI assumption.
 ## Checks (tools/checks)
 - `node tools/checks/hades-rules.cjs`: each rule above, with the game's own code (44 checks: the pen, leading goats out past him asleep,
   the wake and retrap, always winnable, the line, the fence tip, the cake corner...).
-- `node tools/checks/hades-play.cjs normal,late` (REAL=thumb drives the on-screen arrows): plays Easy through. `MAPS=1` or `MAPS=2`: the held
-  Medium or Hard (loaded with ?held=1); it also counts the garden goats the autopilot reached.
+- `MAPS=0,1,2 node tools/checks/hades-play.cjs normal,late` (REAL=thumb drives the on-screen arrows): plays each map through.
+- `node tools/checks/hades-furniture.cjs`: every map's furniture: pictures load, walk-past pieces block nobody, blocking pieces stop the
+  shepherd and goats, only movable walls push (leaning on furniture moves nothing), every goat, the cake and every wall reachable, every
+  goat can get home, enough carrots, Cerberus keeps out of the palace and still chases garden goats by the doors into his pen.
 - `node tools/checks/hades-smoke.cjs`: loads and plays the opening.

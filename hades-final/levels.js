@@ -3,10 +3,9 @@
 //  square for square (the same letters as the lo-fi page; now the fourth set, /mnt/project-files/hades-final-maze-4-2026-12-29/maps.json).
 //  Kelly (Dec 29, 2:59 PM): "I updated Cerberus so you can see what happens when he wakes up. If you can add all that to the Hades
 //   level, and build that one out for me to play and test."
-//  EASY is built and checked on the fourth set of final mazes (Cerberus' pen with its doghouse in the garden's far top corner).
-//  MEDIUM and HARD: their gardens are built from the fourth set too, but their palace halves are HELD (Kelly wants a furnished palace,
-//   3:55 PM; the maze thread is laying out those rooms again). They wait in window.LEVELS_HELD, off the menu. NOTES.md says how to drop
-//   the new palace squares in.
+//  All three maps are the fifth set (hades-final-maze-5-furnished-2026-12-29/maps.json): set 4's gardens, Cerberus' pen and doors, and
+//   the palace furnished (Kelly, 3:39 PM: rooms that make sense for a king who lives there; 3:55 PM: no waiting room, Cerberus' bed in a
+//   different room on the bigger maps). Each map has its own rooms (maps.js rooms); the furniture is data (maps.js furniture).
 //
 //  One row of letters per maze row. Column, row, both counted from 0 at the top left.
 //    #  palace wall            T  hedge (dogwood red; teal leaves inside Persephone's circle)
@@ -18,6 +17,7 @@
 //    L  lake of souls (blocks everyone, like a pond: AI assumption)     D  big doors, open (you walk through)
 //    H  Hades                   M  Cerberus                            h  the honey cake
 //    @  the shepherd starts     g  a goat
+//    X  furniture that blocks (which piece: the level's furniture list)   W  Persephone's throne, 2 by 2 (bare; in bloom near her)
 //  decor: the pieces in the palace walls on the hifi page: wall torches (lamp), pomegranate niches (niche), Cerberus carvings
 //   (carving), and where the big doors stand (doors: the square one left of the doorway, top row of the doors).
 //  persephone.at: where she appears with Hades; he goes back to H. Both from the hifi page's "With Persephone" map.
@@ -29,50 +29,30 @@
 //  being inside at Hades Palace is weird. I would put that fence outside somewhere." (now in the garden, column 67, row 3).
 const HM = window.HADES_MAPS;
 const hide = d => Object.fromEntries(Object.entries(HM.hidden[d]).map(([k, v]) => [k, v === "carrot" ? "treat3" : v]));   // three carrots under each wall (AI)
+// The furnished palace (the fifth set, Dec 29 evening; Kelly, 3:39 PM: rooms that make sense for a king who lives there). Every piece of
+//  furniture is data in maps.js (HM.furniture: its squares, "blocks" or "walk past", its pictures); game.js draws it and the X, K and W
+//  letters under it block. The wall torches and pomegranate niches are the maze thread's columns on the top row; Cerberus carvings stand
+//  on the big doors' frame and on each room wall (rows 2 and 4, where there is wall: AI assumption); the big doors stand where they did.
+const decorOf = d => {
+  const rows = HM.maps[d], end = Math.max(...rows.map(r => r.indexOf("D"))), wp = HM.wallPieces, carving = [[end, 1], [end, 5]];
+  for (let x = 1; x < end; x++) if (rows[1][x] === "#") for (const y of [2, 4]) if (rows[y][x] === "#") carving.push([x, y]);
+  return { lamp: wp.torches[d].map(x => [x, 0]), niche: wp.niches[d].map(x => [x, 0]), carving, doors: [end - 1, 1] };
+};
+const level = (d, more) => Object.assign({
+  name: "Hades' palace", difficulty: d, alone: HM.alone || 35, together: HM.together || 25,
+  hades: { speed: 0.5, range: 3 },                   // AI: he paces near his throne
+  persephone: { at: HM.persephoneThenHades[d][0], radius: 4.3, speed: 0.75, range: 7 },   // radius from the hifi page (AI); speed and range AI
+  dogPen: HM.dogPen[d],                              // his pen, doghouse, post and fence (maps.js)
+  treats: { hide: hide(d) }, decor: decorOf(d), furniture: HM.furniture[d], rooms: HM.rooms[d], map: HM.maps[d]
+}, more);
 window.LEVELS = [
-  {
-    name: "Hades' palace", difficulty: "Easy",
-    alone: HM.alone || 35, together: HM.together || 25,
-    time: 90,                                          // AI: the level clock: a clean autopilot run in a phone-size browser leaves about 39 s (RULES.md)
-    hades: { speed: 0.5, range: 3 },                   // AI: he paces near his throne
-    persephone: { at: HM.persephoneThenHades.Easy[0], radius: 4.3, speed: 0.75, range: 7 },   // radius from the hifi page (AI); speed and range AI
-    cerberus: { radius: 1.6, speed: 1.6, reach: 16, scatter: 3.5, sleep: 30 },   // AI: his ring, his pace (you walk at 3), how many steps from his post he goes for a goat (16: the west garden), scatter time, nap
-    dogPen: HM.dogPen.Easy,                            // his pen, doghouse, post and fence (maps.js)
-    treats: { hide: hide("Easy") },
-    decor: { lamp: [[2, 0], [7, 0]], niche: [[12, 0], [17, 0]], carving: [[20, 1], [20, 5], [9, 2], [9, 4]], doors: [19, 1] },
-    map: HM.maps.Easy
-  }
+  // time: the level clock (AI), tuned so a clean autopilot run in a phone-size browser leaves about 20 to 40 s (RULES.md has each map's)
+  // cerberus (AI): his ring, his pace (you walk at 3), how many steps from his post he goes for a goat, scatter time, nap
+  level("Easy", { time: 90, cerberus: { radius: 1.6, speed: 1.6, reach: 16, scatter: 3.5, sleep: 30 } }),
+  level("Medium", { time: 115, cerberus: { radius: 1.6, speed: 1.7, reach: 14, scatter: 3.5, sleep: 32 } }),
+  level("Hard", { time: 105, cerberus: { radius: 1.6, speed: 1.8, reach: 16, scatter: 3.5, sleep: 34 } })
 ];
-
-// ============================================================
-//  MEDIUM AND HARD, HELD (not on the menu, not on the test page). Gardens from the fourth set; the palace halves (columns 0 to the big
-//  doors' column) are still today's empty palace and will be swapped for the furnished one. The clocks and Cerberus' numbers are NOT tuned.
-//  `palace: "held"` marks them. To try one in a check: LEVELS.push(...LEVELS_HELD), or open the page with ?held=1.
-// ============================================================
-window.LEVELS_HELD = [
-  {
-    name: "Hades' palace", difficulty: "Medium", palace: "held",
-    alone: HM.alone || 35, together: HM.together || 25, time: 180,
-    hades: { speed: 0.5, range: 3 },
-    persephone: { at: HM.persephoneThenHades.Medium[0], radius: 4.3, speed: 0.75, range: 7 },
-    cerberus: { radius: 1.6, speed: 1.7, reach: 14, scatter: 3.5, sleep: 32 },
-    dogPen: HM.dogPen.Medium,
-    treats: { hide: hide("Medium") },
-    decor: { lamp: [[13, 0], [18, 0]], niche: [[3, 0], [8, 0], [22, 0], [25, 0]], carving: [[27, 1], [27, 5], [11, 2], [11, 4], [20, 1], [20, 3]], doors: [26, 1] },
-    map: HM.maps.Medium
-  },
-  {
-    name: "Hades' palace", difficulty: "Hard", palace: "held",
-    alone: HM.alone || 35, together: HM.together || 25, time: 240,
-    hades: { speed: 0.5, range: 3 },
-    persephone: { at: HM.persephoneThenHades.Hard[0], radius: 4.3, speed: 0.75, range: 7 },
-    cerberus: { radius: 1.6, speed: 1.8, reach: 16, scatter: 3.5, sleep: 34 },
-    dogPen: HM.dogPen.Hard,
-    treats: { hide: hide("Hard") },
-    decor: { lamp: [[16, 0], [21, 0]], niche: [[4, 0], [9, 0], [27, 0], [32, 0]], carving: [[35, 1], [35, 5], [13, 2], [13, 4], [24, 1], [24, 3]], doors: [34, 1] },
-    map: HM.maps.Hard
-  }
-];
+window.LEVELS_HELD = [];   // Medium and Hard are on the menu now (the furnished palace landed)
 
 // ============================================================
 //  THE PIECES: what each letter on the maps is, by data, so the palace can be furnished later without touching game.js.
@@ -84,7 +64,7 @@ window.LEVELS_HELD = [
 // ============================================================
 window.PIECES = {
   "#": { pass: "block", look: "brick" },     "T": { pass: "block", look: "hedge" },
-  "K": { pass: "block", look: "throne", art: "throne", size: [2, 2] },
+  "K": { pass: "block" }, "W": { pass: "block" }, "X": { pass: "block" },   // his throne, Persephone's throne, furniture that blocks: drawn from window.LEVELS furniture
   "C": { pass: "block", look: "column" },    "B": { pass: "block", look: "flame" },
   "I": { pass: "push" },
   ".": { pass: "walk" }, ",": { pass: "walk" }, "D": { pass: "walk" }, "~": { pass: "mud" },

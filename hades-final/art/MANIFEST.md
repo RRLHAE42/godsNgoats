@@ -25,5 +25,12 @@ Greece Figma file (cXOJouxRoPcuPFOIMucESh), read only. Saved through Figma's own
   cut from that fence end (two rails, one post). His pen's floor is pen/floor.png.
 - Drawn in code: ../soul-lakes.js (lakes of souls, hades-soul-lakes-2026-12-29), ../thorn-hedge.js (the dogwood red hedge, hades-thorn-hedge-tiles-2026-12-29).
 
+## The furnished palace (Dec 29 evening, AI drawn, initial hi-fi: the maze thread's fifth set)
+- furniture/: the 32 pictures of hades-final-maze-5-furnished-2026-12-29/furniture (28 pieces; the fireplace, the dining table's and the
+  sideboard's candles and the nightstand lamp come out and lit; Persephone's throne bare and in bloom), clear backgrounds as drawn,
+  at three quarters of their size (192 px to a square, like the walls). His throne picture (01-his-throne) replaces walls/throne.png,
+  which is no longer drawn. The shrine and the soul pool are walls/shrine.png and the lakes in code.
+
 ## Stand-ins and still to draw
 - Hades walking: his standing picture with a little bob. Kelly is drawing walking 1 and 2.
+- Every piece of furniture is a first hi-fi version (AI drawn) for Kelly to redraw or approve.
