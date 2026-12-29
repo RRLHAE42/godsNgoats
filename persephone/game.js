@@ -140,7 +140,7 @@ function loadLevel(i) {
     burst: (x, y) => { for (let k = 0; k < 8; k++) puffs.push({ x, y, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.5 - .5, life: .6 }); },
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: id => speak(id, null) }) : null;
   if (TR && TR.sniff) { const g = goats.find(g => idx(g.x, g.y) === TR.sniff.goatAt); if (g) { g.sniffs = true; g.x += TR.sniff.push[0] * .16; g.y += TR.sniff.push[1] * .16; g.face = TR.sniff.push[0] || 1; } }
-  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false; hopT = null;
+  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); firstPom(); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false; hopT = null; fence = { on: false, told: false, at: -99, said: -99 };
   penBox = box("P"); makePush();
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   document.body.classList.remove("winter");
@@ -678,10 +678,10 @@ let pomAt = -99, pomOn = false;   // Dec 29, Kelly: "The pomegranate should stil
 // Persephone, at once and over whatever is being said. AI assumption: again each time you step on one, but not within 20 seconds of the last time
 function checkStop() {
   const onPom = poms.some(p => dist(p, hero) < .8);
-  if (onPom && !pomOn && !myth && time - pomAt > 20) { pomAt = time; heard.add("warn"); const s = makeLine("pom", null); if (s) talk = s; }
+  if (onPom && !pomOn && !myth && time - pomAt > 20) { pomAt = time; heard.add("warn"); const s = makeLine("pom", null); if (s) { if (talk && talk.id === "fence" && talk.t < talk.done) { const f = makeLine("fence", null); f.waited = 0; talkQ.unshift(f); } talk = s; } }
   pomOn = onPom;
-  if (TR && TR.sniff && !TR.sniff.done && heard.has("goal") && !heard.has("wall") && (!talk || (talk.id === "goal" && talk.t > talk.done + .4))) { const g = goats.find(g => g.sniffs && g.st === "idle"); if (g && dist(g, hero) < 7) speakNow("wall", g); }
-  if (per && !per.gone && !talk && heard.has("goal") && !heard.has("warn") && poms.some(p => dist(p, hero) < 5)) speak("warn", per);
+  if (TR && TR.sniff && !TR.sniff.done && heard.has("goal") && !heard.has("wall") && !doomOn() && !(guide && (guide.owe || guide.say.length || shortBy() > guide.short0)) && (!talk || (talk.id === "goal" && talk.t > talk.done + .4))) { const g = goats.find(g => g.sniffs && g.st === "idle"); if (g && dist(g, hero) < 7) speakNow("wall", g); }
+  if (per && !per.gone && !talk && heard.has("goal") && !heard.has("warn") && !doomOn() && poms.some(p => dist(p, hero) < 5)) speak("warn", per);
   if (myth || heard.has("snacks") || !siren || spelled() || (per && per.scene)) return;
   const R = L.siren.radius;
   if (!heard.has("hungry") && dist(siren, hero) < 8) speak("hungry", siren);   // you hear her before you see her (version 1's "Danger speaks first")
@@ -706,6 +706,13 @@ function tapStop() {
   if (!stopReady()) { stop.t = Math.max(stop.t, stop.ruleAt + stop.rule.done); stop.siren.sounded = stop.siren.times.length; stop.rule.sounded = stop.rule.times.length; stop.goT = stop.t; return true; }
   if (stop.goT != null && stop.t - stop.goT < .3) return true;   // the same tap doesn't also go on
   stop = null; zeroTilt(); return true;
+}
+// Dec 29, Kelly: "When you jump a fence, there should be a notification that says goats can't jump fences." The pen's fence too. AI assumptions: the
+// first hop of a round, then again only when a goat that was following is left behind at a fence, at most every 8 s. It waits for the sums if they're being told.
+let fence = { on: false, told: false, at: -99, said: -99 };
+function sayFence() {
+  const s = makeLine("fence", null); if (!s) return; fence.told = true; fence.said = time; heard.add("fence");
+  if (talk && talk.who === "storyteller" && talk.id !== "goal" && talk.t < talk.done) talkQ.unshift(s); else talk = s;
 }
 // ---------- start / end ----------
 function start(withIntro) {
@@ -1123,7 +1130,7 @@ function step(dt) {
   const rushing = sp > TUNE.maxSpeed * 1.15, crowned = TR && TR.on("crown");
   if (crowned) { for (const g of flock) g.fear = 0; if (sp > .5 && Math.random() < dt * 9) petals.push({ x: hero.x + (Math.random() - .5) * .5, y: hero.y + .3 + (Math.random() - .5) * .3, life: 3, c: (Math.random() * 3) | 0 }); }
   if (rushing && !crowned) for (const g of flock) if (dist(g, hero) < 3.5) g.fear += TUNE.rushFear * dt;
-  const onFence = tileAt(hero.x, hero.y) === "fence";
+  const onFence = tileAt(hero.x, hero.y) === "fence"; if (onFence && !fence.on) { fence.at = time; if (!fence.told) sayFence(); } fence.on = onFence;
   hero.lift += ((onFence ? 1 : 0) - hero.lift) * Math.min(1, dt * 14);
 
   const last = trail[trail.length - 1];
@@ -1188,6 +1195,7 @@ function step(dt) {
   for (const g of goats) {
     if (g.st === "dead") continue;
     if (g.st === "bones") { stepBones(g, dt); continue; }
+    if (doomed && doomed.g === g) { stepDoomed(dt); continue; }
     if (g.eatT > 0) g.eatT -= dt;
     if (g.shove) { const s = g.shove, k = Math.min(1, dt * 12); g.x += (s.x - g.x) * k; g.y += (s.y - g.y) * k; if ((s.t += dt) > .25) { g.x = s.x; g.y = s.y; g.shove = null; } continue; }
     if (g.out && (!inPen(g) || !shortBy())) g.out = false;   // it is through the gate, or nobody is short any more (Dec 29: he could stand in the pen for good with the last goat): from here on the pen saves it again
@@ -1251,6 +1259,7 @@ function step(dt) {
       if (dist(g, hero) > TUNE.loseTrail && !(TR && TR.on("crown"))) {
         g.st = "idle"; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "baa?");
         const fenceNear = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => tileAt(g.x + ox, g.y + oy) === "fence");
+        if (fenceNear && time - fence.at < 10 && time - fence.said > 8) sayFence();   // left behind because he hopped it
         say(fenceNear ? "Goats can't jump fences. Go back the long way." : "A goat lost the trail. Go back for it.");
       }
     }
@@ -1367,14 +1376,29 @@ function drawGuide() {   // the arrow: over them when they're on the screen, at 
   ctx.restore();
 }
 // ---------- pomegranates and Hades' goats (Dec 28) ----------
+// Dec 29, Kelly: "one goat is guaranteed to eat a pomegranate so that you see it run off." L.first (levels.js) names the goat, where it stands and its
+// pomegranate. It's one of the goats you came for, so you're one short from then on. AI assumptions: every round; 1.5 s after you take over; nothing
+// can stop it (no treat, fright, wall or season reaches it); the view leans over to keep it in sight; the myth is told once a visit, not once a round.
+const FIRST = { wait: 1.5, speed: 2.2 };
+let doomed = null, mythTold = false;
+function firstPom() {
+  doomed = null; const f = L.first; if (!f) return; const g = goats.find(g => (g.x | 0) === f.goat[0] && (g.y | 0) === f.goat[1]); if (!g) return;
+  g.x = f.from[0] + .5; g.y = f.from[1] + .5; g.face = Math.sign(f.pom[0] - f.from[0]) || 1; const p = { x: f.pom[0] + .5, y: f.pom[1] + .5, i: f.pom[1] * W + f.pom[0], by: g, first: true }; poms.push(p); doomed = { g, p, t: 0, seen: false };
+}
+const doomOn = () => doomed && doomed.g.st !== "dead";
+function stepDoomed(dt) {
+  const { g, p } = doomed; g.fear = 0; if ((doomed.t += dt) < FIRST.wait) return; if (!doomed.seen) { doomed.seen = true; pop(g.x, g.y, "ooh, fruit!"); }
+  const d = dist(g, p), mv = Math.min(d, FIRST.speed * dt); if (d < .1) { eatPom(g, p); return; } g.x += (p.x - g.x) / d * mv; g.y += (p.y - g.y) / d * mv; g.face = Math.sign(p.x - g.x) || g.face;
+}
 const POMT = window.GOAT.eats ? 1 : 0;   // how long it stands there with the pomegranate, in seconds (AI assumption)
 function eatPom(g, p) {
   poms = poms.filter(o => o !== p); lastCause = "pomegranate"; shake = .3;
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
   g.st = "bones"; g.t = 0; g.fear = 0; g.out = false; g.puff = true;
   loseToHades();
-  if (heard.has("myth1")) { popBig(g.x, g.y, "Hades' goat now!"); return; }
-  myth = { g, k: 0, t: 0, line: null }; talk = null; talkQ = [];
+  if (mythTold) { popBig(g.x, g.y, "Hades' goat now!"); return; }
+  if (talk && talk.id === "fence" && talk.t < talk.done) fence.told = false;   // the myth cut it short: say it at the next hop
+  mythTold = true; myth = { g, k: 0, t: 0, line: null }; talk = null; talkQ = [];
 }
 function stepMyth(dt) {   // the goat stands there, all bones, while the storyteller tells it; then it runs off and the game goes on
   const m = myth, ids = ["myth1", "myth2"]; m.t += dt; m.g.t += dt; bonePuff(m.g);
@@ -1411,7 +1435,7 @@ function thud() {
   shake = .25; say("Thud! Easy on the hedges.");
   for (const g of flock) if (dist(g, hero) < TUNE.thudRange) g.fear += TUNE.thudFear * (1 - dist(g, hero) / TUNE.thudRange / 1.5);
 }
-function faint(g, secs, quiet) {
+function faint(g, secs, quiet) { if (doomed && doomed.g === g) return;
   g.st = "fainted"; g.t = secs; g.tMax = secs; g.fear = 100;
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
   pop(g.x, g.y, "faint!");
@@ -1468,6 +1492,7 @@ function camTarget() {
   if ((state === "won" || state === "lost") && fin) return endView();   // behind the card the view stays on the pen
   if (state === "play" && per && per.scene) return clampView(per);
   if (state === "play" && myth) return clampView(myth.g);
+  if (state === "play" && doomOn()) { const g = doomed.g, half = Math.max(0, VW / T / 2 - 1.2); return clampView({ x: Math.max(g.x - half, Math.min(g.x + half, hero.x)), y: hero.y }); }
   return clampView(hero);
 }
 const overview = () => ({ x: W * T / 2, y: H * T / 2, z: Math.min(1, VW / (W * T), VH / (H * T)) });
@@ -1688,7 +1713,7 @@ function drawGoat(g) {
   const bob = (g.up || 0) * T;   // the hop at the end
   const jit = key === "scared" ? Math.sin(time * 60) * T * .025 : 0;
   if (!drawFeet(im, x + jit, foot - bob, h, g.face < 0)) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
-  if (TR && g.st === "idle" && TR.wants(g) && !TR.free()) TR.drawWant(ctx, T, x, foot - h - T * .06, time);
+  if (TR && g.st === "idle" && TR.wants(g) && !TR.free() && !(doomed && doomed.seen && doomed.g === g)) TR.drawWant(ctx, T, x, foot - h - T * .06, time);
   else if (g.st === "idle") { ctx.fillStyle = "#1d1b18"; ctx.globalAlpha = .5 + .5 * Math.sin(time * 4); ctx.font = `700 ${T * .32}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText("?", x, foot - h - T * .05); ctx.globalAlpha = 1; ctx.textAlign = "start"; }
   if (g.st === "lured") { ctx.fillStyle = "#c2185b"; ctx.font = `700 ${T * .34}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText("♪", x + Math.sin(time * 6) * T * .15, foot - h - T * .05); ctx.textAlign = "start"; }
   if (g.fear > 2 && g.st !== "fainted" && g.st !== "lured" && g.st !== "shrine") {
@@ -1839,7 +1864,7 @@ loadLevel(level); markLevel(); steerNote();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
 const lineText = ln => { if (!ln) return null; let n = 0; while (n < ln.times.length && ln.t >= ln.times[n]) n++; let k = 0; return ln.rows.map(r => r.filter(() => k++ < n).join(" ")).filter(Boolean).join(" / "); };
-window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get seasonT() { return seasonT; }, get siren() { return siren; }, get per() { return per; }, get pauseShown() { return stopShown; }, get pauseCard() { return stop; }, get clock() { return levelT; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get poms() { return poms; }, get goal() { return goal; }, shortBy, homeCount, canStop, get visit() { return visit; }, get myth() { return myth; }, penToHer: () => penToHer(), dist, tapMyth: () => { if (myth) { myth.k = 2; myth.t = Math.max(1, myth.t); talk = null; } }, get stopBtn() { return stopBtn; }, inPen: o => inPen(o), kill: g => kill(g, "was taken by a test", "test"), get bar() { return BH; }, spelled, flipSeason, updateHud,
+window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get seasonT() { return seasonT; }, get siren() { return siren; }, get per() { return per; }, get pauseShown() { return stopShown; }, get pauseCard() { return stop; }, get clock() { return levelT; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get poms() { return poms; }, get goal() { return goal; }, get doomed() { return doomed; }, shortBy, homeCount, canStop, get visit() { return visit; }, get myth() { return myth; }, penToHer: () => penToHer(), dist, tapMyth: () => { if (myth) { myth.k = 2; myth.t = Math.max(1, myth.t); talk = null; } }, get stopBtn() { return stopBtn; }, inPen: o => inPen(o), kill: g => kill(g, "was taken by a test", "test"), get bar() { return BH; }, spelled, flipSeason, updateHud,
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },

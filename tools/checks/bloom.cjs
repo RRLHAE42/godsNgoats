@@ -2,7 +2,7 @@
 const H = require('./headless.cjs');
 (async () => {
   let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n); }, lv = +process.argv[2] || 0;
-  const g = H.load({ touch: true, dpr: 1, w: 320, h: 160, store: { gngPad: 'arrows-left' } }); await g.ready(); g.frames(3); await g.ready(); const G = g.GAME; G.go(lv); G.skip(); g.frames(3);
+  const g = H.load({ touch: true, dpr: 1, w: 320, h: 160, store: { gngPad: 'arrows-left' } }); await g.ready(); g.frames(3); await g.ready(); const G = g.GAME; g.win.LEVELS.forEach(l => { l.first = null; });   /* the goat that always goes has its own check, first-goat.cjs */ G.go(lv); G.skip(); g.frames(3);
   const hold = async n => { await new Promise(r => setImmediate(r)); for (let i = 0; i < n; i++) { if (G.stop) G.tap(); G.goats.forEach(o => { if (o.st !== 'saved') { o.st = 'idle'; o.fear = 0; } }); G.hero.vx = G.hero.vy = 0; g.frames(1); } };
   const far = () => Math.max(0, ...G.blooming.map(i => Math.hypot(i % G.W + .5 - G.per.x, ((i / G.W) | 0) + .5 - G.per.y))), seen = new Set; let most = 0, dist = 0;
   const [px, py] = G.poms.map(p => [p.x, p.y])[0], home = [G.hero.x, G.hero.y], at = (x, y) => { G.hero.x = x; G.hero.y = y; }, says = () => G.line && G.line.id === 'pom';

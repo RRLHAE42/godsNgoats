@@ -3,7 +3,7 @@ const H = require('./headless.cjs');
 (async () => {
   let bad = 0; const lv = +process.argv[2] || 0, ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n); };
   const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], cap = s => s[0].toUpperCase() + s.slice(1);
-  const g = H.load({ touch: true, dpr: 1, w: 320, h: 160, store: { gngPad: 'arrows-left' } }); await g.ready(); g.frames(3); await g.ready(); const G = g.GAME; let said = [], last = null;
+  const g = H.load({ touch: true, dpr: 1, w: 320, h: 160, store: { gngPad: 'arrows-left' } }); await g.ready(); g.frames(3); await g.ready(); const G = g.GAME; g.win.LEVELS.forEach(l => { l.first = null; });   /* the goat that always goes has its own check, first-goat.cjs */ let said = [], last = null;
   const run = async (secs, until) => { for (let i = 0; i < secs * 60; i++) { if (i % 30 === 0) await new Promise(r => setImmediate(r)); if (G.stop) G.tap(); G.goats.forEach(o => { o.fear = 0; }); g.frames(1); const l = G.line && G.line.full; if (l && l !== last) said.push(l); last = l; if (until && until()) return true; } return false; };
   const fresh = async () => { G.go(lv); G.skip(); said = []; await run(.2); G.goats.forEach(o => { o.sniffs = false; }); return G.goats.length; }, P = () => G.penBox;
   const save = (o, i) => { o.st = 'saved'; o.won = true; o.slot = i; o.spot = { x: P().x + .45 + (i % 3) * .55, y: P().y + [.7, 1.5, 1.1, 1.85][((i / 3) | 0) % 4] }; o.x = o.spot.x; o.y = o.spot.y; };

@@ -23,6 +23,6 @@ const H = require('./headless.cjs');
   ok('only a patch near her blooms as she walks, and everything when she comes back', [...seen.god.bloom, ...seen.grow.bloom].every(n => n < 45) && last(seen.god.bloom) > 10 && Math.max(...seen.spring.bloom) > 150 && last(seen.smell.bloom) < 45); ok('every goat faints when winter comes, and is up again in time', seen.winter.f === 6 && seen.pen.f === 0 && last(seen.winter.bloom) === 0);
   ok('the goats stand in view before winter, winter comes in view, and only then do they faint', calm.up && calm.view > 20 && calm.view2 && calm.first > 20 && calm.first < 45);
   g = await open(false, 60); G = g.GAME; while (G.season !== 'winter') g.frames(5); G.skip(); g.frames(3);
-  ok('skipping in the middle of winter starts a clean summer game', G.season === 'summer' && !G.per.gone && !G.per.scene && G.goats.length === 6 && G.goats.every(o => o.st === 'idle') && G.poms.length === 2 && !g.els.body);
+  ok('skipping in the middle of winter starts a clean summer game', G.season === 'summer' && !G.per.gone && !G.per.scene && G.goats.length === 6 && G.goats.every(o => o.st === 'idle') && G.poms.length === 3 && !g.els.body);
   ok('no errors, no missing pictures', !g.errors.length && !g.missing.length); console.log(bad ? bad + ' failed' : 'the intro holds'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

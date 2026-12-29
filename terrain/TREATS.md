@@ -124,3 +124,11 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - AI assumptions: they stand startled for 1 second, topple .13 s apart and lie there for 1.9 s (`SHOCK` in persephone/game.js); she is back 1.2 s after the view leaves the pen. In window.INTRO, `cue` is the word winter lands on and `after` is that 1.2.
 - Kelly: "Persephone's a little slow to give you a goat." The wait in her circle is now 2 s on Easy, 2.5 on Medium and 3 on Hard; it was 4, 5 and 6 (`every`, persephone/levels.js; AI assumption). Still at most four a round, unless you are short.
 - Checks: `node tools/checks/intro.cjs`, `node tools/checks/standing.cjs 0|1|2` (one goat, in her circle all round: 5 of 6, 5 of 8, 5 of 10).
+
+## One goat always goes to Hades, and fences (Dec 29)
+- Kelly: "Make it so that in Persephone's level, one goat is guaranteed to eat a pomegranate so that you see it run off."
+- `first` in persephone/levels.js: the goat of square 13,5 stands at 10,1 instead, with a pomegranate at 8,1, the same on all three maps. 1.5 seconds after you take over it says "ooh, fruit!", walks over, eats, turns to bones and runs off. Nothing the player does stops it, and the view leans over to keep it in sight.
+- AI assumptions: which goat and where; early in every round; it is one of the goats you came for, so you're one short and the sums and "Take one to Persephone" follow; the myth (and its pause) is told once a visit to the page, not once a round, so later rounds only say "Hades' goat now!". It is counted for Hades' level like the others (`gngHadesGoats`).
+- "Lunch is in the wall" waits until that goat is gone and the sums are said.
+- Kelly: "When you jump a fence, there should be a notification that says goats can't jump fences." The line is "Goats can't jump fences.", the pen's fence included. AI assumptions: the first hop of each round, then again when a goat that was following is left behind at a fence, at most every 8 seconds.
+- Checks: `node tools/checks/first-goat.cjs`, `node tools/checks/fences.cjs 0|1|2`. needs.cjs and bloom.cjs play without that goat (`first = null`).

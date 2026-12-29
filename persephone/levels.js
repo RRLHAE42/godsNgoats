@@ -46,6 +46,8 @@
 //  and where each sits. Dec 23 cleanup (AI assumption): one-tile hedge blobs joined to a hedge run or made obstacles,
 //  open 2 x 2 plazas closed with a hedge or an obstacle.
 // ============================================================
+//  first: the goat that always eats a pomegranate and runs off to Hades as you set out (Kelly, Dec 29). goat = which one on the map, from = where it
+//  stands instead, so you can see it from the start, pom = its pomegranate (AI assumption: which goat and where).
 window.LEVELS = [
   {
     name: "Persephone's garden", difficulty: "Easy",
@@ -53,6 +55,7 @@ window.LEVELS = [
     siren: { radius: 1.6, speed: 0.5, range: 3 },
     persephone: { radius: 2, speed: 0.7, range: 5, every: 2, max: 4 },
     poms: [[23, 1], [33, 5]],
+    first: { goat: [13, 5], from: [10, 1], pom: [8, 1] },
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,4": "narcissus", "42,2": "treat" } },
     map: [
@@ -71,6 +74,7 @@ window.LEVELS = [
     siren: { radius: 1.6, speed: 0.6, range: 5 },
     persephone: { radius: 2, speed: 0.7, range: 5, every: 2.5, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1]],
+    first: { goat: [13, 5], from: [10, 1], pom: [8, 1] },
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat" } },
     map: [
@@ -89,6 +93,7 @@ window.LEVELS = [
     siren: { radius: 1.6, speed: 0.75, range: 6 },
     persephone: { radius: 2, speed: 0.75, range: 5, every: 3, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1], [56, 5]],
+    first: { goat: [13, 5], from: [10, 1], pom: [8, 1] },
     treats: { open: [[12, 1], [33, 1], [70, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat", "73,2": "crown", "78,3": "treat2" } },
     map: [
@@ -212,6 +217,7 @@ window.SPEECH = {
     winterPlain: { who: "storyteller", text: ["Winter! The cold makes goats faint."], when: "the first winter, on a map without wheat" },
     winter: { who: "storyteller", text: ["Winter! The cold makes goats faint.", "Demeter's wheat keeps them standing."], when: "the first winter, on a map with wheat (Dec 29: the wheat woven in here)" },
     ice: { who: "storyteller", text: ["That one's frozen till summer.", "Walls you've moved still slide."], when: "the first time you bump a wall that froze where it stood (Kelly's rule, AI words)" },
+    fence: { who: "storyteller", text: ["Goats can't jump fences."], when: "the first time he hops a fence in a round, the pen's too; again when a goat is left behind at one (Kelly's words)" },
     wet: { who: "goat", face: "blank", text: ["Is this floor... wet?"], when: "a goat of yours first walks on the frozen pond" },
     spring: { who: "persephone", face: "glad", text: ["Back in spring!", "Miss me?"], when: "the first thaw" },
     home: { who: "goat", face: "blank", text: ["Home! What's for dinner?"], when: "the first goat you walk into the pen" },
