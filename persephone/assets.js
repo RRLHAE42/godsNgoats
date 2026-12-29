@@ -11,8 +11,10 @@
 // The ground is the new floor pack (terrain/floors.js, Dec 28): Kelly's meadow path and its winter look stay; Mud, Ice.
 if (window.FLOORS) FLOORS.preload(["meadow-path", "snow-path", "mud", "ice", "deep-water", "pond-freezing", "pond-frozen"]);
 // Rocks: Kelly's own pack (Dec 29: "replace your wireframe rocks with the rocks I'm giving you", "sprinkle them throughout Persephone's level
-// appropriately"). Six of the nine are hers; jagged, cracked and red crystals are kept for Hades. She gave no winter ones, so winter uses these.
-const ROCKS = ["art/rocks/round.png", "art/rocks/slab.png", "art/rocks/pebbles.png", "art/rocks/mossy.png", "art/rocks/sprout.png", "art/rocks/stacked.png"];
+// appropriately"). Six of the nine are hers; jagged, cracked and red crystals are kept for Hades. Each has its own snowy twin for winter
+// (her winter pack, same order), so a rock keeps its place and size and only its picture changes.
+const ROCK_NAMES = ["round", "slab", "pebbles", "mossy", "sprout", "stacked"];
+const ROCKS = ROCK_NAMES.map(n => "art/rocks/" + n + ".png"), ROCKS_WINTER = ROCK_NAMES.map(n => "art/rocks/" + n + "-winter.png");
 // ---------- which goat (Dec 29) ----------
 // "first" is Kelly's first Persephone goat; "new" is her fainting goat in the purple cape (Greece Figma file, Persephone pieces), with a stiff
 // pose, a carrot and a pomegranate. Both stay here: change the one word to swap them. ?goat=new or ?goat=first in the address shows either.
@@ -35,7 +37,7 @@ window.ASSETS = {
   winter: {
     land: "winter-meadow", ground: { path: "snow-path", on: { mud: "ice" } }, hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "../terrain/art/kit/fence-winter-v2.png", fenceAlong: "../terrain/art/kit/fence-winter-v2-along.png",
     shrine: "art/shrine-big/shrine-winter.png", pen: "../terrain/art/pens/winter/14-whole-pen-shut.png", pond: "art/pond-ice-rim-open.png", pondDecor: "art/pond-ice-lily-open.png", pondMedium: "art/pond-ice-medium-open.png", pondLarge: "art/pond-ice-large.png",
-    prop: ROCKS, icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
+    prop: ROCKS_WINTER, icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
   },
   sprites: {
     shepWalk: { frames: ["art/clean/shep-walk-1.png", "art/clean/shep-walk-2.png"], fps: 6 },

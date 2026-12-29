@@ -77,3 +77,28 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - AI assumptions: the patch is her blessing ring plus half a square; .4 seconds to come out, .9 to go; on her return it runs out from her and each square keeps it 4 seconds. Movable walls and mud never bloom, and no flowers grow on a square with a treat, a power-up or a pomegranate, so none of those is hidden.
 - Kelly: "The pomegranate should still tell me what's up with it when I walk over it." "Hades captures goats that eat them." The line, in any season: "Watch out for pomegranates! / Hades captures goats that eat them." AI assumptions: the storyteller says it; again each time you step on one, but not within 20 seconds. Before, the only warning came from five squares away, once a game, and only with Persephone there.
 - Check: `node tools/checks/bloom.cjs`.
+
+## The walls move every time (Dec 29)
+- Kelly: "it also looks like the walls only move like once. They should move every time you bump into them so you can reposition them."
+- Before: a push only counted straight on, only when it shut nothing off, and many walls had one working side, so they moved once and stuck. Now, on Persephone's level, every bump moves the wall: straight on; if that can't be, sideways; if that can't be, the shepherd hops over and the wall takes his square. A push into a dead end that would trap someone is still refused, with a red shake.
+- One lean moves it one square; keep pushing for the next. AI assumptions: all of this but "every time".
+- terrain/terrain.js, `env.bump` (persephone/game.js sets it). Other gods keep the old push until Kelly likes this.
+
+## What's still needed (Dec 29)
+- Kelly: "the game is stuck in a loop where it doesn't end now because of how many you need to save, and that part wasn't clear... it should give you a hint to where the missing goat is. And if you have to make more goats, it should be like you're one goat short, grab a goat and take it to Persephone to fix it. It should prompt you." "you had six goats to start. Now one's missing. Take one to Persephone to fill in the gap."
+- Cause: the pen held every goat there was, the count was still short, and the game never said so; walking in and out of the pen also kept letting goats out again.
+- Now the storyteller says the sum in real numbers, then each next step (find it, grab one from the pen, take it to Persephone, bring them both home), with an arrow and a face on it. In winter it says to wait for her. No goats left at all ends the round. Standing still in the pen for 2 seconds after a drop-off is needed before one comes out. Times are AI assumptions (GUIDE in persephone/game.js). Check: `node tools/checks/needs.cjs 0` (1, 2).
+
+## Two endings (Dec 29)
+- Kelly: "Five of six goats, better luck next time. And then it should be when you finish six of six goats, good job type of thing."
+- Every ending goes back to the pen and opens with the count. Full: "Six of six goats. Good job!" with flowers. Short: "Five of six goats. Better luck next time.", dusk, a pale goat for each one missing, and what became of them. More than you started with: "Seven of six goats. Even better!" (AI assumption). Words: persephone/levels.js, window.ENDING. Check: `node tools/checks/ending.cjs`.
+
+## Shrine, goat, narcissus, wheat (Dec 29)
+- Kelly: "I did kind of like the Persephone shrine that we had in the beginning. I just liked it four squares large." = persephone/art/shrine-big, summer and winter.
+- Kelly's new purple-cape goat is built (persephone/art/goat-2) but off: "keep the original goat". Try it with `?goat=new`; the switch is `window.GOAT` in persephone/assets.js.
+- Kelly: "when you meet the siren, it should explain how to, like, weave it in... Don't pile it in." One line on the narcissus where the Siren stops you, one on the wheat at the first winter (Easy has no wheat, so no line there).
+
+## Rocks (Dec 29)
+- Kelly: "replace your wireframe rocks with the rocks I'm giving you there. And sprinkle them throughout Persephone's level appropriately. Know that they don't all fit there, but different rocks for different places." Then a winter pack, one for one.
+- Hers: round, slab, pebbles, mossy, sprout, stacked. Jagged, cracked and crystals are kept for Hades. AI assumptions: which are whose, the spots and the counts (9 on Easy, 12 on Medium, 16 on Hard): slabs by water, stacked by shrines, a sprout where Persephone walks, mossy in the damp. Each took the place of a hedge block, so no path closed.
+- `rocks` on each level in persephone/levels.js names the rock on each X square. In winter the same rock wears its snowy picture, at the same place and size.

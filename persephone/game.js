@@ -1628,8 +1628,9 @@ function drawTiles() {
     if (k === "wall") {
       if (PENS.onRing(penBox, x, y)) continue;   // the pen's fence stands here instead of a hedge
       if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
-        const pr = [].concat(A.prop || []), nm = (L.rocks || {})[x + "," + y], im = art(pr.find(p => nm && p.endsWith("/" + nm + ".png")) || pr[tileHash(x, y) % pr.length]);
-        if (im) { const k = T * 1.1 / 184, w = im.width * k, h = im.height * k; shadow(px + T / 2, py + T * .93, w * .46); ctx.drawImage(im, px + (T - w) / 2, py + T * 1.02 - h, w, h); }   // one scale for the whole pack, standing on the ground
+        const pr = [].concat(A.prop || []), nm = (L.rocks || {})[x + "," + y], at = pr.findIndex(p => nm && p.split("/").pop().replace("-winter", "") === nm + ".png"), i = at < 0 ? tileHash(x, y) % pr.length : at;
+        const im = art(pr[i]), size = art([].concat(window.ASSETS.summer.prop)[i]) || im;   // the summer picture sets the size, so snow never makes a rock grow
+        if (im) { const w = size.width * T * 1.1 / 184, h = w * im.height / im.width; shadow(px + T / 2, py + T * .93, w * .46); ctx.drawImage(im, px + (T - w) / 2, py + T * 1.02 - h, w, h); }   // one scale for the whole pack, standing on the ground
         continue;
       }
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
