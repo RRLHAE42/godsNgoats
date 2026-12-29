@@ -90,6 +90,67 @@
     let dark = 0, lit = true, litAt = new Map;
     let look = [], palaceEnd = 0, doors = null, souls = [], deco = new Map;
     let usedShrines = new Set;
+    let furn = [];
+    const FURN_ART = name => "art/furniture/" + name + ".png";
+    for (const list of Object.values((window.HADES_MAPS || {}).furniture || {})) for (const f of list) for (const p of f.pictures) if (!/^\.\.\/tiles\/|lake squares/.test(p)) load(FURN_ART(p));
+    function makeFurniture() {
+        const sizes = (window.HADES_MAPS || {}).pictureSizes || {};
+        furn = (L.furniture || []).filter(f => !f.pictures.some(p => /^\.\.\/tiles\/|lake squares/.test(p))).map(f => {
+            const pics = f.pictures, lit = pics.find(p => /-lit$/.test(p)), out = pics.find(p => /-out$/.test(p)), bloomPic = pics.find(p => /in-bloom$/.test(p));
+            const base = out || pics.find(p => p !== bloomPic) || pics[0], blocks = f.kind === "blocks", wall = !blocks && f.y === 0;
+            const sq = [];
+            for (let y = Math.floor(f.y); y < Math.ceil(f.y + f.h); y++) for (let x = Math.floor(f.x); x < Math.ceil(f.x + f.w); x++) sq.push(y * W + x);
+            return {
+                name: f.piece,
+                x: f.x,
+                y: f.y,
+                w: f.w,
+                h: f.h,
+                kind: blocks ? "block" : wall ? "wall" : "floor",
+                base: base,
+                lit: lit || null,
+                bloom: bloomPic || null,
+                size: sizes[base] || [ f.w, f.h ],
+                flip: /hers$/.test(base),
+                at: Math.floor(f.y) * W + Math.floor(f.x),
+                sq: sq
+            };
+        });
+    }
+    function drawPiece(f) {
+        const im = art(FURN_ART(f.lit && torchLit(f.at) ? f.lit : f.base));
+        if (!im) return;
+        const put = (pic, alpha) => {
+            const p = art(FURN_ART(pic));
+            if (!p || alpha <= 0) return;
+            let x, y, w, h;
+            if (f.kind === "block") {
+                w = f.size[0] * T;
+                h = f.size[1] * T;
+                x = (f.x + f.w / 2) * T - w / 2;
+                y = (f.y + f.h) * T - h;
+            } else {
+                const k = Math.min(f.w / f.size[0], f.h / f.size[1]);
+                w = f.size[0] * k * T;
+                h = f.size[1] * k * T;
+                x = (f.x + f.w / 2) * T - w / 2;
+                y = (f.y + f.h / 2) * T - h / 2;
+            }
+            ctx.save();
+            ctx.globalAlpha *= alpha;
+            if (f.flip) {
+                ctx.translate(x + w, y);
+                ctx.scale(-1, 1);
+                ctx.drawImage(p, 0, 0, w, h);
+            } else ctx.drawImage(p, x, y, w, h);
+            ctx.restore();
+        };
+        put(f.lit && torchLit(f.at) ? f.lit : f.base, 1);
+        if (f.bloom) {
+            const k = Math.max(...f.sq.map(bloomK));
+            if (k > 0) put(f.bloom, Math.min(1, k * 1.4));
+        }
+    }
     const keys = new Set;
     const input = {
         kx: 0,
@@ -351,6 +412,7 @@
             };
         }));
         for (const [kind, list] of Object.entries(D)) if (kind !== "doors") for (const [x, y] of list) deco.set(y * W + x, kind);
+        makeFurniture();
         const pb = box("P");
         penBox = pb ? {
             x: pb.x + 1,
@@ -1345,6 +1407,7 @@
     function torches() {
         const o = [];
         for (let i = 0; i < W * H; i++) if (look[i] === "flame" || deco.get(i) === "lamp") o.push(i);
+        for (const f of furn) if (f.lit && !o.includes(f.at)) o.push(f.at);
         const h = hades || hero;
         return o.sort((a, b) => Math.hypot(a % W - h.x, (a / W | 0) - h.y) - Math.hypot(b % W - h.x, (b / W | 0) - h.y));
     }
@@ -3241,6 +3304,7 @@
             const w = Math.min(palaceEnd + 1, 40), s = pf.width / 40;
             ctx.drawImage(pf, 0, 0, w * s, Math.min(H, 10) * s, 0, 0, w * T, Math.min(H, 10) * T);
         }
+        for (const f of furn) if (f.kind === "floor") drawPiece(f);
         const hw = VW / 2 / cam.z + T * 2, hh = VH / 2 / cam.z + T * 2, seen = (x, y) => !((x + 1) * T < cam.x - hw || x * T > cam.x + hw || (y + 1) * T < cam.y - hh || y * T > cam.y + hh);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (look[y * W + x] === "brick" && seen(x, y)) {
             ctx.fillStyle = ASSETS.behind;
@@ -3255,6 +3319,7 @@
                 if (k > 0) wallPiece("nicheBloom", x, y, 1, Math.min(1, k * 1.4));
             } else wallPiece(d === "carving" ? "carving" : "brick", x, y);
         }
+        for (const f of furn) if (f.kind === "wall") drawPiece(f);
         const isHedge = (x, y) => x >= 0 && y >= 0 && x < W && y < H && look[y * W + x] === "hedge" && bloomK(y * W + x) < .5;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
             const i = y * W + x;
@@ -3576,6 +3641,10 @@
             y: hades.y,
             d: drawHades
         });
+        for (const f of furn) if (f.kind === "block") things.push({
+            y: f.y + f.h - .52,
+            d: () => drawPiece(f)
+        });
         if (per || scene) things.push({
             y: per ? per.y : scene.to ? scene.to.y : 3,
             d: drawPersephone
@@ -3813,6 +3882,19 @@
                 who: talk.who,
                 t: talk.t
             } : null;
+        },
+        get furniture() {
+            return furn.map(f => ({
+                name: f.name,
+                kind: f.kind,
+                x: f.x,
+                y: f.y,
+                w: f.w,
+                h: f.h,
+                sq: f.sq,
+                lit: !!f.lit,
+                pic: art(FURN_ART(f.base)) ? 1 : 0
+            }));
         },
         get usedShrines() {
             return [ ...usedShrines ];

@@ -2,113 +2,72 @@ const HM = window.HADES_MAPS;
 
 const hide = d => Object.fromEntries(Object.entries(HM.hidden[d]).map(([k, v]) => [ k, v === "carrot" ? "treat3" : v ]));
 
-window.LEVELS = [ {
+const decorOf = d => {
+    const rows = HM.maps[d], end = Math.max(...rows.map(r => r.indexOf("D"))), wp = HM.wallPieces, carving = [ [ end, 1 ], [ end, 5 ] ];
+    for (let x = 1; x < end; x++) if (rows[1][x] === "#") for (const y of [ 2, 4 ]) if (rows[y][x] === "#") carving.push([ x, y ]);
+    return {
+        lamp: wp.torches[d].map(x => [ x, 0 ]),
+        niche: wp.niches[d].map(x => [ x, 0 ]),
+        carving: carving,
+        doors: [ end - 1, 1 ]
+    };
+};
+
+const level = (d, more) => Object.assign({
     name: "Hades' palace",
-    difficulty: "Easy",
+    difficulty: d,
     alone: HM.alone || 35,
     together: HM.together || 25,
-    time: 90,
     hades: {
         speed: .5,
         range: 3
     },
     persephone: {
-        at: HM.persephoneThenHades.Easy[0],
+        at: HM.persephoneThenHades[d][0],
         radius: 4.3,
         speed: .75,
         range: 7
     },
+    dogPen: HM.dogPen[d],
+    treats: {
+        hide: hide(d)
+    },
+    decor: decorOf(d),
+    furniture: HM.furniture[d],
+    rooms: HM.rooms[d],
+    map: HM.maps[d]
+}, more);
+
+window.LEVELS = [ level("Easy", {
+    time: 90,
     cerberus: {
         radius: 1.6,
         speed: 1.6,
         reach: 16,
         scatter: 3.5,
         sleep: 30
-    },
-    dogPen: HM.dogPen.Easy,
-    treats: {
-        hide: hide("Easy")
-    },
-    decor: {
-        lamp: [ [ 2, 0 ], [ 7, 0 ] ],
-        niche: [ [ 12, 0 ], [ 17, 0 ] ],
-        carving: [ [ 20, 1 ], [ 20, 5 ], [ 9, 2 ], [ 9, 4 ] ],
-        doors: [ 19, 1 ]
-    },
-    map: HM.maps.Easy
-} ];
-
-window.LEVELS_HELD = [ {
-    name: "Hades' palace",
-    difficulty: "Medium",
-    palace: "held",
-    alone: HM.alone || 35,
-    together: HM.together || 25,
-    time: 180,
-    hades: {
-        speed: .5,
-        range: 3
-    },
-    persephone: {
-        at: HM.persephoneThenHades.Medium[0],
-        radius: 4.3,
-        speed: .75,
-        range: 7
-    },
+    }
+}), level("Medium", {
+    time: 115,
     cerberus: {
         radius: 1.6,
         speed: 1.7,
         reach: 14,
         scatter: 3.5,
         sleep: 32
-    },
-    dogPen: HM.dogPen.Medium,
-    treats: {
-        hide: hide("Medium")
-    },
-    decor: {
-        lamp: [ [ 13, 0 ], [ 18, 0 ] ],
-        niche: [ [ 3, 0 ], [ 8, 0 ], [ 22, 0 ], [ 25, 0 ] ],
-        carving: [ [ 27, 1 ], [ 27, 5 ], [ 11, 2 ], [ 11, 4 ], [ 20, 1 ], [ 20, 3 ] ],
-        doors: [ 26, 1 ]
-    },
-    map: HM.maps.Medium
-}, {
-    name: "Hades' palace",
-    difficulty: "Hard",
-    palace: "held",
-    alone: HM.alone || 35,
-    together: HM.together || 25,
-    time: 240,
-    hades: {
-        speed: .5,
-        range: 3
-    },
-    persephone: {
-        at: HM.persephoneThenHades.Hard[0],
-        radius: 4.3,
-        speed: .75,
-        range: 7
-    },
+    }
+}), level("Hard", {
+    time: 105,
     cerberus: {
         radius: 1.6,
         speed: 1.8,
         reach: 16,
         scatter: 3.5,
         sleep: 34
-    },
-    dogPen: HM.dogPen.Hard,
-    treats: {
-        hide: hide("Hard")
-    },
-    decor: {
-        lamp: [ [ 16, 0 ], [ 21, 0 ] ],
-        niche: [ [ 4, 0 ], [ 9, 0 ], [ 27, 0 ], [ 32, 0 ] ],
-        carving: [ [ 35, 1 ], [ 35, 5 ], [ 13, 2 ], [ 13, 4 ], [ 24, 1 ], [ 24, 3 ] ],
-        doors: [ 34, 1 ]
-    },
-    map: HM.maps.Hard
-} ];
+    }
+}) ];
+
+window.LEVELS_HELD = [];
 
 window.PIECES = {
     "#": {
@@ -120,10 +79,13 @@ window.PIECES = {
         look: "hedge"
     },
     K: {
-        pass: "block",
-        look: "throne",
-        art: "throne",
-        size: [ 2, 2 ]
+        pass: "block"
+    },
+    W: {
+        pass: "block"
+    },
+    X: {
+        pass: "block"
     },
     C: {
         pass: "block",
