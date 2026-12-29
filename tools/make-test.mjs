@@ -72,5 +72,5 @@ if (opt.cloudflare) { if (!mailbox) stop("no battle copy has the phone mailbox")
 // every link and picture the pages name is in the folder
 const all = files(OUT), set = new Set(all), lost = new Set(); for (const f of all.filter(f => f.endsWith(".html"))) for (const m of rd(`${OUT}/${f}`).matchAll(/(?:src|href)="([^"?#:]+)"/g)) { const t = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])); if (!set.has(t)) lost.add(`${f} -> ${m[1]}`); } if (lost.size) (opt.draft ? x => notes.push(x) : stop)("missing: " + [...lost].join(", "));
 const big = all.filter(f => fs.statSync(`${OUT}/${f}`).size > 24 * 1048576); if (all.length > 950 || big.length) stop(`${all.length} files; too big: ${big.join(", ")}`);
-if (opt.zip) console.log(run("bash", [HERE + "/make-zip.sh", OUT, opt.zip]).toString().trim());
+if (opt.zip) { run("zip", ["-qrD", path.resolve(opt.zip), "."], { cwd: OUT }); const l = run("unzip", ["-Z1", opt.zip]).toString().trim().split("\n"); if (!l.includes("index.html") || l.length !== all.length) stop("the zip doesn't match the folder"); }
 console.log(`files: ${all.length}; in: ${have.map(p => p.key).join(", ")}${missing.length ? "; still to come: " + missing.map(p => p.key).join(", ") : ""}${notes.length ? "\nnotes: " + notes.join("; ") : ""}`);
