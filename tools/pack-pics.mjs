@@ -6,6 +6,7 @@ const [, , OUT, LIST, KEEP] = process.argv, stop = m => { console.error("STOPPED
 const files = d => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter(e => e.isFile()).map(e => path.relative(d, path.join(e.parentPath, e.name)).split(path.sep).join("/")).sort(), pieces = LIST.split(",");
 const all = pieces.flatMap(p => files(`${OUT}/${p}`).map(f => ({ p, f, size: fs.statSync(`${OUT}/${p}/${f}`).size }))), kind = { png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml" };
 const named = new Set(); for (const f of files(OUT).filter(f => /\.(html|css)$/.test(f))) for (const m of fs.readFileSync(`${OUT}/${f}`, "utf8").matchAll(/(?:src|href)="([^"?#:]+)"|url\(["']?([^"')?#:]+)/g)) named.add(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1] || m[2])));
+for (const f of files(OUT).filter(f => f.endsWith("/nav.js"))) for (const m of fs.readFileSync(`${OUT}/${f}`, "utf8").matchAll(/"(?:\.\.\/)+([^"]+\.png)"/g)) named.add(m[1]);   // the Menu shows the other pieces' pictures
 const pics = all.filter(x => kind[x.f.split(".").pop()] && !named.has(`${x.p}/${x.f}`)).sort((a, b) => a.size - b.size), n = all.length + pieces.length - KEEP; if (n > pics.length) stop("not enough pictures to pack"); const take = pics.slice(0, Math.max(0, n));
 for (const p of pieces) {
   const mine = take.filter(x => x.p === p), data = {}; for (const x of mine) { data[x.f] = `data:${kind[x.f.split(".").pop()]};base64,` + fs.readFileSync(`${OUT}/${p}/${x.f}`).toString("base64"); fs.rmSync(`${OUT}/${p}/${x.f}`); }
