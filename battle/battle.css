@@ -47,3 +47,5 @@ details{margin-top:16px;background:var(--deep);border:2px solid var(--ink);borde
 #sheet .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #sheet .faces{display:flex;justify-content:center;align-items:flex-end;gap:26px;margin:2px 0 6px}#sheet .faces div{display:grid;justify-items:center;font-weight:800;font-size:26px;line-height:1.1}#sheet .faces img{height:clamp(70px,24vh,130px);border-bottom:7px solid var(--p0)}#sheet .faces .c1 img{border-color:var(--p1)}#sheet .faces .lost{opacity:.5}
 @media(max-width:560px){.roles button{font-size:13px;letter-spacing:-.2px;padding:8px 0 10px}.roles{gap:6px}.card{padding:9px}#who{gap:8px}.card h2{font-size:16px}}
+
+.pw{display:inline-flex;align-items:center;gap:3px;font-size:.78em;font-weight:700;opacity:.72;white-space:nowrap}.pw img{height:1.7em;width:auto;border:0;background:none;border-radius:0}.pw i{font-style:normal}.pw.on{opacity:1;background:var(--cream);color:#1d1b18;border-radius:999px;padding:0 8px 0 2px}

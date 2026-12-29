@@ -4,7 +4,7 @@
   const base = new URL("..", location.href).href, mail = box(base), room = (location.hash.slice(1).toUpperCase().match(/^[A-Z2-9]{6}$/) || [""])[0];
   const keep = { get(k, d) { try { return localStorage.getItem("gngBattle" + k) || d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem("gngBattle" + k, v); } catch (_) { /* this visit only */ } } };
   let kind = keep.get("Pad", "joystick"), hand = keep.get("Hand", "left"), ch = null, pc = null, game = null, role = null, again = 0, shown = "", stage = room ? "join" : "none", why = "", tries = 0, ping = 0, lag = [], last = 0;
-  const FACES = { shepherd: "../../persephone/art/clean/shep-front.png", siren: "../../persephone/art/clean/siren-sing.png", hound: "../hades/art/cerberus/sit.png" };
+  const FACES = { shepherd: "../../persephone/art/clean/shep-front.png", siren: "../../persephone/art/clean/siren-sing.png", hound: "../hades/art/cerberus/sit.png", hera: "../hera/art/hera/hera-stand.png" };
   const pad = PADS.make($("play"), { kind, color: "#a259ff", ink: "#fff", label: "Run", change: () => send() });
   const send = () => { if (ch && ch.readyState === "open") try { ch.send(JSON.stringify({ x: +pad.out.x.toFixed(2), y: +pad.out.y.toFixed(2), act: pad.out.act, role, again })); } catch (_) { /* the next one will do */ } };
   setInterval(send, 50); setInterval(() => { if (ch && ch.readyState === "open") { ping = Math.round(performance.now()); try { ch.send(JSON.stringify({ x: pad.out.x, y: pad.out.y, act: pad.out.act, p: ping })); } catch (_) { /* no matter */ } } if (stage === "in" && performance.now() - last > 5000) drop(); }, 1000);

@@ -75,7 +75,7 @@
     for (const g of B.goats) if (g.st === "lured") { const p = B.players[g.to], x = p.x * T, y = p.y * T, a = g.x * T, b = g.y * T, d = Math.hypot(a - x, b - y) || 1, n = 12; ctx.save(); ctx.strokeStyle = "rgba(194,24,91,.8)"; ctx.lineWidth = Math.max(2, T / 12); ctx.setLineDash([T * .18, T * .12]); ctx.lineDashOffset = time * T * 2; ctx.beginPath(); for (let i = 0; i <= n; i++) { const k = i / n, w = Math.sin(k * 9 - time * 10) * T * .12 * Math.sin(k * Math.PI); ctx[i ? "lineTo" : "moveTo"](x + (a - x) * k - (b - y) / d * w, y - T * .3 * (1 - k) + (b - y) * k + (a - x) / d * w); } ctx.stroke(); ctx.restore(); }
   }
   function goat(g) {
-    if (g.st === "eaten") return; const x = g.x * T, y = (g.y + .3) * T, down = g.st === "faint", scared = ["lured", "bolt", "herded"].includes(g.st) || g.fear > 55, hop = g.hopT > 0 ? Math.abs(Math.sin(g.hopT * 12)) * T * .2 : 0;
+    if (g.st === "eaten") return; if (g.st === "gold") return A.goldGoat(ctx, g, B, T, { sprite, feet, time, color: COLORS[g.by] }); const x = g.x * T, y = (g.y + .3) * T, down = g.st === "faint", scared = ["lured", "bolt", "herded"].includes(g.st) || g.fear > 55, hop = g.hopT > 0 ? Math.abs(Math.sin(g.hopT * 12)) * T * .2 : 0;
     const small = g.st === "in" ? A.inPenSize || .92 : 1; shadow(x, y, T * .3 * small);
     if (g.st === "follow") { ctx.save(); ctx.strokeStyle = COLORS[g.of]; ctx.lineWidth = Math.max(2, T / 14); ctx.beginPath(); ctx.ellipse(x, y + T * .02, T * .34, T * .13, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     const k = A.goatKind ? A.goatKind(g, B) : "goat", im = down ? sprite(k + "Faint") : scared ? sprite(k + "Scared") : g.moving > 0 ? sprite(k + "Walk", time + g.id * .13) : sprite(k + "Idle"), h = T * (down ? A.goatLying : A.goatTall) * small;
@@ -93,9 +93,10 @@
       const y = (p.y + .32) * T - p.lift * T * .38, h = T * 1.18, up = p.walk > 0 && p.vy < -.3 && -p.vy > Math.abs(p.vx) * .8; shadow(x, (p.y + .32) * T, T * .32);
       feet(p.walk > 0 ? sprite(up ? "shepBack" : "shepWalk", p.walk) : sprite("shepStand"), x, y, h, !up && p.face < 0 && p.walk > 0, 1, c);
       if (p.crown > 0 && A.crown && (p.crown > 2 || Math.sin(time * 14) > -.4)) { const im = art(A.crown), w = T * .7; if (im) ctx.drawImage(im, x - w / 2, y - T * 1.32, w, w * .7); }
+      if (p.jug && A.carry) { const im = art(A.carry.jug); if (im) ctx.drawImage(im, x + (p.face < 0 ? -.72 : .18) * T, y - T * .62, T * .54, T * .54); }
       tag(p, x, y - h - (p.crown > 0 ? T * .16 : 0)); return;
     }
-    if (p.role === "hound") return A.hound(ctx, p, B, T, { art, sprite, feet, shadow, tag, dial, time, color: c });
+    if (A[p.role]) return A[p.role](ctx, p, B, T, { art, sprite, feet, shadow, tag, dial, time, color: c });
     const y = (p.y + .45) * T, busy = p.chomp > 0, near = B.goats.some(g => g.st === "lured" && g.to === p.i && Math.hypot(g.x - p.x, g.y - p.y) < 1.5), pose = p.stare > 0 ? "sirenIdle" : busy ? "sirenEat" : near ? "sirenChomp" : p.sing ? "sirenSing" : p.walk > 0 ? "sirenWander" : "sirenIdle";
     shadow(x, y - T * .07, T * .4); const big = busy ? 1 + .14 * Math.sin(p.chomp * 12) : 1, h = T * 1.5; ctx.save(); ctx.translate(x, y + (p.sing ? Math.sin(time * 5) * T * .04 : 0)); ctx.scale(big, big); feet(sprite(pose + (A.sprites2 && p.i && B.duel === "siren-siren" ? "2" : ""), time), 0, 0, h, pose === "sirenWander" && p.face < 0, 1, c); ctx.restore();
     if (p.full > 0 && !busy) { dial(x + T * .55, y - T * .5, T * .21, 1 - p.full / B.T.siren.full, "#ff7ba8"); }
@@ -120,7 +121,7 @@
     const W = A.words;
     for (const e of B.events) {
       const c = e.p != null ? { bg: COLORS[e.p], fg: e.p ? "#fff" : "#1d1b18" } : {};
-      if (e.k === "eat") { pop(e.x, e.y, "+1", { ...c, big: true }); shake = .25; } else if (e.k === "home") pop(e.x, e.y, "+1", { ...c, big: true }); else if (e.k === "spend") pop(e.x, e.y, "-1", { im: A.treat }); else if (e.k === "carrot") pop(e.x, e.y, "+1", { im: A.treat });
+      if (e.k === "gild") { pop(e.x, e.y, "+1", { ...c, big: true }); } else if (e.k === "rage") { pop(e.x, e.y - .6, W.rage, { bg: "#2f8f2a", fg: "#fff", big: true, life: 1.5 }); shake = .35; } else if (e.k === "fill" || e.k === "splash") pop(e.x, e.y, W[e.k], { ...c, life: 1.5 }); else if (e.k === "scream" || e.k === "smash") pop(e.x, e.y - .9, W[e.k], { life: 1.1 }); else if (e.k === "eat") { pop(e.x, e.y, "+1", { ...c, big: true }); shake = .25; } else if (e.k === "home") pop(e.x, e.y, "+1", { ...c, big: true }); else if (e.k === "spend") pop(e.x, e.y, "-1", { im: A.treat }); else if (e.k === "carrot") pop(e.x, e.y, "+1", { im: A.treat });
       else if (e.k === "steal") pop(e.x, e.y - .5, W.steal, c); else if (e.k === "fence") pop(e.x, e.y, W.fence, { life: 1.9 }); else if (e.k === "need") pop(e.x, e.y, W.need, { im: A.treat, life: 1.3 }); else if (e.k === "faint") { if (pops.length < 6) pop(e.x, e.y, "faint!", { life: .8 }); }
       else if (e.k === "gift") pop(e.x, e.y, W[e.what], { ...c, big: true, life: 1.8 }); else if (e.k === "winter" || e.k === "thaw") { flash = 1.2; pop(B.W / 2, B.H / 2, W[e.k], { big: true, life: 1.8 }); } else if (e.k === "shrine") pop(e.x, e.y, W.shrine, { ...c, life: 1.4 }); else if (e.k === "last") pop(B.W / 2, B.H / 2 - 1, W.last, { big: true, life: 2.6 }); else if (e.k === "born") pop(e.x, e.y, W.born, { life: 1 }); else if (e.k === "more") pop(B.W / 2, 1.6, W.more, { life: 1.4 }); else if (e.k === "wake" || e.k === "sleep" || e.k === "free" || e.k === "arrive") pop(e.x, e.y, W[e.k], { life: 1.6 });
       if (VIEW.sound) VIEW.sound(e);
@@ -133,7 +134,7 @@
     drawStill(); drawPens(dt); drawShrine(); if (A.over) A.over(ctx, B, T, { art, fit, time });
     for (const k of B.carrots) { const x = k.x * T, y = k.y * T; if (!B.roles.includes("shepherd")) break; if (k.t) { if (k.t < 1.5) { ctx.save(); ctx.globalAlpha = 1 - k.t / 1.5; fit(art(A.treat), x - T * .28, y - T * .28, T * .56, T * .56); ctx.restore(); } continue; } shadow(x, y + T * .24, T * .22); fit(art(A.treat), x - T * .3, y - T * .34 + Math.sin(time * 3 + k.x) * T * .03, T * .6, T * .6); }
     if (B.gift) { const x = B.gift.x * T, y = B.gift.y * T, r = T * (.5 + .06 * Math.sin(time * 5)); ctx.save(); ctx.fillStyle = "rgba(255,225,90,.55)"; ctx.strokeStyle = "#b07a00"; ctx.lineWidth = Math.max(2, T / 18); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); fit(art(A.gifts[B.gift.kind]), x - T * .4, y - T * .42, T * .8, T * .8); }
-    under(); const all = [...B.goats.map(g => ({ y: g.y, f: () => goat(g) })), ...B.players.map(p => ({ y: p.y + .1, f: () => player(p) }))]; if (A.others) A.others(B, T, all, { sprite, feet, shadow, time }); if (B.per) all.push({ y: B.per.y, f: () => persephone(B.per) }); all.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    under(); const all = [...B.goats.map(g => ({ y: g.y, f: () => goat(g) })), ...B.players.map(p => ({ y: p.y + .1, f: () => player(p) }))]; if (A.others) A.others(B, T, all, { sprite, feet, shadow, time, ctx, art }); if (B.per) all.push({ y: B.per.y, f: () => persephone(B.per) }); all.sort((a, b) => a.y - b.y).forEach(o => o.f());
     if (flash > 0) { ctx.fillStyle = B.season === "winter" ? `rgba(225,240,250,${.5 * flash})` : `rgba(255,235,150,${.4 * flash})`; ctx.fillRect(0, 0, B.W * T, B.H * T); }
     if (A.dark) A.dark(ctx, B, T, dt); drawPops(dt); ctx.restore();
   }

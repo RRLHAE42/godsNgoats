@@ -6,16 +6,16 @@
 // ============================================================
 (async () => {
   const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  const Q = new URLSearchParams(location.search), god = window.BATTLE_GOD || (Q.get("god") === "hades" ? "hades" : "persephone");
+  const Q = new URLSearchParams(location.search), god = window.BATTLE_GOD || (["hades", "hera"].includes(Q.get("god")) ? Q.get("god") : "persephone");
   const script = s => new Promise((ok, no) => { const e = el("script"); e.src = s; e.onload = ok; e.onerror = no; document.body.append(e); });
   for (const f of (window.BATTLE_FILES || { hades: ["thorn-hedge.js", "soul-lakes.js"] })[god] || []) await script(god + "/" + f);
   await script(god + "/god.js"); await script(god + "/art.js"); VIEW.use(ART); VIEW.warm(GOD);
-  const MON = GOD.monster, MONSTER = { siren: "Siren", hound: "Cerberus" }[MON], ROLE = { shepherd: "Shepherd", [MON]: MONSTER };
+  const MON = GOD.monster, MONSTER = { siren: "Siren", hound: "Cerberus", hera: "Hera" }[MON], ROLE = { shepherd: "Shepherd", [MON]: MONSTER };
   const touch = matchMedia("(pointer: coarse)").matches || Q.has("touch"), keep = { get(k, d) { try { return localStorage.getItem("gngBattle" + k) || d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem("gngBattle" + k, v); } catch (_) { /* this visit only */ } } };
   const roles = ["shepherd", MON], how = [touch ? "screen" : "keys", touch ? "screen" : "keys"], wins = [0, 0]; let kind = keep.get("Pad", "joystick"), hand = keep.get("Hand", "left"), quiet = keep.get("Quiet", "") === "1";
   $("place").textContent = GOD.name; $("clock").querySelector("img").src = GOD.winter ? "../persephone/art/sun.svg" : ART.clockFace || ""; if (!GOD.winter && !ART.clockFace) $("clock").querySelector("img").hidden = true;
   const KEYS = [{ up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", act: ["Space", "ShiftLeft"] }, { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", act: ["Enter", "ShiftRight", "Slash", "NumpadEnter"] }];
-  const ACT = { shepherd: "Run", siren: "Sing", hound: "Howl" };
+  const ACT = { shepherd: "Run", siren: "Sing", hound: "Howl", hera: "Rage" };
 
   const face = i => i && roles[0] === roles[1] && ART.faces2 && ART.faces2[roles[i]] || ART.faces[roles[i]];   // the second of two Sirens has her own color
 
@@ -77,13 +77,18 @@
   function leave() { state = "setup"; stage.hidden = true; $("setup").hidden = false; pads.forEach(p => p && p.remove()); pads = [null, null]; if (how[1] === "phone" && !LINK.on) LINK.open(); look(); }
   function result() {
     const w = B.winner; if (w >= 0) wins[w]++; tell();
-    sheet(b => { const S = B.score, who = i => roles[0] === roles[1] ? "Player " + (i + 1) : "The " + ROLE[roles[i]]; b.append(el("h2", "", w < 0 ? "It's a draw!" : who(w).replace("The Cerberus", "Cerberus") + " wins!"));
+    sheet(b => { const S = B.score, who = i => roles[0] === roles[1] ? "Player " + (i + 1) : "The " + ROLE[roles[i]]; b.append(el("h2", "", w < 0 ? "It's a draw!" : who(w).replace("The Cerberus", "Cerberus").replace("The Hera", "Hera") + " wins!"));
       const f = el("div", "faces"); [0, 1].forEach(i => { const d = el("div", "c" + i + (w >= 0 && w !== i ? " lost" : "")), im = el("img"); im.src = face(i); im.alt = ""; d.append(im, String(S[i])); f.append(d); }); b.append(f);
       const did = i => `${S[i]} ${S[i] === 1 ? "goat" : "goats"} ${ART.did[roles[i]]}`; b.append(el("p", "", `Player 1: ${did(0)}. Player 2: ${did(1)}.` + (wins[0] + wins[1] > 1 ? ` Rounds won: ${wins[0]} to ${wins[1]}.` : "")));
       const r = el("div", "row"); r.append(btn("Rematch", begin, true), btn("Swap roles", () => { roles.reverse(); wins.reverse(); wins.reverse(); begin(); }), btn("Change players", leave)); if (roles[0] === roles[1]) r.children[1].remove(); b.append(r); });
   }
+  // Hera's level: one clock for both players' powers. The small picture beside the score lights up when yours is ready, and counts down until then
+  function power(d, p) {
+    if (!ART.power || !GOD.power || !B.roles.includes(MON)) return; let w = d.querySelector(".pw"); const o = ART.power(p), k = o.on || String(Math.max(0, Math.ceil(B.powerT)));
+    if (!w) { w = el("span", "pw"); w.append(el("img"), el("i")); p.i ? d.prepend(w) : d.append(w); } if (w.dataset.k === k && w.dataset.r === p.role) return; w.dataset.k = k; w.dataset.r = p.role; w.classList.toggle("on", !!o.on); const im = w.firstChild; if (im.getAttribute("src") !== o.im) im.src = o.im; im.alt = p.role === "shepherd" ? "jug" : "rage"; w.lastChild.textContent = o.on || k;
+  }
   function bar() {
-    const s = $("bar"); [0, 1].forEach(i => { const d = s.querySelector(".p" + i), p = B.players[i]; const n = String(B.score[i]), sc = d.querySelector(".score"); if (sc.textContent !== n) sc.textContent = n; const g = d.querySelector(".bag"), k = p.role === "shepherd" ? p.bag : -1; if (+g.dataset.k !== k) { g.dataset.k = k; g.textContent = ""; if (k >= 0) { const im = el("img"); im.src = ART.treat; im.alt = "carrots"; g.append(im, String(k)); } } });
+    const s = $("bar"); [0, 1].forEach(i => { const d = s.querySelector(".p" + i), p = B.players[i]; const n = String(B.score[i]), sc = d.querySelector(".score"); if (sc.textContent !== n) sc.textContent = n; const g = d.querySelector(".bag"), k = p.role === "shepherd" ? p.bag : -1; if (+g.dataset.k !== k) { g.dataset.k = k; g.textContent = ""; if (k >= 0) { const im = el("img"); im.src = ART.treat; im.alt = "carrots"; g.append(im, String(k)); } } power(d, p); });
     const t = Math.max(0, Math.ceil(B.left)), c = $("clock"), x = `${t / 60 | 0}:${String(t % 60).padStart(2, "0")}`, b = c.querySelector("b"); if (b.textContent !== x) b.textContent = x; c.classList.toggle("low", t <= 10); if (GOD.winter) { const u = "../persephone/art/" + (B.season === "winter" ? "snow.svg" : "sun.svg"), im = c.querySelector("img"); if (im.getAttribute("src") !== u) im.src = u; }
   }
   let left = 0, saidT = 0;
@@ -107,6 +112,6 @@
   // ---------- small sounds, made here ----------
   let ac = null; const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (_) { /* no sound */ } };
   const beep = (f, t, o = {}) => { if (!ac || quiet) return; const a = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + (o.at || 0); a.type = o.type || "triangle"; a.frequency.setValueAtTime(f, n); if (o.to) a.frequency.exponentialRampToValueAtTime(o.to, n + t); g.gain.setValueAtTime(o.v || .08, n); g.gain.exponentialRampToValueAtTime(.001, n + t); a.connect(g).connect(ac.destination); a.start(n); a.stop(n + t); };
-  VIEW.sound = e => { const k = e.k; if (k === "tick") beep(440, .12); else if (k === "go") beep(880, .3); else if (k === "home") { beep(660, .12); beep(990, .2, { at: .1 }); } else if (k === "eat") { beep(180, .18, { type: "sawtooth", to: 70, v: .1 }); beep(140, .16, { type: "sawtooth", to: 60, at: .16, v: .09 }); } else if (k === "faint") beep(520, .3, { to: 130, v: .05 }); else if (k === "carrot") beep(780, .08); else if (k === "join") beep(420, .16, { type: "square", to: 360, v: .035 }); else if (k === "steal") beep(300, .2, { to: 700 }); else if (k === "gift") { [523, 659, 784].forEach((f, i) => beep(f, .16, { at: i * .08 })); } else if (k === "winter") beep(900, .7, { to: 300, type: "sine" }); else if (k === "thaw") beep(300, .6, { to: 900, type: "sine" }); else if (k === "howl") beep(300, .8, { to: 480, type: "sine", v: .12 }); else if (k === "over") [523, 659, 784, 1047].forEach((f, i) => beep(f, .22, { at: i * .13 })); };
+  VIEW.sound = e => { const k = e.k; if (k === "tick") beep(440, .12); else if (k === "go") beep(880, .3); else if (k === "home") { beep(660, .12); beep(990, .2, { at: .1 }); } else if (k === "eat") { beep(180, .18, { type: "sawtooth", to: 70, v: .1 }); beep(140, .16, { type: "sawtooth", to: 60, at: .16, v: .09 }); } else if (k === "faint") beep(520, .3, { to: 130, v: .05 }); else if (k === "carrot") beep(780, .08); else if (k === "join") beep(420, .16, { type: "square", to: 360, v: .035 }); else if (k === "steal") beep(300, .2, { to: 700 }); else if (k === "gift") { [523, 659, 784].forEach((f, i) => beep(f, .16, { at: i * .08 })); } else if (k === "winter") beep(900, .7, { to: 300, type: "sine" }); else if (k === "thaw") beep(300, .6, { to: 900, type: "sine" }); else if (k === "gild") { beep(1180, .1, { type: "sine" }); beep(1570, .25, { at: .08, type: "sine" }); } else if (k === "rage") { beep(160, .7, { type: "sawtooth", to: 420, v: .09 }); } else if (k === "splash") beep(900, .3, { to: 250, type: "sine" }); else if (k === "fill") beep(500, .2, { to: 900, type: "sine" }); else if (k === "scream") beep(1300, .5, { type: "sawtooth", to: 700, v: .05 }); else if (k === "smash") { beep(240, .12, { type: "square", to: 90, v: .06 }); beep(1900, .12, { v: .03 }); } else if (k === "power") beep(988, .35, { type: "sine", v: .06 }); else if (k === "howl") beep(300, .8, { to: 480, type: "sine", v: .12 }); else if (k === "over") [523, 659, 784, 1047].forEach((f, i) => beep(f, .22, { at: i * .13 })); };
   look(); window.GAME = { get state() { return state; }, get B() { return B; }, begin, roles, how, look, pause, input, skip(secs, inp = input) { for (let i = 0; i < secs * 60 && B.state !== "over"; i++) { B.step(1 / 60, [inp(0), inp(1)]); if (i < secs * 60 - 60) B.events.length = 0; } } };
 })();

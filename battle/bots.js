@@ -28,6 +28,11 @@
           const g = B.gift && near(B, p, [B.gift], pass); let t = g && (g.d < 7 || B.gift.kind === "cake" && B.score[1 - i] > 2) ? g : a && (!c || a.d <= c.d + 2 || p.bag > 2) ? a : c || a; if (t && M.t && M.t !== t.o && B.t < M.tUntil) { const k = near(B, p, [M.t].filter(o => want.includes(o) || (o.t === 0 && B.carrots.includes(o))), pass); if (k && k.d < t.d + 4) t = k; } if (t && M.t !== t.o) { M.t = t.o; M.tUntil = B.t + 4; } if (t) { v = go(B, p, t.o, herd.length ? goatPass : pass) || go(B, p, t.o, pass); act = !herd.length && t.d > 4; }
         }
         if (!herd.length) M.home = false;
+        const gold = foe.role === "hera" && B.goats.filter(g => g.st === "gold");
+        if (gold && gold.length && !herd.length && (p.power || p.jug)) { const all = (x, y) => true, t = p.jug ? near(B, p, gold, pass) : near(B, p, B.springs.map(q => ({ x: q.x + (q.x < B.W / 2 ? 1.5 : -1.5), y: q.y - .5 })), pass); if (t && t.d < 14) { v = go(B, p, t.o, pass) || v; act = t.d > 4; } }
+      } else if (p.role === "hera") {
+        const prey = B.goats.filter(g => ["idle", "faint", "bolt", "follow", "exit"].includes(g.st)); let t = near(B, p, prey, pass); if (t && M.t !== t.o && prey.includes(M.t)) { const k = near(B, p, [M.t], pass); if (k && k.d < t.d + 2) t = k; } if (t) { M.t = t.o; v = go(B, p, t.o, pass); }
+        act = !!p.power && (foe.role !== "shepherd" ? R() < .02 : B.goats.filter(g => g.st === "in").length >= 2 || B.herdOf(foe).length > 1 && hyp(foe, p) < 3);
       } else if (p.role === "siren") {
         const prey = B.goats.filter(g => ["idle", "lured", "faint", "bolt", "follow"].includes(g.st) && !B.safeRing(g)); let t = near(B, p, prey, pass); if (t && M.t !== t.o && prey.includes(M.t)) { const k = near(B, p, [M.t], pass); if (k && k.d < t.d + 2) t = k; } if (t) M.t = t.o; const g = B.gift && near(B, p, [B.gift], pass);
         const singable = prey.filter(o => ["idle", "follow", "lured"].includes(o.st) && hyp(o, p) < 2.7).length;

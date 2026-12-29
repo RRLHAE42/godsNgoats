@@ -30,3 +30,13 @@ AI assumptions, all in battle/hades/god.js and TUNE.hound in rules.js:
 - Honey cake turns up in the middle after 14 seconds, then every 22. The shepherd taking it puts Cerberus to sleep for 6 seconds, and his goats walk out one a second; they follow the shepherd without a carrot. Cerberus eats it himself if he runs into it. With two dogs it puts the other one to sleep, and comes sooner when every goat is penned.
 - Persephone visits the hall for 15 seconds at a time. In her circle goats are safe from Cerberus and turn from bones to live goats, and the dead plants bloom.
 - The hall is dark until go, when Hades lights the torches.
+
+## Hera's orchard (Dec 29)
+Kelly's words: "you can either be Hera or Shepherd, and you're either trying to collect more sheep, more goats, or turn more goats gold"; "the apples aren't all over the ground. Hera's just carrying one, and so they turn gold when she goes to touch the goats"; "Yes" to the shepherd splashing a golden goat with spring water to win it back; "every, I don't know, 5 minutes or something... on the same clock, Hera can use her jealous rage to scare goats and have some break out of the pen"; "Yes, no rug."
+AI assumptions, in battle/hera/god.js and TUNE.hera in rules.js:
+- The shared clock rings after 12 seconds, then every 18, because a round is 90 seconds. Each ring gives the shepherd one jug of water (filled at either spring) and Hera one rage; they don't add up.
+- After a touch, Hera's apple needs 3.2 seconds before the next. Statues stay where they are and count for her. Splashing washes every golden goat within 1.2 squares.
+- A rage scares the goats within 3.4 squares, and two break out of the fuller pen. They still know the shepherd, so they follow him again without a carrot.
+- Vases and moving walls block everyone until a scared goat smashes them. Vases don't turn goats gold here, and nobody pushes the walls.
+- The peacock sits in the middle of the hall; every 13 seconds he screams and scares one goat within 3.2 squares.
+- Hera against Hera: three waves of three more goats, so the count is odd.

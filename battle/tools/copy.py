@@ -12,7 +12,7 @@ if not app and os.path.isdir(os.path.join(root, "battle/pad")) and os.listdir(os
 for f in ["floors.js", "ponds.js", "pens.js"]: put("terrain/" + f)
 html = open(os.path.join(root, "battle/index.html"), encoding="utf-8").read(); used = set(re.findall(r'\.\./(terrain/art/[\w./-]+)', html))
 for f in [] if app else ["_worker.js", "_routes.json"]: shutil.copy(os.path.join(root, "battle/site", f), os.path.join(out, f))
-want = {"persephone": ["meadow-path", "snow-path", "mud", "ice"], "hades": ["purple-ash", "purple-mud"]}
+want = {"persephone": ["meadow-path", "snow-path", "mud", "ice"], "hades": ["purple-ash", "purple-mud"], "hera": ["orchard-path", "mud"]}
 for g in gods:
     put("battle/" + g); js = open(os.path.join(root, "battle", g, "art.js"), encoding="utf-8").read()
     for m in re.finditer(r'//\s*COPY\s+(\S+)', js): put(m.group(1))
@@ -22,10 +22,10 @@ for g in gods:
 for u in used: put(u)
 host = " window.BATTLE_HOST = window.BATTLE_HOST || \"https://godsngoats.pages.dev/battle/\";" if app else ""
 page = lambda g, t: html.replace("<title>Gods N Goats: battle mode</title>", f"<title>{t}</title>\n<script>window.BATTLE_GOD = \"{g}\";{host}</script>")
-names = {"persephone": "Persephone's garden", "hades": "Hades' palace"}
+names = {"persephone": "Persephone's garden", "hades": "Hades' palace", "hera": "Hera's orchard"}
 for g in gods: open(os.path.join(out, "battle", g + ".html"), "w", encoding="utf-8").write(page(g, "Gods N Goats battle: " + names[g]))
 shutil.copy(os.path.join(out, "battle", gods[0] + ".html"), os.path.join(out, "battle", "index.html"))
-pics = {"persephone": "persephone/art/clean/persephone.png", "hades": "battle/hades/art/cerberus/sit.png"}
+pics = {"persephone": "persephone/art/clean/persephone.png", "hades": "battle/hades/art/cerberus/sit.png", "hera": "battle/hera/art/hera/hera-stand.png"}
 cards = "".join(f'<a href="battle/{g}.html"><img src="{pics[g]}" alt="">{names[g]}</a>' for g in gods)
 open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Gods N Goats battle mode</title>
