@@ -6,7 +6,7 @@
 (() => {
   const IMG = {}, load = s => { if (!s || IMG[s]) return IMG[s]; const im = new Image(); im.onload = () => { im.ok = true; VIEW.fresh++; }; im.src = s; return IMG[s] = im; }, art = s => { const im = load(s); return im && im.ok ? im : null; };
   const COLORS = ["#ffb000", "#a259ff"], INK = "#0b0805", hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
-  let ctx, T = 40, B, A, time = 0, pops = [], flash = 0, shake = 0, gate = [0, 0], still = null, stillKey = "", petals = [];
+  let ctx, T = 40, B, A, time = 0, pops = [], thoughts = [], flash = 0, shake = 0, gate = [0, 0], still = null, stillKey = "", petals = [];
 
   function sprite(k, t = 0) { const a = A.sprites[k]; if (!a) return null; return art(a.f[a.f.length > 1 ? Math.floor(t * (a.fps || 6)) % a.f.length : 0]); }
   // the drawing with a line of the player's color all round it, kept once made
@@ -85,7 +85,16 @@
     if (g.fear > 4 && g.st === "follow") { const w = T * .6, b = Math.max(3, T / 10); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(x - w / 2, y - h - b - 2, w, b); ctx.fillStyle = g.fear > 60 ? "#d2452b" : "#e3b23c"; ctx.fillRect(x - w / 2, y - h - b - 2, w * g.fear / 100, b); }
   }
   function tag(p, x, top) {   // the number over a player's head
+    thoughts.push([p, x, top]);
     ctx.save(); ctx.font = mono(T * .34, 800); ctx.textAlign = "center"; ctx.textBaseline = "middle"; const r = T * .23; top -= r * 1.1; ctx.fillStyle = COLORS[p.i]; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, T / 18); ctx.beginPath(); ctx.arc(x, top, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = p.i ? "#fff" : "#1d1b18"; ctx.fillText(p.i + 1, x, top + T * .015); ctx.restore();
+  }
+  // what the computer player is after, in a small bubble by its number, so its choices can be followed
+  function thought(p, x, top) {
+    const m = p.mind; if (!B.cpu || p.i !== 1 || !m || B.state !== "play" || p.sleep > 0) return; const r = T * .3, side = x + r * 3.4 > B.W * T ? -1 : 1, cx = x + side * T * .62, cy = Math.max(r + 2, top - T * .32);
+    ctx.save(); ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, T / 24); ctx.beginPath(); ctx.arc(x + side * T * .29, cy + r * .62, r * .2, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (m.k === "home" || m.k === "guard") { const a = cx - r * .3, b = cy - r * .55; ctx.fillStyle = COLORS[p.i]; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + r * .95, b + r * .35); ctx.lineTo(a, b + r * .7); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a, b + r * 1.2); ctx.stroke(); }
+    else { const im = m.k === "carrot" ? art(A.treat) : m.k === "gift" ? art(A.gifts[m.o && m.o.kind] || A.treat) : m.k === "spring" ? art(A.carry && A.carry.jug) : sprite(m.k === "gold" ? "gold" : (A.goatKind ? A.goatKind(m.o, B) : "goat") + "Idle"); fit(im, cx - r * .74, cy - r * .74, r * 1.48, r * 1.48); }
+    ctx.restore();
   }
   function player(p) {
     const x = p.x * T, c = COLORS[p.i];
@@ -135,6 +144,7 @@
     for (const k of B.carrots) { const x = k.x * T, y = k.y * T; if (!B.roles.includes("shepherd")) break; if (k.t) { if (k.t < 1.5) { ctx.save(); ctx.globalAlpha = 1 - k.t / 1.5; fit(art(A.treat), x - T * .28, y - T * .28, T * .56, T * .56); ctx.restore(); } continue; } shadow(x, y + T * .24, T * .22); fit(art(A.treat), x - T * .3, y - T * .34 + Math.sin(time * 3 + k.x) * T * .03, T * .6, T * .6); }
     if (B.gift) { const x = B.gift.x * T, y = B.gift.y * T, r = T * (.5 + .06 * Math.sin(time * 5)); ctx.save(); ctx.fillStyle = "rgba(255,225,90,.55)"; ctx.strokeStyle = "#b07a00"; ctx.lineWidth = Math.max(2, T / 18); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); fit(art(A.gifts[B.gift.kind]), x - T * .4, y - T * .42, T * .8, T * .8); }
     under(); const all = [...B.goats.map(g => ({ y: g.y, f: () => goat(g) })), ...B.players.map(p => ({ y: p.y + .1, f: () => player(p) }))]; if (A.others) A.others(B, T, all, { sprite, feet, shadow, time, ctx, art }); if (B.per) all.push({ y: B.per.y, f: () => persephone(B.per) }); all.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    for (const q of thoughts) thought(...q); thoughts = [];
     if (flash > 0) { ctx.fillStyle = B.season === "winter" ? `rgba(225,240,250,${.5 * flash})` : `rgba(255,235,150,${.4 * flash})`; ctx.fillRect(0, 0, B.W * T, B.H * T); }
     if (A.dark) A.dark(ctx, B, T, dt); drawPops(dt); ctx.restore();
   }

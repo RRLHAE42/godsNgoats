@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gods N Goats: battle mode</title>
-<meta name="description" content="Two players, one maze, a pen at each end. Be the shepherd or the monster.">
+<meta name="description" content="One maze, a pen at each end. Be the shepherd or the monster, against a friend or the computer.">
 <link rel="icon" type="image/png" sizes="32x32" href="../terrain/art/brand/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -13,6 +13,7 @@
 <body>
 <main id="setup">
   <header><img src="../terrain/art/brand/logo-small.png" alt="Gods N Goats"><div><h1>Battle mode</h1><p id="place"></p></div></header>
+  <div id="foe" class="row" role="group" aria-label="Who are you playing?"></div>
   <div id="who"></div>
   <p id="match" role="status"></p>
   <div id="go"><button id="start" class="main">Start the round</button></div>

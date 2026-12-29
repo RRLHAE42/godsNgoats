@@ -40,3 +40,7 @@ AI assumptions, in battle/hera/god.js and TUNE.hera in rules.js:
 - Vases and moving walls block everyone until a scared goat smashes them. Vases don't turn goats gold here, and nobody pushes the walls.
 - The peacock sits in the middle of the hall; every 13 seconds he screams and scares one goat within 3.2 squares.
 - Hera against Hera: three waves of three more goats, so the count is odd.
+
+## Playing the computer (Dec 29)
+Kelly: "Make the battles have a mode where you can play the computer." Before a round you choose Play a friend or Play the computer, then a side for you and one for the computer, in any mix. Alone on a phone there is one stick (or arrows) and one button.
+AI assumptions, in battle/bots.js: three strengths, starting on Easy. Easy walks at 70% speed, stops to think, never runs as a shepherd and is slow with its button; Medium walks at 84%; Hard plays at full speed. It follows the same rules, uses only what is on the screen, and a bubble by its number shows what it is after.
