@@ -9,6 +9,9 @@ Every picture here is Kelly's art. Nothing was redrawn.
   original stays beside it, unused.
 - `goats-grey/`: Kelly's grey spotted Persephone goat (stand, walk 1, walk 2, scared, faint), copied unchanged from
   `greek-v2-for-app/goats/persephone/`, for the regular-goat swap (assets.js, REGULAR_GOAT = "grey"). Not used by default.
+  `goats-grey/goat-faint-130.png` is her grey fainted goat (200 x 123) with 7 clear rows added on top, to 200 x 130, so it is
+  drawn at the skeleton's scale (no pixel of hers changed). The skeletons keep the Hades goat's red scarf and trident badge, so
+  with the grey goat the scarf turns from red to orange at the switch.
 - Skeleton poses that have no picture: a skeleton has no pose of its own for bolting out of the pen (the walk frames are
   used, as for the regular goat), being eaten (it vanishes in a puff, as the regular goat does), or standing in the pen
   (stand). The regular goat has none of these either.

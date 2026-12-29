@@ -26,7 +26,7 @@
   const REGULAR_GOAT = "hades";
   const GOAT_SETS = {
     hades: { stand: "art/clean/goat-idle.png", walk: ["art/clean/goat-walk-a.png", "art/clean/goat-walk-b.png"], scared: "art/clean/goat-scared.png", faint: "art/clean/goat-faint.png" },
-    grey: { stand: "art/goats-grey/goat-stand.png", walk: ["art/goats-grey/goat-walk-1.png", "art/goats-grey/goat-walk-2.png"], scared: "art/goats-grey/goat-scared.png", faint: "art/goats-grey/goat-faint.png" }
+    grey: { stand: "art/goats-grey/goat-stand.png", walk: ["art/goats-grey/goat-walk-1.png", "art/goats-grey/goat-walk-2.png"], scared: "art/goats-grey/goat-scared.png", faint: "art/goats-grey/goat-faint-130.png" }
   };
   // Kelly's Hades skeleton set. bone-goat-faint-130 is her bone-goat-faint with 4 clear rows added on top (no pixel of hers
   // changed), so it is drawn at the same scale as her 200 x 130 fainted goat and the switch doesn't grow it by 3%.
