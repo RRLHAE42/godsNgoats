@@ -16,7 +16,7 @@
     herd: 3, gap: .7, pick: .72, bag: 4, bagStart: 1, regrow: 9, rushFear: 42, calm: 24,
     steal: 1.3,                                   // seconds before a goat that just changed shepherds can be won back
     siren: { speed: 2.75, sing: 1.25, hear: 2.9, scare: 1.35, eat: .62, chomp: 1.0, full: 4.2, slow: .8 },
-    hound: { speed: 3.5, chase: 1.9, guard: 1.6, howl: 3.2, howlEvery: 6, sleep: 7 },
+    hound: { speed: 3.2, chase: 1.6, guard: 1.6, howl: 3.2, howlEvery: 6, sleep: 6, leak: 1 },
     lured: 2.3, bolt: 3.5, boltFor: 1.0, faint: 2.4, brave: 3, graceSong: 1.6, shock: 2.6,
     gift: { first: 12, every: 16, last: 6, stare: 4, loud: 6 }, shrineRest: 20, last: 25
   };
@@ -29,7 +29,7 @@
     // only the left half is written down; the right half is its mirror, so both ends are the same
     const rows = god.map.map(r => r + [...r].reverse().join(""));
     const K = { "#": "wall", ".": "floor", m: "mud", F: "fence", O: "pond", S: "shrine", P: "pen", G: "gate", f: "ring" };
-    const grid = []; for (const r of rows) for (const c of r) grid.push(K[c] || "floor");
+    Object.assign(K, god.kinds || {}); const sym = [], grid = []; for (const r of rows) for (const c of r) { sym.push(c); grid.push(K[c] || "floor"); }
     const at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? "wall" : grid[(y | 0) * W + (x | 0)];
     const penOf = x => x < W / 2 ? 0 : 1;
     let py = 99; grid.forEach((k, i) => { if (k === "pen") py = Math.min(py, i / W | 0); });
@@ -37,14 +37,15 @@
     const duel = roles.join("-"), shepherds = roles.filter(r => r === "shepherd").length;
 
     const B = {
-      W, H, grid, at, pens, roles, god, T, t: 0, state: "count", count: 3, left: god.time, season: "summer", seasonT: god.summer, goats: [], events: [], score: [0, 0],
+      W, H, grid, sym, at, pens, roles, god, T, t: 0, state: "count", count: 3, left: god.time, season: "summer", seasonT: god.summer, goats: [], events: [], score: [0, 0],
       carrots: [], gift: null, giftT: T.gift.first, shrineT: 0, per: null, made: 0, sent: 0, last: false, winner: null, tiles: { penOf }
     };
     const ev = (k, o = {}) => B.events.push({ k, ...o });
     const both = l => l.flatMap(([x, y]) => [[x, y], [W - 1 - x, y]]);
 
     // whose pen is it: with one shepherd both pens are his, so a monster can't just sit at one gate
-    const mayPen = (p, side) => p.role === "shepherd" && (shepherds === 1 || side === p.i) || p.role === "hound" && side === p.i;
+    // with Cerberus about, his end is his: a pen with his doghouse in it
+    const hounds = roles.includes("hound"), mayPen = B.mayPen = (p, side) => p.role === "shepherd" && (shepherds === 1 && !hounds || side === p.i) || p.role === "hound" && side === p.i;
     const isIce = () => B.season === "winter";
     const heroBlocks = p => (x, y) => { const k = at(x, y);
       if (k === "wall") return true; if (k === "pond") return !isIce();
@@ -91,9 +92,10 @@
       g.won = p.i; g.st = "follow"; g.of = p.i; g.rank = ++B.sent; g.held = T.steal; g.deaf = T.graceSong; g.fear = 0; g.t = 0; ev("join", { x: g.x, y: g.y, p: p.i });
     }
     const spots = [[.5, .55], [1.5, .55], [.5, 1.45], [1.5, 1.45], [1, 1], [1, .35], [1, 1.75], [.25, 1], [1.75, 1]];
+    const kennel = [[1.6, .5], [1.6, 1.35], [1.05, 1.75], [.4, 1.75], [1.1, .95], [1.7, .9], [.7, 1.45], [1.35, 1.75], [.1, 1.45], [1.35, .55], [1.3, 1.2], [.75, 1.85]];   // in front of the doghouse
     function home(g, side, p) {
-      const b = pens[side], n = B.goats.filter(o => o.st === "in" && o.pen === side).length, s = spots[n % spots.length];
-      g.st = "in"; g.pen = side; g.of = -1; g.by = p.i; g.tx = b.x + s[0]; g.ty = b.y + s[1]; g.t = 0; g.hopT = .5; g.door = side; B.score[p.i]++; ev("home", { x: g.x, y: g.y, p: p.i });
+      const b = pens[side], dog = p.role === "hound", list = dog ? kennel : spots;
+      g.st = "in"; g.pen = side; g.slot = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].find(q => !B.goats.some(o => o !== g && o.st === "in" && o.pen === side && o.slot === q)) ?? 0;  const s = list[g.slot % list.length]; g.of = -1; g.by = p.i; g.tx = b.x + (side ? 2 - s[0] : s[0]); g.ty = b.y + s[1]; g.t = 0; g.hopT = .5; g.door = side; B.score[p.i]++; ev("home", { x: g.x, y: g.y, p: p.i });
     }
     const safeRing = g => B.per && !B.per.gone && !B.per.scene && hyp(g, B.per) < B.per.radius;
     B.safeRing = safeRing;
@@ -172,15 +174,22 @@
       }
     }
     function stepHound(p, act) {
-      const S = T.hound; if (p.sleep > 0) return; const D = p.D = flood(p.x, p.y, (x, y) => open(x, y), 7);
+      const S = T.hound;
+      if (p.sleep > 0) {      // "you don't get them back until he falls asleep": they walk out past him, one at a time
+        p.leak -= 1 / 60; if (p.leak <= 0) { p.leak = S.leak; const g = B.goats.filter(g => g.st === "in" && g.pen === p.i).pop(); if (g) { g.st = "exit"; g.door = p.i; g.won = shepherds ? 1 - p.i : -1; g.held = 1; g.tell = 1; B.score[p.i]--; ev("free", { x: g.x, y: g.y }); } }
+        p.was = true; return;
+      }
+      if (p.was) { p.was = false; ev("wake", { x: p.x, y: p.y }); } const D = p.D = flood(p.x, p.y, (x, y) => open(x, y), 7);
       if (act && p.howlT <= 0) { p.howlT = S.howlEvery; p.howl = .8; ev("howl", { x: p.x, y: p.y, p: p.i }); }
+      // goats behind the shepherd only leave him for a howl; the nearer of two dogs can turn a running goat
       const reach = p.howl > 0 ? S.howl : S.chase;
       for (const g of B.goats) { const n = D[(g.y | 0) * W + (g.x | 0)]; if (n < 0 || n > Math.ceil(reach) || hyp(g, p) > reach || safeRing(g)) continue;
-        if (["idle", "follow", "lured"].includes(g.st) && g.held <= 0) { drop(g, "herded"); g.from = p.i; g.t = 1.1; g.door = p.i; } else if (g.st === "herded" && g.from === p.i) g.t = 1.1; }
+        if (["idle", "lured"].includes(g.st) && g.held <= 0 || g.st === "follow" && g.held <= 0 && p.howl > 0 || g.st === "herded" && g.from !== p.i && hyp(g, p) < hyp(g, B.players[g.from]) - .3) { drop(g, "herded"); g.from = p.i; g.t = 1.1; g.door = p.i; } else if (g.st === "herded" && g.from === p.i) g.t = 1.1; }
     }
     function takeGift(p) {
       const G = T.gift, o = B.players[1 - p.i], g = B.gift; B.gift = null; B.giftT = G.every; let what = "";
       if (g.kind === "crown") { p.crown = G.last; what = "crown"; }
+      else if (g.kind === "cake") { const d = o.role === "hound" ? o : p; d.sleep = T.hound.sleep; d.leak = .5; what = "cake"; ev("sleep", { x: d.x, y: d.y }); }   // honey cake: Kelly, "feed him the cake so he passes out. And then you get the goats back"
       else if (o.role !== "shepherd") { o.stare = G.stare; what = "stare"; }           // the narcissus: the other monster can't look away
       else { p.loud = G.loud; what = "loud"; }                                        // a lone monster sings louder with it
       ev("gift", { x: g.x, y: g.y, p: p.i, what });
@@ -250,8 +259,8 @@
     function finish() {
       if (B.score[0] === B.score[1] && !B.last) {      // a tie: one more goat in the middle, and whoever gets it wins
         B.last = true; B.left = T.last; ev("last");
-        for (const g of B.goats) if (!out(g)) { g.st = "eaten"; g.t = 9; }
-        const s = god.lastGoat; newGoat(W / 2, s + .5, { wait: 99 }); B.players.forEach(p => Object.assign(p, { x: p.sx, y: p.sy, vx: 0, vy: 0, trail: [], bag: p.role === "shepherd" ? Math.max(1, p.bag) : 0, chomp: 0, full: 0, stare: 0 }));
+        B.gift = null; for (const g of B.goats) if (!out(g)) { g.st = "eaten"; g.t = 9; }
+        const s = god.lastGoat; newGoat(W / 2, s + .5, { wait: 99, last: true }); B.players.forEach(p => Object.assign(p, { x: p.sx, y: p.sy, vx: 0, vy: 0, trail: [], bag: p.role === "shepherd" ? Math.max(1, p.bag) : 0, chomp: 0, full: 0, stare: 0, sleep: 0 }));
         B.state = "count"; B.count = 2; return;
       }
       B.state = "over"; B.winner = B.score[0] === B.score[1] ? -1 : B.score[0] > B.score[1] ? 0 : 1; ev("over");
@@ -262,17 +271,18 @@
       if (B.state !== "play") { for (const g of B.goats) if (g.st === "in" || g.st === "eaten") stepGoat(g, dt); return; }
       B.left -= dt;
       if (god.winter) { B.seasonT -= dt; if (B.seasonT <= 0 && B.left > 3) flip(); }
+      if (god.visit && B.per) { B.visitT -= dt; if (B.visitT <= 0 && !B.last) { const here = !B.per.gone; B.per.scene = { k: here ? "leave" : "back", t: 0 }; if (!here) { B.per.gone = false; ev("arrive", { x: B.per.x, y: B.per.y }); } B.visitT = here ? god.visit.away : god.visit.stay; } }
       for (const c of B.carrots) if (c.t > 0) c.t = Math.max(0, c.t - dt);
       B.shrineT = Math.max(0, B.shrineT - dt);
-      if (!B.gift && !B.last) { B.giftT -= dt; if (B.giftT <= 0) B.gift = { x: W / 2, y: god.giftRow + .5, kind: shepherds === 2 ? "crown" : "narcissus" }; }
-      B.players.forEach((p, i) => stepHero(p, inputs[i], dt)); stepPer(dt); for (const g of B.goats.slice()) stepGoat(g, dt);
+      if (!B.gift && !B.last) { B.giftT -= dt; if (!shepherds && hounds && B.giftT > 3 && !B.loose()) B.giftT = 3;   /* every goat is penned: don't leave the dogs waiting */ if (B.giftT <= 0) B.gift = { x: W / 2, y: god.giftRow + .5, kind: shepherds === 2 ? "crown" : god.gift || "narcissus" }; }
+      const one = R() < .5 ? 0 : 1; for (const i of [one, 1 - one]) stepHero(B.players[i], inputs[i], dt); stepPer(dt); for (const g of B.goats.slice()) stepGoat(g, dt);
       // two monsters: the pens are where more goats come from, one from each at a time, so both ends stay even
       if (!shepherds && !B.last && god.more && B.more < god.more.times) { B.moreT -= dt; if (B.moreT <= 0) { B.more++; B.moreT = god.more.every; pens.forEach((b, i) => newGoat(b.x + (i ? .5 : 1.5), b.y + .5, { st: "exit", door: i, brave: 3 })); ev("more"); } }
-      if (B.score[0] !== B.score[1] && B.last) return finish();
+      if (B.last && B.goats.some(g => g.last && (g.st === "in" || g.st === "eaten"))) return finish();
       if (B.left <= 0) { B.left = 0; return finish(); }
-      if (!B.loose() && !(!shepherds && god.more && B.more < god.more.times) && !B.last) finish();
+      if (!B.loose() && !(!shepherds && god.more && B.more < god.more.times) && !B.last && !hounds) finish();
     };
-    B.more = 0; B.moreT = god.more ? god.more.first : 0; B.duel = duel;
+    B.visitT = god.visit ? god.visit.first : 0; if (god.visit && B.per) B.per.gone = true; B.more = 0; B.moreT = god.more ? god.more.first : 0; B.duel = duel;
     return B;
   }
   TUNE.siren.fear = 55;

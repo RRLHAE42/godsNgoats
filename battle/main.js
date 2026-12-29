@@ -8,6 +8,7 @@
   const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const Q = new URLSearchParams(location.search), god = window.BATTLE_GOD || (Q.get("god") === "hades" ? "hades" : "persephone");
   const script = s => new Promise((ok, no) => { const e = el("script"); e.src = s; e.onload = ok; e.onerror = no; document.body.append(e); });
+  for (const f of (window.BATTLE_FILES || { hades: ["thorn-hedge.js", "soul-lakes.js"] })[god] || []) await script(god + "/" + f);
   await script(god + "/god.js"); await script(god + "/art.js"); VIEW.use(ART); VIEW.warm(GOD);
   const MON = GOD.monster, MONSTER = { siren: "Siren", hound: "Cerberus" }[MON], ROLE = { shepherd: "Shepherd", [MON]: MONSTER };
   const touch = matchMedia("(pointer: coarse)").matches || Q.has("touch"), keep = { get(k, d) { try { return localStorage.getItem("gngBattle" + k) || d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem("gngBattle" + k, v); } catch (_) { /* this visit only */ } } };
@@ -15,6 +16,8 @@
   $("place").textContent = GOD.name; $("clock").querySelector("img").src = GOD.winter ? "../persephone/art/sun.svg" : ART.clockFace || ""; if (!GOD.winter && !ART.clockFace) $("clock").querySelector("img").hidden = true;
   const KEYS = [{ up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", act: ["Space", "ShiftLeft"] }, { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", act: ["Enter", "ShiftRight", "Slash", "NumpadEnter"] }];
   const ACT = { shepherd: "Run", siren: "Sing", hound: "Howl" };
+
+  const face = i => i && roles[0] === roles[1] && ART.faces2 && ART.faces2[roles[i]] || ART.faces[roles[i]];   // the second of two Sirens has her own color
 
   // ---------- choosing ----------
   const goals = () => { const S = roles.filter(r => r === "shepherd").length; return roles.map(r => r === "shepherd" ? (S === 2 ? ART.goal.shepherds : ART.goal.shepherd) : (S ? ART.goal.monster : ART.goal.monsters)); };
@@ -39,7 +42,7 @@
     LINK.tell({ role: roles[1], names: ROLE, state: "choose" });
   }
   for (const t of ART.rules) $("rules").append(el("li", "", t));
-  LINK.start({ god, change: () => { if (LINK.wants && ROLE[LINK.wants] && how[1] === "phone" && state === "setup") { roles[1] = LINK.wants; LINK.wants = null; } if (state === "setup") look(); else if (state === "play" && how[1] === "phone" && !LINK.on) pause("Player 2's phone dropped out", "It joins again by itself when they open the page. The game waits."); else if (state === "paused" && LINK.on && droppedOut) { droppedOut = false; resume(); } } });
+  LINK.start({ god, change: () => { if (LINK.wants && ROLE[LINK.wants] && how[1] === "phone" && state === "setup") { roles[1] = LINK.wants; LINK.wants = null; } if (LINK.again) { LINK.again = false; if (state === "done") return begin(); } if (state === "setup") look(); else if (state === "play" && how[1] === "phone" && !LINK.on) pause("Player 2's phone dropped out", "It joins again by itself when they open the page. The game waits."); else if (state === "paused" && LINK.on && droppedOut) { droppedOut = false; resume(); } } });
 
   // ---------- the stage ----------
   let B = null, state = "setup", T = 40, last = 0, over = 0, droppedOut = false, pads = [null, null]; const cv = $("game"), ctx = cv.getContext("2d"), stage = $("stage"), down = new Set();
@@ -60,9 +63,9 @@
     const k = KEYS[i], x = down.has(k.right) - down.has(k.left), y = down.has(k.down) - down.has(k.up), d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d, act: k.act.some(c => down.has(c)) };
   };
   function begin() {
-    LINK.quiet(); B = window.B = BATTLE.make(GOD, roles.slice(), (Math.random() * 1e9) | 0); VIEW.reset(); state = "play"; over = 0; $("setup").hidden = true; stage.hidden = false; $("sheet").hidden = true; scrollTo(0, 0); wake();
+    B = window.B = BATTLE.make(GOD, roles.slice(), (Math.random() * 1e9) | 0); VIEW.reset(); state = "play"; over = 0; $("setup").hidden = true; stage.hidden = false; $("sheet").hidden = true; scrollTo(0, 0); wake();
     pads.forEach(p => p && p.remove()); pads = [0, 1].map(i => how[i] === "screen" ? PADS.make($("pads"), { kind, color: VIEW.COLORS[i], ink: i ? "#fff" : "#1d1b18", label: ACT[roles[i]], turned }) : null);
-    ["p0", "p1"].forEach((c, i) => { const m = $("bar").querySelector("." + c + ">img"); VIEW.face(ART.faces[roles[i]], ART.crop[roles[i]], i && roles[0] === MON && roles[1] === MON && MON === "siren").then(u => { m.src = u; }); }); $("count").hidden = false; const g = goals(), c = $("count"); c.textContent = ""; c.append(el("b", "", "3"));
+    ["p0", "p1"].forEach((c, i) => { const m = $("bar").querySelector("." + c + ">img"); VIEW.face(face(i), ART.crop[roles[i]]).then(u => { m.src = u; }); }); $("count").hidden = false; const g = goals(), c = $("count"); c.textContent = ""; c.append(el("b", "", "3"));
     g.forEach((q, i) => { const d = el("div", "c" + i, q.you); const s = how[i] === "keys" ? (i ? "Arrows move, Enter: " : "WASD moves, Space: ") : "The round button: "; d.append(el("small", "", s + ACT[roles[i]].toLowerCase() + ". " + ART.tip[roles[i]])); c.append(d); }); layout(); last = 0; tell();
   }
   const tell = () => LINK.tell({ role: roles[1], names: ROLE, state: state === "play" ? (B.state === "over" ? "over" : "play") : state, act: ACT[roles[1]], score: B ? B.score : [0, 0], bag: B ? B.players[1].bag : 0, winner: B ? B.winner : null, goal: goals()[1].you });
@@ -75,7 +78,7 @@
   function result() {
     const w = B.winner; if (w >= 0) wins[w]++; tell();
     sheet(b => { const S = B.score, who = i => roles[0] === roles[1] ? "Player " + (i + 1) : "The " + ROLE[roles[i]]; b.append(el("h2", "", w < 0 ? "It's a draw!" : who(w).replace("The Cerberus", "Cerberus") + " wins!"));
-      const f = el("div", "faces"); [0, 1].forEach(i => { const d = el("div", "c" + i + (w >= 0 && w !== i ? " lost" : "")), im = el("img"); im.src = ART.faces[roles[i]]; im.alt = ""; d.append(im, String(S[i])); f.append(d); }); b.append(f);
+      const f = el("div", "faces"); [0, 1].forEach(i => { const d = el("div", "c" + i + (w >= 0 && w !== i ? " lost" : "")), im = el("img"); im.src = face(i); im.alt = ""; d.append(im, String(S[i])); f.append(d); }); b.append(f);
       const did = i => `${S[i]} ${S[i] === 1 ? "goat" : "goats"} ${ART.did[roles[i]]}`; b.append(el("p", "", `Player 1: ${did(0)}. Player 2: ${did(1)}.` + (wins[0] + wins[1] > 1 ? ` Rounds won: ${wins[0]} to ${wins[1]}.` : "")));
       const r = el("div", "row"); r.append(btn("Rematch", begin, true), btn("Swap roles", () => { roles.reverse(); wins.reverse(); wins.reverse(); begin(); }), btn("Change players", leave)); if (roles[0] === roles[1]) r.children[1].remove(); b.append(r); });
   }

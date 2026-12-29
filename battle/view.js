@@ -9,15 +9,6 @@
   let ctx, T = 40, B, A, time = 0, pops = [], flash = 0, shake = 0, gate = [0, 0], still = null, stillKey = "", petals = [];
 
   function sprite(k, t = 0) { const a = A.sprites[k]; if (!a) return null; return art(a.f[a.f.length > 1 ? Math.floor(t * (a.fps || 6)) % a.f.length : 0]); }
-  // Two Sirens: the second one's feathers and hair in other colors, so they aren't twins (Kelly, Dec 29: "sirens in different colors"). A stand-in, made from her drawing
-  // here, until the recolored drawings arrive: then name them in the god's art (sprites2) and this is skipped.
-  const dyed = new Map();
-  function dye(im) {
-    if (!im) return im; if (dyed.has(im.src)) return dyed.get(im.src); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0); let d; try { d = x.getImageData(0, 0, c.width, c.height); } catch (_) { dyed.set(im.src, im); return im; }
-    const a = d.data; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] < 8) continue; const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), v = hi - lo; if (v < .12) continue; let h = hi === r ? ((g - b) / v + 6) % 6 : hi === g ? (b - r) / v + 2 : (r - g) / v + 4; h *= 60; const l = (hi + lo) / 2, s = v / hi;
-      let H = null; if (h > 16 && h < 58 && s > .6) H = h + 238; else if (h > 150 && h < 215) H = h + 130; if (H == null) continue; H %= 360; const f = n => { const k = (n + H / 60) % 6; return hi - v * Math.max(0, Math.min(k, 4 - k, 1)); }; a[i] = f(5) * 255; a[i + 1] = f(3) * 255; a[i + 2] = f(1) * 255; }
-    x.putImageData(d, 0, 0); c.src = im.src + "#2"; dyed.set(im.src, c); return c;
-  }
   // the drawing with a line of the player's color all round it, kept once made
   const lined = new Map();
   function outline(im, color, h) {
@@ -40,12 +31,12 @@
   // ---------- the ground, hedges, ponds and pens: drawn once, and again only when something in them changes ----------
   function drawStill() {
     const S = A[B.season], main = ctx, pond = B.season === "winter" ? "frozen" : B.god.winter && B.seasonT <= 5 && B.state === "play" ? "freezing" : "summer";
-    const floors = [S.ground.path, ...Object.values(S.ground.on)].flatMap(n => FLOORS.files(n)).filter(f => FLOORS.get(f)).length, d = VIEW.dpr, key = [B.season, pond, T, d, VIEW.fresh, floors, A.key ? A.key(B) : ""].join();
+    const floors = [S.ground.path, ...Object.values(S.ground.on)].flatMap(n => Array.isArray(n) ? n : FLOORS.files(n)).filter(f => FLOORS.get(f)).length, d = VIEW.dpr, key = [B.season, pond, T, d, VIEW.fresh, floors, A.key ? A.key(B) : ""].join();
     if (key !== stillKey) {
       stillKey = key; still = still || document.createElement("canvas"); const w = Math.ceil(B.W * T * d), h = Math.ceil(B.H * T * d); if (still.width !== w || still.height !== h) { still.width = w; still.height = h; }
       ctx = still.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = S.back; ctx.fillRect(0, 0, B.W * T, B.H * T);
       FLOORS.paint(ctx, { T, W: B.W, H: B.H, path: S.ground.path, on: S.ground.on, kind: (x, y) => B.grid[y * B.W + x], wall: (x, y) => B.at(x, y) === "wall" });
-      for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) if (B.at(x, y) === "wall" && !B.pens.some(b => PENS.onRing(b, x, y))) { ctx.fillStyle = S.hedgeBase; ctx.fillRect(x * T, y * T + T * .15, T + .5, T * .75); fit(art(S.hedge[hash(Math.min(x, B.W - 1 - x), y) % S.hedge.length]), x * T - T * .04, y * T - T * .02, T * 1.08, T * 1.04); }
+      if (A.walls) A.walls(ctx, B, T, { art, fit, time }); else for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) if (B.at(x, y) === "wall" && !B.pens.some(b => PENS.onRing(b, x, y))) { ctx.fillStyle = S.hedgeBase; ctx.fillRect(x * T, y * T + T * .15, T + .5, T * .75); fit(art(S.hedge[hash(Math.min(x, B.W - 1 - x), y) % S.hedge.length]), x * T - T * .04, y * T - T * .02, T * 1.08, T * 1.04); }
       const isPond = (x, y) => B.at(x, y) === "pond"; if (!A.drawPonds) for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) if (isPond(x, y)) PONDS.draw(ctx, isPond, x, y, T, pond);
       if (A.stillExtra) A.stillExtra(ctx, B, T, { art, fit });
       for (let y = 0; y < B.H; y++) for (let x = 0; x < B.W; x++) if (B.at(x, y) === "fence") PENS.drawFence(ctx, art, B.season, x, y, T, ["wall", "pond"].includes(B.at(x, y - 1)) || ["wall", "pond"].includes(B.at(x, y + 1)));
@@ -55,13 +46,12 @@
   }
   function drawPens(dt) {
     B.pens.forEach((b, i) => {
-      const near = B.players.some(p => (p.role === "shepherd" && (B.roles.filter(r => r === "shepherd").length === 1 || p.i === i) || p.role === "hound" && p.i === i) && Math.hypot(p.x - b.door.x - .5, p.y - b.door.y - .5) < 1.5) || B.goats.some(g => g.st === "exit" && g.door === i || (g.st === "homing" || g.st === "herded") && g.door === i && Math.hypot(g.x - b.door.x - .5, g.y - b.door.y - .5) < 1.3);
+      const near = B.players.some(p => (B.mayPen(p, i)) && Math.hypot(p.x - b.door.x - .5, p.y - b.door.y - .5) < 1.5) || B.goats.some(g => (g.st === "exit" && g.door === i) || B.roles[i] === "hound" && B.players[i].sleep > 0 || (g.st === "homing" || g.st === "herded") && g.door === i && Math.hypot(g.x - b.door.x - .5, g.y - b.door.y - .5) < 1.3);
       gate[i] += ((near ? 1 : 0) - gate[i]) * Math.min(1, dt * 9);
       ctx.save(); if (i) { ctx.translate(B.W * T, 0); ctx.scale(-1, 1); } PENS.drawPen(ctx, art, B.season, B.pens[0], T, gate[i]); ctx.restore();
       if (A.inPen) A.inPen(ctx, B, i, T, { art, fit, feet, shadow, time });
       // whose pen: a flag in the player's color on the fence (two pens for one shepherd: both are his)
-      const own = B.roles.filter(r => r === "shepherd").length === 1 ? B.players.find(p => p.role === "shepherd") : B.players[i]; if (B.duel === "siren-siren") return;
-      const mine = own.role === "shepherd" || own.role === "hound" && own.i === i ? own : null; if (!mine) return;
+      const mine = B.players.find(p => B.mayPen(p, i)); if (!mine) return;
       const x = (b.x + (i ? 2.42 : -.42)) * T, y = (b.y - .62) * T, w = T * .62 * (i ? -1 : 1); ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, T / 14); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y + T * .5); ctx.lineTo(x, y - T * .42); ctx.stroke();
       ctx.fillStyle = COLORS[mine.i]; ctx.lineJoin = "round"; const f = Math.sin(time * 3 + i) * T * .04; ctx.beginPath(); ctx.moveTo(x, y - T * .42); ctx.lineTo(x + w, y - T * .22 + f); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     });
@@ -86,7 +76,7 @@
   }
   function goat(g) {
     if (g.st === "eaten") return; const x = g.x * T, y = (g.y + .3) * T, down = g.st === "faint", scared = ["lured", "bolt", "herded"].includes(g.st) || g.fear > 55, hop = g.hopT > 0 ? Math.abs(Math.sin(g.hopT * 12)) * T * .2 : 0;
-    const small = g.st === "in" ? .92 : 1; shadow(x, y, T * .3 * small);
+    const small = g.st === "in" ? A.inPenSize || .92 : 1; shadow(x, y, T * .3 * small);
     if (g.st === "follow") { ctx.save(); ctx.strokeStyle = COLORS[g.of]; ctx.lineWidth = Math.max(2, T / 14); ctx.beginPath(); ctx.ellipse(x, y + T * .02, T * .34, T * .13, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     const k = A.goatKind ? A.goatKind(g, B) : "goat", im = down ? sprite(k + "Faint") : scared ? sprite(k + "Scared") : g.moving > 0 ? sprite(k + "Walk", time + g.id * .13) : sprite(k + "Idle"), h = T * (down ? A.goatLying : A.goatTall) * small;
     feet(im, x + (scared ? Math.sin(time * 60) * T * .025 : 0), y - hop, h, g.face < 0);
@@ -107,13 +97,14 @@
     }
     if (p.role === "hound") return A.hound(ctx, p, B, T, { art, sprite, feet, shadow, tag, dial, time, color: c });
     const y = (p.y + .45) * T, busy = p.chomp > 0, near = B.goats.some(g => g.st === "lured" && g.to === p.i && Math.hypot(g.x - p.x, g.y - p.y) < 1.5), pose = p.stare > 0 ? "sirenIdle" : busy ? "sirenEat" : near ? "sirenChomp" : p.sing ? "sirenSing" : p.walk > 0 ? "sirenWander" : "sirenIdle";
-    shadow(x, y - T * .07, T * .4); const big = busy ? 1 + .14 * Math.sin(p.chomp * 12) : 1, h = T * 1.5; ctx.save(); ctx.translate(x, y + (p.sing ? Math.sin(time * 5) * T * .04 : 0)); ctx.scale(big, big); feet(p.i && B.duel === "siren-siren" ? (A.sprites2 ? sprite(pose + "2", time) : dye(sprite(pose, time))) : sprite(pose, time), 0, 0, h, pose === "sirenWander" && p.face < 0, 1, c); ctx.restore();
+    shadow(x, y - T * .07, T * .4); const big = busy ? 1 + .14 * Math.sin(p.chomp * 12) : 1, h = T * 1.5; ctx.save(); ctx.translate(x, y + (p.sing ? Math.sin(time * 5) * T * .04 : 0)); ctx.scale(big, big); feet(sprite(pose + (A.sprites2 && p.i && B.duel === "siren-siren" ? "2" : ""), time), 0, 0, h, pose === "sirenWander" && p.face < 0, 1, c); ctx.restore();
     if (p.full > 0 && !busy) { dial(x + T * .55, y - T * .5, T * .21, 1 - p.full / B.T.siren.full, "#ff7ba8"); }
     if (p.stare > 0) { const n = art(A.narcissus); if (n) ctx.drawImage(n, x + T * .22, y - T * .5, T * .6, T * .6); ctx.fillStyle = "#e8335f"; ctx.font = mono(T * .34); ctx.textAlign = "center"; for (let i = 0; i < 3; i++) { const q = (time * .6 + i / 3) % 1; ctx.globalAlpha = 1 - q; ctx.fillText("♥", x + Math.sin(i * 2 + time) * T * .3, y - T * (1.2 + q * .6)); } ctx.globalAlpha = 1; }
     tag(p, x, y - h);
   }
   function persephone(o) {
-    const x = o.x * T, y = (o.y + .45) * T, s = o.scene; if (o.gone && !s) return; shadow(x, y - T * .07, T * .38);
+    const x = o.x * T, y = (o.y + .45) * T, s = o.scene; if (o.gone && !s) return; if (!s || s.t > .3) shadow(x, y - T * .07, T * .38);
+    if (A.visitor) return A.visitor(ctx, o, B, T, { sprite, feet, time });
     if (s && s.k === "leave") { if (s.t < 1.3) feet(sprite("hadesKiss"), x, y, T * 1.75); else feet(sprite("hadesPoof"), x, y, T * 1.7 * (1 + (s.t - 1.3) * .3), false, Math.max(0, 1 - (s.t - 1.3) / .9)); return; }
     if (s && s.k === "back") { feet(sprite(s.t < .5 ? "hadesPoof" : "comesBack"), x, y, T * 1.7, false, Math.min(1, s.t * 4)); return; }
     if (o.poseT > 0) feet(sprite("spawnGoats"), x, y, T * 1.6); else feet(sprite("persephoneWalk", time), x, y, T * 1.35, o.dir < 0);
@@ -131,7 +122,7 @@
       const c = e.p != null ? { bg: COLORS[e.p], fg: e.p ? "#fff" : "#1d1b18" } : {};
       if (e.k === "eat") { pop(e.x, e.y, "+1", { ...c, big: true }); shake = .25; } else if (e.k === "home") pop(e.x, e.y, "+1", { ...c, big: true }); else if (e.k === "spend") pop(e.x, e.y, "-1", { im: A.treat }); else if (e.k === "carrot") pop(e.x, e.y, "+1", { im: A.treat });
       else if (e.k === "steal") pop(e.x, e.y - .5, W.steal, c); else if (e.k === "fence") pop(e.x, e.y, W.fence, { life: 1.9 }); else if (e.k === "need") pop(e.x, e.y, W.need, { im: A.treat, life: 1.3 }); else if (e.k === "faint") { if (pops.length < 6) pop(e.x, e.y, "faint!", { life: .8 }); }
-      else if (e.k === "gift") pop(e.x, e.y, W[e.what], { ...c, big: true, life: 1.8 }); else if (e.k === "winter" || e.k === "thaw") { flash = 1.2; pop(B.W / 2, B.H / 2, W[e.k], { big: true, life: 1.8 }); } else if (e.k === "shrine") pop(e.x, e.y, W.shrine, { ...c, life: 1.4 }); else if (e.k === "last") pop(B.W / 2, B.H / 2 - 1, W.last, { big: true, life: 2.6 }); else if (e.k === "born") pop(e.x, e.y, W.born, { life: 1 }); else if (e.k === "more") pop(B.W / 2, 1.6, W.more, { life: 1.4 }); else if (e.k === "wake") pop(e.x, e.y, W.wake, { life: 1.6 });
+      else if (e.k === "gift") pop(e.x, e.y, W[e.what], { ...c, big: true, life: 1.8 }); else if (e.k === "winter" || e.k === "thaw") { flash = 1.2; pop(B.W / 2, B.H / 2, W[e.k], { big: true, life: 1.8 }); } else if (e.k === "shrine") pop(e.x, e.y, W.shrine, { ...c, life: 1.4 }); else if (e.k === "last") pop(B.W / 2, B.H / 2 - 1, W.last, { big: true, life: 2.6 }); else if (e.k === "born") pop(e.x, e.y, W.born, { life: 1 }); else if (e.k === "more") pop(B.W / 2, 1.6, W.more, { life: 1.4 }); else if (e.k === "wake" || e.k === "sleep" || e.k === "free" || e.k === "arrive") pop(e.x, e.y, W[e.k], { life: 1.6 });
       if (VIEW.sound) VIEW.sound(e);
     }
     B.events.length = 0;
@@ -142,14 +133,14 @@
     drawStill(); drawPens(dt); drawShrine(); if (A.over) A.over(ctx, B, T, { art, fit, time });
     for (const k of B.carrots) { const x = k.x * T, y = k.y * T; if (!B.roles.includes("shepherd")) break; if (k.t) { if (k.t < 1.5) { ctx.save(); ctx.globalAlpha = 1 - k.t / 1.5; fit(art(A.treat), x - T * .28, y - T * .28, T * .56, T * .56); ctx.restore(); } continue; } shadow(x, y + T * .24, T * .22); fit(art(A.treat), x - T * .3, y - T * .34 + Math.sin(time * 3 + k.x) * T * .03, T * .6, T * .6); }
     if (B.gift) { const x = B.gift.x * T, y = B.gift.y * T, r = T * (.5 + .06 * Math.sin(time * 5)); ctx.save(); ctx.fillStyle = "rgba(255,225,90,.55)"; ctx.strokeStyle = "#b07a00"; ctx.lineWidth = Math.max(2, T / 18); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); fit(art(A.gifts[B.gift.kind]), x - T * .4, y - T * .42, T * .8, T * .8); }
-    under(); const all = [...B.goats.map(g => ({ y: g.y, f: () => goat(g) })), ...B.players.map(p => ({ y: p.y + .1, f: () => player(p) }))]; if (B.per) all.push({ y: B.per.y, f: () => persephone(B.per) }); all.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    under(); const all = [...B.goats.map(g => ({ y: g.y, f: () => goat(g) })), ...B.players.map(p => ({ y: p.y + .1, f: () => player(p) }))]; if (A.others) A.others(B, T, all, { sprite, feet, shadow, time }); if (B.per) all.push({ y: B.per.y, f: () => persephone(B.per) }); all.sort((a, b) => a.y - b.y).forEach(o => o.f());
     if (flash > 0) { ctx.fillStyle = B.season === "winter" ? `rgba(225,240,250,${.5 * flash})` : `rgba(255,235,150,${.4 * flash})`; ctx.fillRect(0, 0, B.W * T, B.H * T); }
-    drawPops(dt); ctx.restore();
+    if (A.dark) A.dark(ctx, B, T, dt); drawPops(dt); ctx.restore();
   }
-  function use(a) { A = a; stillKey = ""; pops = []; for (const s of ["summer", "winter"]) if (A[s]) { A[s].hedge.forEach(load); load(A[s].shrine); FLOORS.preload([A[s].ground.path, ...Object.values(A[s].ground.on)]); } for (const s of Object.values(A.sprites)) s.f.forEach(load); [A.treat, A.crown, A.narcissus, ...Object.values(A.gifts), ...(A.more || [])].forEach(load); PENS.files.forEach(load); }
+  function use(a) { A = a; stillKey = ""; pops = []; for (const s of ["summer", "winter"]) if (A[s]) { A[s].hedge.forEach(load); load(A[s].shrine); [A[s].ground.path, ...Object.values(A[s].ground.on)].forEach(n => Array.isArray(n) ? n.forEach(FLOORS.get) : FLOORS.preload([n])); } for (const s of Object.values(A.sprites)) s.f.forEach(load); [A.treat, A.crown, A.narcissus, ...Object.values(A.gifts), ...(A.more || [])].forEach(load); PENS.files.filter(f => !/whole-pen/.test(f) && (A.winter || !/winter/.test(f))).forEach(load); if (A.page) for (const [k, v] of Object.entries(A.page)) document.documentElement.style.setProperty("--" + k, v); }
   // the pond squares are drawn in code the first time each look is needed: do it while the players choose, so winter doesn't stutter
   function warm(god) { if (!window.PONDS || !god.winter || A.drawPonds) return; const b = BATTLE.make(god, ["shepherd", "shepherd"], 1), c = document.createElement("canvas"); c.width = c.height = 8; const x = c.getContext("2d"), is = (u, v) => b.at(u, v) === "pond", l = ["summer", "freezing", "frozen"].flatMap(s => b.grid.map((k, i) => k === "pond" ? [i % b.W, i / b.W | 0, s] : 0).filter(Boolean)); const next = () => { const q = l.shift(); if (!q) return; PONDS.draw(x, is, q[0], q[1], 40, q[2]); setTimeout(next, 30); }; setTimeout(next, 400); }
   // a round face for the bar, cut from the drawing
-  const face = (src, box, second) => new Promise(ok => { const im = load(src), go = () => { const c = document.createElement("canvas"); c.width = c.height = 96; const i = second ? dye(im) : im, w = box[2] * i.width, h = box[3] * i.height, s = Math.max(w, h); c.getContext("2d").drawImage(i, box[0] * i.width - (s - w) / 2, box[1] * i.height - (s - h) / 2, s, s, 0, 0, 96, 96); try { ok(c.toDataURL()); } catch (_) { ok(src); } }; im.complete && im.naturalWidth ? go() : im.addEventListener("load", go); });
-  window.VIEW = { warm, face, dye, draw, use, art, load, COLORS, IMG, fresh: 0, dpr: 1, sound: null, reset() { pops = []; gate = [0, 0]; flash = 0; stillKey = ""; } };
+  const face = (src, box) => new Promise(ok => { const im = load(src), go = () => { const c = document.createElement("canvas"); c.width = c.height = 96; const i = im, w = box[2] * i.width, h = box[3] * i.height, s = Math.max(w, h); c.getContext("2d").drawImage(i, box[0] * i.width - (s - w) / 2, box[1] * i.height - (s - h) / 2, s, s, 0, 0, 96, 96); try { ok(c.toDataURL()); } catch (_) { ok(src); } }; im.complete && im.naturalWidth ? go() : im.addEventListener("load", go); });
+  window.VIEW = { warm, face, draw, use, art, load, COLORS, IMG, fresh: 0, dpr: 1, sound: null, reset() { pops = []; gate = [0, 0]; flash = 0; stillKey = ""; } };
 })();

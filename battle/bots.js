@@ -25,7 +25,7 @@
           const cost = d => { const n = D[(d.y | 0) * B.W + (d.x | 0)]; return n < 0 ? 999 : n + (foe.role !== "shepherd" && hyp(foe, d) < 3 ? 8 : 0); }; spots.sort((a, b) => cost(a) - cost(b)); const kept = spots.find(d => M.spot && d.x === M.spot.x); M.spot = kept && cost(kept) < cost(spots[0]) + 5 ? kept : spots[0]; v = go(B, p, M.spot, goatPass);
         } else {
           M.home = false; const want = p.bag || p.crown ? free.concat(solo ? [] : B.herdOf(foe)) : free.filter(g => g.won === i); const a = near(B, p, want, pass), c = p.bag < 4 && near(B, p, B.carrots.filter(c => !c.t), pass);
-          const g = B.gift && near(B, p, [B.gift], pass); let t = g && g.d < 7 ? g : a && (!c || a.d <= c.d + 2 || p.bag > 2) ? a : c || a; if (t && M.t && M.t !== t.o && B.t < M.tUntil) { const k = near(B, p, [M.t].filter(o => want.includes(o) || (o.t === 0 && B.carrots.includes(o))), pass); if (k && k.d < t.d + 4) t = k; } if (t && M.t !== t.o) { M.t = t.o; M.tUntil = B.t + 4; } if (t) { v = go(B, p, t.o, herd.length ? goatPass : pass) || go(B, p, t.o, pass); act = !herd.length && t.d > 4; }
+          const g = B.gift && near(B, p, [B.gift], pass); let t = g && (g.d < 7 || B.gift.kind === "cake" && B.score[1 - i] > 2) ? g : a && (!c || a.d <= c.d + 2 || p.bag > 2) ? a : c || a; if (t && M.t && M.t !== t.o && B.t < M.tUntil) { const k = near(B, p, [M.t].filter(o => want.includes(o) || (o.t === 0 && B.carrots.includes(o))), pass); if (k && k.d < t.d + 4) t = k; } if (t && M.t !== t.o) { M.t = t.o; M.tUntil = B.t + 4; } if (t) { v = go(B, p, t.o, herd.length ? goatPass : pass) || go(B, p, t.o, pass); act = !herd.length && t.d > 4; }
         }
         if (!herd.length) M.home = false;
       } else if (p.role === "siren") {
@@ -33,7 +33,7 @@
         const singable = prey.filter(o => ["idle", "follow", "lured"].includes(o.st) && hyp(o, p) < 2.7).length;
         if (g && g.d < 6) v = go(B, p, g.o, pass); else if (t) { v = go(B, p, t.o, pass); act = singable > 0 && t.o.st !== "faint" && (p.full > 0 || singable > 1 || t.d > 1); }
       } else {
-        const t = near(B, p, B.goats.filter(g => ["idle", "follow", "lured", "herded", "faint"].includes(g.st)), pass); if (t) { v = go(B, p, t.o, pass); act = t.d < 3 && p.howlT <= 0; }
+        const t = near(B, p, B.goats.filter(g => ["idle", "follow", "lured", "herded", "faint"].includes(g.st)), pass); const c = B.gift && near(B, p, [B.gift], pass); if (c && foe.role === "hound" && c.d < 8) v = go(B, p, c.o, pass); else if (t) v = go(B, p, t.o, pass); act = p.howlT <= 0 && B.goats.some(g => ["idle", "follow"].includes(g.st) && hyp(g, p) < 2.8);
       }
       const d = v ? Math.hypot(...v) : 0; return M.out = d > .04 ? { x: v[0] / d, y: v[1] / d, act } : { x: 0, y: 0, act };
     };

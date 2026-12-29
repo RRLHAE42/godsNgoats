@@ -21,3 +21,12 @@
 - The flower in the middle: with two shepherds a crown (goats follow without a carrot, six seconds). Otherwise a narcissus: it makes the other monster stop and stare for four seconds, or a lone monster sing louder for six.
 - Left out: pomegranates, movable walls, wheat, the Siren's stop.
 - Fairness: tools/fair.cjs plays rounds between two simple computer players. Shepherd against Siren comes out about even, and so do the two ends.
+
+## Hades' palace (Dec 29)
+Kelly's words: "you're either Cerberus or the shepherd, if you're Cerberus, you are corralling them all into a pen that has a little doghouse in it"; "he chases them there and then guards them there, and you don't get them back until he falls asleep." The doghouse is not in front of a palace door (3:48 PM).
+AI assumptions, all in battle/hades/god.js and TUNE.hound in rules.js:
+- Each player owns the pen on their side. A round always runs its 90 seconds.
+- A goat within 1.6 squares of Cerberus runs for his pen. Goats behind the shepherd only leave for a howl (3.2 squares, every 6 seconds). Of two dogs, the nearer one can turn a running goat.
+- Honey cake turns up in the middle after 14 seconds, then every 22. The shepherd taking it puts Cerberus to sleep for 6 seconds, and his goats walk out one a second; they follow the shepherd without a carrot. Cerberus eats it himself if he runs into it. With two dogs it puts the other one to sleep, and comes sooner when every goat is penned.
+- Persephone visits the hall for 15 seconds at a time. In her circle goats are safe from Cerberus and turn from bones to live goats, and the dead plants bloom.
+- The hall is dark until go, when Hades lights the torches.

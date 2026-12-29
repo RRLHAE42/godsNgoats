@@ -18,9 +18,11 @@
       shepWalk: { ...one("shep-walk-1", "shep-walk-2"), fps: 6 }, shepBack: { ...one("shep-back-a", "shep-back-b"), fps: 6 }, shepStand: one("shep-front"),
       goatIdle: one("goat-idle"), goatWalk: { ...one("goat-walk-a", "goat-walk-b"), fps: 7 }, goatScared: one("goat-scared"), goatFaint: one("goat-faint"),
       sirenIdle: one("siren-idle"), sirenWander: { ...one("siren-wander-a", "siren-wander-b"), fps: 3 }, sirenSing: one("siren-sing"), sirenChomp: one("siren-chomp"), sirenEat: one("siren-eat"),
-      persephoneWalk: { ...one("persephone-walk-a", "persephone-walk-b"), fps: 4 }, spawnGoats: one("spawn-goats"), comesBack: one("comes-back"), hadesKiss: one("hades-kiss"), hadesPoof: one("hades-poof")
+      persephoneWalk: { ...one("persephone-walk-a", "persephone-walk-b"), fps: 4 }, spawnGoats: one("spawn-goats"), comesBack: one("comes-back"), hadesKiss: one("hades-kiss"), hadesPoof: one("hades-poof"),
+      // the second of two Sirens: the violet recolor from Persephone's level (Kelly, Dec 29: "make the sirens different colors")
+      sirenIdle2: one("siren-violet/idle"), sirenWander2: { ...one("siren-violet/wander-a", "siren-violet/wander-b"), fps: 3 }, sirenSing2: one("siren-violet/sing"), sirenChomp2: one("siren-violet/chomp"), sirenEat2: one("siren-violet/eat")
     },
-    faces: { shepherd: C + "shep-front.png", siren: C + "siren-sing.png" }, crop: { shepherd: [.25, 0, .5, .5], siren: [.32, .121, .396, .393] }, title: C + "persephone.png",
+    sprites2: true, faces2: { siren: C + "siren-violet/sing.png" }, faces: { shepherd: C + "shep-front.png", siren: C + "siren-sing.png" }, crop: { shepherd: [.25, 0, .5, .5], siren: [.32, .121, .396, .393] }, title: C + "persephone.png",
     // what each player is told (AI words). same: both picked the same; vs: one of each; you: in the count-down
     goal: {
       shepherds: { same: "Shepherd against shepherd. Each has a pen. Get the most goats into yours.", you: "Get the most goats into the pen with your flag." },

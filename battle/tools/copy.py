@@ -6,11 +6,12 @@ if os.path.exists(out): sys.exit("That folder is there already; give a new one."
 def put(rel):
     a, b = os.path.join(root, rel), os.path.join(out, rel); os.makedirs(os.path.dirname(b), exist_ok=True)
     shutil.copytree(a, b, dirs_exist_ok=True) if os.path.isdir(a) else shutil.copy(a, b)
-for f in ["battle.css", "rules.js", "view.js", "pads.js", "qr.js", "link.js", "bots.js", "main.js"]: put("battle/" + f)
+for f in ["battle.css", "rules.js", "view.js", "pads.js", "qr.js", "wire.js", "link.js", "bots.js", "main.js"]: put("battle/" + f)
 if os.path.isdir(os.path.join(root, "battle/pad")) and os.listdir(os.path.join(root, "battle/pad")): put("battle/pad")
 for f in ["floors.js", "ponds.js", "pens.js"]: put("terrain/" + f)
 html = open(os.path.join(root, "battle/index.html"), encoding="utf-8").read(); used = set(re.findall(r'\.\./(terrain/art/[\w./-]+)', html))
-want = {"persephone": ["meadow-path", "snow-path", "mud", "ice"], "hades": ["ash-path", "underworld-mud", "purple-ash", "purple-mud", "palace-floor"]}
+for f in ["_worker.js", "_routes.json"]: shutil.copy(os.path.join(root, "battle/site", f), os.path.join(out, f))
+want = {"persephone": ["meadow-path", "snow-path", "mud", "ice"], "hades": ["purple-ash", "purple-mud"]}
 for g in gods:
     put("battle/" + g); js = open(os.path.join(root, "battle", g, "art.js"), encoding="utf-8").read()
     for m in re.finditer(r'//\s*COPY\s+(\S+)', js): put(m.group(1))

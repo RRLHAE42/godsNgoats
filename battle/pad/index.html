@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Gods N Goats: controller</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../../terrain/art/brand/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--p:#a259ff;--ink:#0b0805;--cream:#fbf6e6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1d3b18;color:var(--cream);font:17px/1.4 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+#play,#say{position:fixed;inset:0}
+#say{overflow:auto;display:grid;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.box{margin:auto;width:100%;max-width:520px;text-align:center}h1{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:800}p{margin:0 0 12px}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--p);border:3px solid var(--ink);font-weight:800;font-size:17px;margin-right:6px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}button{font:700 17px/1.2 Inter,system-ui,sans-serif;color:#1d1b18;background:var(--cream);border:3px solid var(--ink);border-radius:16px;min-height:52px;padding:10px 14px}
+.roles button{display:grid;justify-items:center;gap:6px}.roles img{height:min(30vh,150px);max-width:100%;object-fit:contain}button[aria-pressed=true]{background:var(--p);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}.row button{font-size:15px;min-height:46px;border-width:2px}
+.main{background:#f2c230;border-radius:999px;padding:12px 34px}
+#top{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));text-align:center;font-weight:800;font-size:18px;white-space:nowrap}#top small{display:block;font-weight:600;font-size:13px;opacity:.85}
+</style>
+</head>
+<body>
+<section id="say"><div class="box" id="box"></div></section>
+<section id="play" hidden><div id="top"></div></section>
+<script src="../pads.js"></script>
+<script src="../wire.js"></script>
+<script src="pad.js"></script>
+</body>
+</html>
