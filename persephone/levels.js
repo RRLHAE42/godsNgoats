@@ -38,7 +38,7 @@
 //  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
 //  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
 //    #  hedge: every wall and the border
-//    X  obstacle: a boulder (Kelly's Tapio boulder, borrowed until Persephone's own props are drawn)
+//    X  obstacle: a boulder (line art, a stand-in until Kelly draws Persephone's own)
 //    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
 //    m  mud (ice in winter) (slow ground)
 //  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
@@ -260,11 +260,20 @@ window.INTRO = {
 };
 
 // ============================================================
+//  THE ENDING (Dec 29). Kelly: "It needs a better success screen when all the goats are home. Maybe like a little animation that
+//  pans back over there and shows them safe in the pen or something."
+//  AI assumptions: the shepherd walks out and shuts the gate, the goats hop as they are counted, flowers fall, one goat faints
+//  from joy, and "Keep going" opens the usual card. Finishing with fewer goats gets the same walk back, without the flowers.
+// ============================================================
+window.ENDING = { all: "All {n} goats home!", more: "{n} goats home!", some: "{n} of {goal} goats home", safe: "Safe and sound in their pen.", started: "You started with {goal}.", line: "end", button: "Keep going" };
+
+// ============================================================
 //  HOOKS FOR THE iPHONE TV APP (Dec 27, AI assumption: names and shapes). Another app can drive this level:
 //   window.GNG.setStick(dx, dy)   push the thumb stick: dx, dy from -1 to 1 along the maze's across and down. How far it is
 //                                 pushed (the length of dx, dy) is the speed: up to about 0.9 walks, 0.9 or more runs. It lines
 //                                 up with the paths like the on-screen stick. Keeps steering until the next call.
 //   window.GNG.releaseStick()     let go: the shepherd stops.
+//   window.GNG.ending             true while the ending plays (Dec 29); GNG.state still says "play" then, and GNG.tap() goes on once "Keep going" shows.
 //   window.GNG.intro              true while the intro plays (Dec 29). GNG.tap() does nothing then: Kelly, "you can't click to go through it".
 //   window.GNG.skipIntro()        ends the intro. Call it only from a button that says "Skip intro".
 //   window.GNG.showStick(false)   hide the on-screen stick (a touch on the maze no longer makes one); showStick(true) brings it back.

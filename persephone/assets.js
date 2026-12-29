@@ -10,16 +10,18 @@
 //  the new Deep water, Pond freezing over (the last 5 seconds of summer) and Pond frozen.
 // The ground is the new floor pack (terrain/floors.js, Dec 28): Kelly's meadow path and its winter look stay; Mud, Ice.
 if (window.FLOORS) FLOORS.preload(["meadow-path", "snow-path", "mud", "ice", "deep-water", "pond-freezing", "pond-frozen"]);
+// Boulders: plain line art, a stand-in until Kelly draws them (Dec 29: "I don't like the boulders. Replace them with line art so
+// I know to replace them."). Swap art/stand-ins/boulder.svg and boulder-winter.svg here (prop).
 window.ASSETS = {
   summer: {
     land: "meadow", ground: { path: "meadow-path", on: { mud: "mud" } }, hedge: ["art/hedge.png"], fence: "../terrain/art/kit/fence-v2.png", fenceAlong: "../terrain/art/kit/fence-v2-along.png",
     shrine: "art/shrine.png", pen: "../terrain/art/pens/summer/14-whole-pen-shut.png", pond: "art/pond-rim-open.png", pondDecor: "art/pond-lily-open.png", pondMedium: "art/pond-medium-open.png", pondLarge: "art/pond-large.png",
-    prop: ["../terrain/art/kit/boulder.png"], icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
+    prop: ["art/stand-ins/boulder.svg"], icon: "art/sun.svg", hedgeBase: "#4f7f35", tint: "rgba(255,230,120,0)"
   },
   winter: {
     land: "winter-meadow", ground: { path: "snow-path", on: { mud: "ice" } }, hedge: ["art/hedge-winter-1.png", "art/hedge-winter-2.png"], fence: "../terrain/art/kit/fence-winter-v2.png", fenceAlong: "../terrain/art/kit/fence-winter-v2-along.png",
     shrine: "art/shrine-winter.png", pen: "../terrain/art/pens/winter/14-whole-pen-shut.png", pond: "art/pond-ice-rim-open.png", pondDecor: "art/pond-ice-lily-open.png", pondMedium: "art/pond-ice-medium-open.png", pondLarge: "art/pond-ice-large.png",
-    prop: ["../terrain/art/kit/boulder.png"], icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
+    prop: ["art/stand-ins/boulder-winter.svg"], icon: "art/snow.svg", hedgeBase: "#5a4636", tint: "rgba(190,225,245,0.10)"
   },
   sprites: {
     shepWalk: { frames: ["art/clean/shep-walk-1.png", "art/clean/shep-walk-2.png"], fps: 6 },

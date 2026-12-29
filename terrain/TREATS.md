@@ -58,3 +58,11 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - AI assumptions: every word but the premise, the times, and that later rounds on the same visit start at the goats smelling carrots (12 seconds). Opening the page again tells it all.
 - The Siren and the pomegranates aren't shown in it. Check: `node tools/checks/intro.cjs`.
 - Another god's story: its own `INTRO` and lines. Only Persephone has one now.
+
+## The ending and the boulders (Dec 29)
+- Kelly: "It needs a better success screen when all the goats are home. Maybe like a little animation that pans back over there and shows them safe in the pen or something. I don't know, something more nice than what you got. I don't like the boulders. Replace them with line art so I know to replace them."
+- The view goes back to the pen, the shepherd steps out and the gate shuts, each goat hops as it is counted, then "All 6 goats home!", falling flowers, and one goat faints from joy. "Keep going" opens the card, whose picture is that same pen. Words: persephone/levels.js, window.ENDING. All of it but the pan is an AI assumption.
+- Finishing with fewer goats gets the same walk back, without flowers. Running out of time goes straight to the card, as before.
+- For the apps: `GNG.ending` is true while it plays, `GNG.state` still says "play", and `GNG.tap()` goes on once "Keep going" shows (it does nothing before).
+- Boulders: persephone/art/stand-ins/boulder.svg and boulder-winter.svg, line art for Kelly to replace. Persephone only.
+- Check: `node tools/checks/ending.cjs`.
