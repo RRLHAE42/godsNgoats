@@ -1,4 +1,5 @@
 # the friends' four games: id | name on the list | one line about it | how it's steered with no TV (tilt or thumb) | maps (one or many)
 persephone-b | Persephone B | The newest version. | thumb | many
+hades | Hades | His palace and garden, with Cerberus on guard. | thumb | many
 persephone-a | Persephone A | The first version with full art. | tilt | many
 goat-tilt | Goat Tilt | The first rough version: plain shapes, one maze. | tilt | one
