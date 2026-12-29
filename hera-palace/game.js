@@ -6,8 +6,10 @@
 //   - "when the goats go in Hera's house, she gets mad and does the jealous rage flame thing, and then it scares them. You don't really
 //     need the eye for the bird anymore. I think the bird just sits on a perch and its tail blinks, and every now and then it screams and
 //     it scares a goat."
+//   - Her order (Dec 29, 6:17 PM): "she should use the jealous rage because she's mad they are in her house it scares then they break the
+//     vases then she powers up again to turn them all to gold. If they eat an apple she gets mad and turns that goat to gold"
 //   - "Because when these goats get scared, they run through things." They smash vases and "can also smash the moving walls".
-//   - Her apples and her vases turn a goat into a golden statue, until it's splashed with water from the spring. Statues can't move.
+//   - A golden goat stays a statue until it's splashed with water from the spring. Statues can't move.
 //   - In her rage "the flames on the wall need to glow green and yellow and like go taller".
 //   - Boer goats, her chibi ones; six vases, each on its own pedestal; espalier apple hedges, no trees; no rug.
 //   - "I should be able to walk past [monsters], but the goats can't."
@@ -25,17 +27,20 @@ const TUNE = {
 };
 // ---------- Hera, the peacock, gold and water: every number is an AI assumption (Kelly gave the rules, not the numbers) ----------
 const HERA = {
-  WARN: 3,          // seconds she fumes before the rage: time to get your goats out of her house, or to a shrine
-  RAGE: 6,          // seconds the rage lasts (the flames stay tall)
-  CALM: 30,         // seconds she stays calm afterwards, at least (levels.js `hera.calm` can give a map more)
-  SEEN: 3,          // squares past her doors where you still count as there: she only flies into a new rage when you are there to see it
-  GOLD: 2,          // goats at most that run at a vase in one rage; the others go for a moving wall, or just run
-  STAGGER: 0.35,    // seconds between one goat bolting and the next
-  AFTER: 4          // seconds she stays by her throne when it's over
+  PATIENCE: 6,     // seconds goats can be in her house before she's had enough (it only fills while a goat is in there, and drains when none is)
+  WARN: 3,          // seconds she fumes before the rage: the last moment to get your goats out of her house, or to a shrine
+  RAGE: 3.5,        // POWER-UP ONE, the jealous rage: at least this long, and until the last scared goat has crashed or stopped
+  RAGEMAX: 9,       // but never longer than this
+  LOOK: 0.9,        // seconds she looks at the mess before she powers up again
+  CHARGE: 1.4,      // POWER-UP TWO: her golden apple blazes this long
+  WAVE: 1.3,        // then the gold sweeps from her to the big doors in this time; every goat it passes in her house turns to gold
+  AFTER: 3,         // seconds she stays by her throne when it's over
+  STAGGER: 0.3,     // seconds between one goat bolting and the next
+  APPLE: { FEATHERS: 0.6, POWER: 1.2, ZAP: 1.6, END: 2.5 }   // a goat ate an apple: she turns up beside it, cross, feathers up, powers up, and it's gold
 };
-const BOLT = { PACE: 4.4, FAR: 9, NEAR: 5, DAZE: 1.3, RUN: [3, 5] };   // a scared goat: squares a second; how many steps away it picks a vase or wall in a rage, and any other time; dazed after a crash; steps it runs with nothing to hit
+const BOLT = { PACE: 4.4, FAR: 9, NEAR: 5, DAZE: 1.3, RUN: [3, 5], FLEE: [3, 9] };   // a scared goat: squares a second; how many steps away it picks a vase or wall in a rage, and any other time; dazed after a crash; steps it runs with nothing to hit, and in a rage with no vase left (toward the doors)
 const BIRD = { EVERY: 20, WARN: 1.4, SECS: 1.2, REACH: 2.2, NEAR: 9 };   // seconds between screams; he puffs up first; how long it lasts; squares; he waits until you are this near
-const WATER = { REACH: 0.62, SPLASH: 1.05, CURE: 0.9 };   // how near the spring fills the jug; how near a statue you splash it; seconds to turn back
+const WATER = { FILL: 1, REACH: 0.62, SPLASH: 1.05, CURE: 0.9 };   // goats one full jug can free; how near the spring fills it; how near a statue you splash it; seconds to turn back
 const APPLE = 0.42;   // squares: a goat this close to an apple on the ground eats it
 const FLAME = { up: 0.7, down: 1.6 };   // seconds the flames take to grow, and to settle
 
@@ -141,7 +146,7 @@ function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
   grid = []; look = []; goats = []; trail = []; flock = []; popups = []; puffs = []; hera = null; throne = null; bird = null; spring = null; deco = new Map();
-  vases = new Map(); apples = new Map(); rubble = new Map(); water = jug = false; golds = 0; fenceT = 0;
+  vases = new Map(); apples = new Map(); rubble = new Map(); water = 0; jug = false; golds = 0; mad = 0; appleQ = []; cutin = null; fenceT = 0;
   const D = L.decor || {}, kinds = L.vases || []; doors = D.doors ? { x: D.doors[0], y: D.doors[1] } : null; let nv = 0;
   palaceEnd = 0; L.map.forEach(r => { const k = r.indexOf("D"); if (k > palaceEnd) palaceEnd = k; });
   L.map.forEach((row, y) => [...row].forEach((c, x) => {
@@ -167,7 +172,7 @@ function loadLevel(i) {
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: () => {} }) : null;
   goal = goats.length; visit = null; guide = null; hopT = null; mapVer = 0;
   makePush();
-  levelT = L.time; heroTile = -1; usedShrines = new Set(); mood = { k: "calm", t: 0, cool: Math.max(HERA.CALM, L.hera.calm || 0), stay: 0 }; flameK = 0;
+  levelT = L.time; heroTile = -1; usedShrines = new Set(); mood = { k: "calm", t: 0, stay: 0 }; flameK = 0;
   if (hera) { hera.home = homeAround(hera, L.hera.range || 2); pickStep(hera, hera.home); }
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
   resize(); updateHud();
@@ -701,6 +706,7 @@ function stepBeat(dt) {
     if (b.act === "walk") opn.walk = true;
     if (b.act === "warn") { for (const g of goats) if (g.guest) { g.x = g.hx; g.y = g.hy; } heraGo(throneSpot()); mood = { k: "warn", t: 0 }; voiceNote("queen", 0); }
     if (b.act === "rage") startRage(false);
+    if (b.act === "gild") startGild();
   }
   const b = beat(); if (!opn.said && opn.t >= b.t0 + (b.wait || 0)) { opn.said = true; const s = SPEECH.lines[b.line]; if (s) speakNow(b.line, s.who === "hera" ? hera : null, b.t1 - opn.t - .25); }
 }
@@ -710,7 +716,7 @@ function stepOpen(dt) {
   stepBeat(dt);
   if (opn.walk && mood.k === "calm") for (const g of goats) if (g.guest) {   // they walk in through the big doors, each to its own spot
     const d = bfs(idx(g.hx, g.hy), roams), to = { x: g.hx, y: g.hy }, tg = d[at(g)] ? downhill(g, d, to) : to, dx = tg.x - g.x, dy = tg.y - g.y, m = Math.hypot(dx, dy), mv = Math.min(m, dt * (L.hera.stroll || 4)); if (m > .02) { g.x += dx / m * mv; g.y += dy / m * mv; if (Math.abs(dx) > .05) g.face = Math.sign(dx); } }
-  if (mood.k !== "calm") { mood.t += dt; const tall = mood.k === "rage" ? 1 : .22 + .2 * Math.abs(Math.sin(mood.t * 5)); flameK += Math.max(-dt / FLAME.down, Math.min(dt / FLAME.up, tall - flameK)); stepGoatsAlone(dt); }
+  if (mood.k !== "calm") { mood.t += dt; stepFlames(dt); if (mood.k === "gild") stepGild(); stepGoatsAlone(dt); }
   if (bird) bird.blink += dt;
   if (talk) stepTalk(dt);
 }
@@ -738,6 +744,10 @@ const openView = () => {
   }
   const run = b.see === "run" ? clampView({ x: Math.min(palaceEnd - 1, 5 + (palaceEnd - 9) * smooth(k0 * 1.6)), y: H / 2 }) : null;   // along the room with the bolting goats
   const statue = goats.filter(g => g.st === "statue").sort((a, c) => c.x - a.x)[0] || hera;
+  if (b.see === "wave") {   // close on her while the apple blazes, then along the room with the gold
+    const k = smooth((t - b.t0 - HERA.CHARGE + .2) / .7), u = Math.max(0, Math.min(1, (t - b.t0 - HERA.CHARGE) / HERA.WAVE)), f = godView(hera), g = clampView({ x: 2 + (palaceEnd - 2) * u, y: H / 2 }), q = opn.from ? smooth((t - b.t0) / .6) : 1, v = { x: f.x + (g.x - f.x) * k, y: f.y + (g.y - f.y) * k, z: f.z + (g.z - f.z) * k };
+    return opn.from ? { x: opn.from.x + (v.x - opn.from.x) * q, y: opn.from.y + (v.y - opn.from.y) * q, z: opn.from.z + (v.z - opn.from.z) * q } : v;
+  }
   const to = b.see === "god" ? godView(hera) : b.see === "doors" ? clampView({ x: palaceEnd - 2, y: H / 2 }) : b.see === "run" ? run : b.see === "gold" ? { ...godView(statue), y: Math.max(VH / 2 / GODZ, Math.min(H * T - VH / 2 / GODZ, statue.y * T)) } : clampView(hero), over = b.see === "hero" ? 1.8 : .8;
   const f = opn.from, k = f ? smooth((t - b.t0) / over) : 1;
   return f ? { x: f.x + (to.x - f.x) * k, y: f.y + (to.y - f.y) * k, z: f.z + (to.z - f.z) * k } : to;
@@ -762,9 +772,9 @@ function drawSkip() {
 
 // ---------- Hera's house: the jealous rage, the bolting goats, the vases and the moving walls ----------
 // Kelly: "when the goats go in Hera's house, she gets mad and does the jealous rage flame thing, and then it scares them." The level
-// opens that way (AI assumption, told her). AI assumptions: she fumes for HERA.WARN seconds first, so you can act; get every goat out in that
-// time and there is no rage; after one she stays calm HERA.CALM seconds; a new one only starts while you are in or by her house.
-let mood = null, flameK = 0, vases = new Map(), apples = new Map(), rubble = new Map(), bird = null, spring = null, water = false, jug = false, golds = 0;
+// opens that way (AI assumption, told her). AI assumptions: goats in her house fill her up (HERA.PATIENCE; no clock of its own, only goats
+// in there do it), then she fumes for HERA.WARN seconds, the last moment to act; get every goat out in that time and there is no rage.
+let mood = null, flameK = 0, vases = new Map(), apples = new Map(), rubble = new Map(), bird = null, spring = null, water = 0, jug = false, golds = 0, mad = 0, appleQ = [], cutin = null;
 const live = g => g.st !== "saved" && g.st !== "statue" && g.st !== "cure" && !(g.st === "dazed" && g.gold);
 const guests = () => goats.filter(g => live(g) && inPalace(g.x) && !safeTile(tileAt(g.x, g.y)));   // goats she would mind
 const throneSpot = () => throne ? { x: throne.x + 2.55, y: throne.y + 1.5 } : { x: hera.sx + .5, y: hera.sy + .5 };
@@ -800,22 +810,22 @@ function targetsFor(g, far) {   // the vases and moving walls it could reach, ne
 function bolt(g, how = {}) {   // "when these goats get scared, they run through things"
   const k = flock.indexOf(g); if (k >= 0) flock.splice(k, 1);
   const t = how.target || (how.only === "none" ? null : targetsFor(g, how.far || BOLT.NEAR)[0]);
-  g.st = "bolt"; g.fear = 0; g.wait = how.wait || 0; g.hit = t ? t.i : -1; g.run = t ? t.path : runAway(g, how.from || g); g.t = 0;
+  g.st = "bolt"; g.fear = 0; g.wait = how.wait || 0; g.hit = t ? t.i : -1; g.run = t ? t.path : runAway(g, how.from || g, how.flee ? BOLT.FLEE : BOLT.RUN); g.t = 0;
   if (!how.quiet) pop(g.x, g.y, "MEH!");
 }
-function runAway(g, from) {   // nothing to run through: 3 to 5 steps away from what scared it, never onto an apple
+function runAway(g, from, RUN = BOLT.RUN) {   // nothing to run through: 3 to 5 steps away from what scared it, never onto an apple
   const d = bfs(at(g), i => roams(i) && !apples.has(i)); let best = at(g), bd = -1;
-  for (let i = 0; i < W * H; i++) if (d[i] >= BOLT.RUN[0] && d[i] <= BOLT.RUN[1]) { const v = Math.hypot(i % W + .5 - from.x, ((i / W) | 0) + .5 - from.y); if (v > bd) { bd = v; best = i; } }
+  for (let i = 0; i < W * H; i++) if (d[i] >= RUN[0] && d[i] <= RUN[1]) { const v = Math.hypot(i % W + .5 - from.x, ((i / W) | 0) + .5 - from.y); if (v > bd) { bd = v; best = i; } }
   return pathTo(d, best);
 }
-// one rage: up to HERA.GOLD goats run at vases, one goes for a moving wall if one is near, the rest just run. The same goats in the same
-// places always pick the same things, so skipping the opening leaves the level as watching it does.
+// the rage: one goes for a moving wall if one is near, every other goat runs at a vase it can reach, and with no vase left it runs for the
+// doors. The same goats in the same places always pick the same things, so skipping the opening leaves the level as watching it does.
 function scareAll(list, quiet) {
-  let gold = (L.hera && L.hera.gold) ?? HERA.GOLD, wall = 1, n = 0; const f = throneSpot(), todo = list.slice().sort((a, b) => a.x - b.x || a.id - b.id);
-  const go = (g, t) => { bolt(g, { target: t, only: t ? null : "none", from: f, wait: n++ * HERA.STAGGER, quiet }); todo.splice(todo.indexOf(g), 1); };
+  let n = 0; const f = throneSpot(), todo = list.slice().sort((a, b) => a.x - b.x || a.id - b.id);
+  const go = (g, t) => { bolt(g, { target: t, only: t ? null : "none", from: f, flee: true, wait: n++ * HERA.STAGGER, quiet }); todo.splice(todo.indexOf(g), 1); };
   let bw = null; for (const g of todo) { const t = targetsFor(g, BOLT.FAR).find(o => !o.vase); if (t && (!bw || t.n < bw.t.n)) bw = { g, t }; }
-  if (bw && todo.length > 1 && wall) go(bw.g, bw.t);
-  for (const g of todo.slice().reverse()) { if (!gold) break; const t = targetsFor(g, BOLT.FAR).find(o => o.vase); if (t) { gold--; go(g, t); } }
+  if (bw && todo.length > 1) go(bw.g, bw.t);
+  for (const g of todo.slice().reverse()) { const t = targetsFor(g, BOLT.FAR).find(o => o.vase); if (t) go(g, t); }
   for (const g of todo.slice()) go(g, null);
 }
 const shards = (x, y, c, n = 9) => { for (let k = 0; k < n; k++) puffs.push({ x, y: y - .3, vx: Math.cos(k * 6.28 / n) * 2.1, vy: Math.sin(k * 6.28 / n) * 1.6 - 1, life: .7, c }); };
@@ -823,9 +833,9 @@ function crash(g) {   // it reached what it ran at
   const i = g.hit, x = i % W + .5, y = ((i / W) | 0) + .5; g.hit = -1; g.run = [];
   if (!boltable(i)) { g.st = "idle"; return; }   // somebody else got there first, or you moved the wall
   shake = Math.max(shake, .22); voiceNote("smash", 0);
-  if (vases.has(i)) {   // a vase: it bursts, he stands where it stood, dazed, and turns to gold
+  if (vases.has(i)) {   // a vase: it bursts, and he stands where it stood, dazed. In a rage he stays dazed till she powers up again; any other time it makes her mad at once
     const v = vases.get(i); g.kind0 = v.kind === 0; v.broken = true; v.at = time; grid[i] = "floor"; g.x = x; g.y = y; shards(x, y, "#2f6fd0");
-    g.st = "dazed"; g.t = BOLT.DAZE; g.gold = "vase"; popBig(x, y - .3, "CRASH!"); if (state === "play") { say("A goat smashed one of Hera's vases!"); speak("vase", hera); }
+    g.st = "dazed"; g.t = mood.k === "rage" ? 99 : BOLT.DAZE; g.gold = null; popBig(x, y - .3, "CRASH!"); mood.broke = (mood.broke || 0) + 1; if (mood.k === "calm") mad = 1; if (state === "play") say("A goat smashed one of Hera's vases!");
   } else {   // a moving wall: it breaks for good, shows what it hid, and he stands there dazed
     PUSHW.drop(i); grid[i] = "floor"; rubble.set(i, time); g.x = x; g.y = y; shards(x, y, "#e2b64a"); popBig(x, y - .3, "SMASH!"); if (TR) TR.moved(i);
     g.st = "dazed"; g.t = BOLT.DAZE; g.gold = null; if (state === "play") { say("A goat ran right through a moving wall!"); speak("smash", null); }
@@ -844,34 +854,56 @@ function stepBolt(g, dt) {
   if (!g.run.length) { g.st = "idle"; g.hit = -1; }
 }
 function eatApple(g, i) {   // an apple off the ground: crunch, then gold
-  apples.delete(i); const k = flock.indexOf(g); if (k >= 0) flock.splice(k, 1); g.st = "dazed"; g.t = 1; g.gold = "apple"; g.x += (i % W + .5 - g.x) * .5; pop(g.x, g.y, "crunch!"); voiceNote("bleat", 1);
-  say("A goat ate one of Hera's golden apples!"); speak("apple", hera);
+  apples.delete(i); const k = flock.indexOf(g); if (k >= 0) flock.splice(k, 1); g.st = "dazed"; g.t = 99; g.gold = "apple"; g.x += (i % W + .5 - g.x) * .5; pop(g.x, g.y, "crunch!"); voiceNote("bleat", 1);
+  appleQ.push(g); say("A goat ate one of Hera's golden apples!");   // Kelly: "If they eat an apple she gets mad and turns that goat to gold": stepApple
 }
 function toGold(g) { g.st = "statue"; g.fear = 0; g.t = 0; g.gold = null; golds++; for (let k = 0; k < 8; k++) puffs.push({ x: g.x, y: g.y - .3, vx: Math.cos(k * .785) * 1.1, vy: Math.sin(k * .785) * 1.1 - .6, life: .7, c: "#ffd34a" }); pop(g.x, g.y, "gold!"); voiceNote("harp", 4); if (state === "play") speak("gold", null); }
-function stepWater() {   // the jug waits beside the spring; the spring never runs dry; one jug cures one goat (AI assumption)
+function stepWater() {   // the jug waits beside the spring; the spring never runs dry; one jug frees one goat (AI assumption)
   if (!spring) return; const dx = Math.max(spring.x - hero.x, 0, hero.x - spring.x - 2), dy = Math.max(spring.y - hero.y, 0, hero.y - spring.y - 2);
-  if (!water && Math.hypot(dx, dy) < WATER.REACH) { water = jug = true; pop(hero.x, hero.y - .5, "splash!"); voiceNote("water", 0); say("The jug is full. Splash a golden goat with it."); speak("fill", null); }
+  if (water < WATER.FILL && Math.hypot(dx, dy) < WATER.REACH) { water = WATER.FILL; jug = true; pop(hero.x, hero.y - .5, "splash!"); voiceNote("water", 0); say("The jug is full. Splash a golden goat with it."); speak("fill", null); }
   if (water) { const g = goats.find(g => g.st === "statue" && dist(g, hero) < WATER.SPLASH); if (g) {
-    water = false; g.st = "cure"; g.t = WATER.CURE; g.won = true; hero.face = Math.sign(g.x - hero.x) || hero.face; for (let k = 0; k < 12; k++) puffs.push({ x: g.x, y: g.y - .5, vx: Math.cos(k * .52) * 1.5, vy: Math.sin(k * .52) * 1.2 - 1, life: .8, c: "#7fd3f2" }); voiceNote("water", 1); popBig(g.x, g.y - .3, "SPLASH!"); } }
+    water--; g.st = "cure"; g.t = WATER.CURE; g.won = true; hero.face = Math.sign(g.x - hero.x) || hero.face; for (let k = 0; k < 12; k++) puffs.push({ x: g.x, y: g.y - .5, vx: Math.cos(k * .52) * 1.5, vy: Math.sin(k * .52) * 1.2 - 1, life: .8, c: "#7fd3f2" }); voiceNote("water", 1); popBig(g.x, g.y - .3, "SPLASH!"); } }
 }
 function heraGo(p) { for (const s of [hera, p]) for (let k = 0; k < 8; k++) puffs.push({ x: s.x, y: s.y - .4, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.2 - .6, life: .8, c: k % 2 ? "#1f8f7a" : "#2f6fd0" }); hera.x = p.x; hera.y = p.y; hera.face = 1; }
-function startRage(quiet) { mood = { k: "rage", t: 0 }; if (!quiet) { popBig(hera.x, hera.y - .6, "MY VASES!"); shake = .4; voiceNote("queen", 5); } scareAll(guests(), quiet); }
+// Kelly's order: goats in her house make her mad; she powers up (the jealous rage) and it scares them; they break the vases; she powers up
+// again and turns them all to gold. "All" = every goat in her house as the gold sweeps by, whether it broke a vase or not; one that made it
+// out of the doors, or stands on a shrine, is safe (AI assumption).
+function showCut(face, big, small, c, bg, o) { if (state === "play") { cutin = { t: 0, face, big, small, c, bg, life: 1.9, ...o }; talk = null; } }   // she slides in across the top, so you see her power up wherever you are
+function startRage(quiet) { mood = { k: "rage", t: 0, broke: 0, done: 0 }; if (!quiet) { if (state === "play") popBig(hera.x, hera.y - .6, "OUT OF MY HOUSE!"); shake = .4; voiceNote("queen", 5); showCut(2, "Jealous rage!", "It scares the goats. They smash things.", "#d9ff5a", "#14532d"); } scareAll(guests(), quiet); }
+function startGild() { const n = mood.broke; mood = { k: "gild", t: 0, broke: n }; if (state === "play") popBig(hera.x, hera.y - .6, n ? "MY VASES!" : "MY FLOOR!"); shake = .3; voiceNote("queen", 0); showCut(3, n ? "You broke my vases!" : "Still in my house?", "Now you're ALL gold!", "#ffd34a", "#6b3f00"); }
+const front = () => mood && mood.k === "gild" ? Math.max(0, (mood.t - HERA.CHARGE) / HERA.WAVE) * (palaceEnd + 1.5) : -1;   // how far across her house the gold has got
+function stepGild() { const f = front(); if (mood.t < HERA.CHARGE) return; if (!mood.swept) { mood.swept = true; shake = Math.max(shake, .3); voiceNote("harp", 0); } for (const g of guests()) if (g.x <= f) gild(g); }
+function gild(g) { const k = flock.indexOf(g); if (k >= 0) flock.splice(k, 1); g.st = "dazed"; g.gold = "power"; g.t = .3; g.run = []; g.hit = -1; }
+function stepFlames(dt) { const m = mood, tall = m.k === "rage" || m.k === "gild" ? 1 : m.k === "warn" ? .22 + .2 * Math.abs(Math.sin(m.t * 5)) : 0; flameK += Math.max(-dt / FLAME.down, Math.min(dt / FLAME.up, tall - flameK)); }
+const heraHome = () => { heraGo({ x: hera.sx + .5, y: hera.sy + .5 }); hera.tx = hera.sx; hera.ty = hera.sy; hera.px = hera.py = -1; };
+function besideGoat(g) {   // beside the goat with her feathers clear of it, on the side away from you (she's a god: hedges don't stop her for two seconds)
+  let d = g.x >= hero.x ? 1 : -1; if (g.x + d * 1.7 < 1.2 || g.x + d * 1.7 > W - 1.2) d = -d; return { x: g.x + d * 1.7, y: g.y };
+}
+function stepApple(m) {   // cross, feathers up, then her golden apple blazes, a flash goes from it to the goat, and that one goat is gold
+  const A = HERA.APPLE, g = m.g; if (!m.zapped && m.t >= A.ZAP) { m.zapped = true; g.gold = "power"; g.t = .3; shake = Math.max(shake, .2); voiceNote("queen", 0); }
+  if (cutin && m.t >= A.POWER) cutin.face = 3;
+  if (m.t >= A.END) { heraHome(); mood = { k: "calm", t: 0, stay: 0 }; }
+}
 function stepHera(dt) {
-  if (!hera) return; const m = mood; m.t += dt;
-  const tall = m.k === "rage" ? 1 : m.k === "warn" ? .22 + .2 * Math.abs(Math.sin(m.t * 5)) : 0;
-  flameK += Math.max(-dt / FLAME.down, Math.min(dt / FLAME.up, tall - flameK));
+  if (!hera) return; const m = mood; m.t += dt; if (cutin && (cutin.t += dt) > cutin.life) cutin = null;
+  stepFlames(dt);
   if (m.k === "calm") {
-    if (m.cool > 0) m.cool -= dt;
-    if (m.stay > 0) { if ((m.stay -= dt) <= 0) { const p = { x: hera.sx + .5, y: hera.sy + .5 }; heraGo(p); hera.tx = hera.sx; hera.ty = hera.sy; hera.px = hera.py = -1; } hera.moving = false; }
+    if (m.stay > 0) { if ((m.stay -= dt) <= 0) heraHome(); hera.moving = false; }
     else { const x0 = hera.x, y0 = hera.y; stroll(hera, L.hera.speed || .5, dt, hera.home); hera.moving = Math.hypot(hera.x - x0, hera.y - y0) > 1e-4; }
-    if (m.cool <= 0 && hero.x < palaceEnd + 1 + HERA.SEEN && guests().length) { mood = { k: "warn", t: 0 }; heraGo(throneSpot()); hera.moving = false; say("Hera found goats in her house. Get them out, quick!"); if (!heard.has("warn")) speak("warn", hera); else if (!talk) talk = makeLine("warnAgain", hera); voiceNote("queen", 0); }
+    const in_ = guests().length; if (in_) { if (!mad) speak("notice", hera); mad += dt / (L.hera.patience || HERA.PATIENCE); } else mad = Math.max(0, mad - dt * 2 / HERA.PATIENCE);
+    if (appleQ.length) { const g = appleQ.shift(); if (m.stay > 0) heraHome(); mood = { k: "apple", t: 0, g }; heraGo(besideGoat(g)); hera.face = Math.sign(g.x - hera.x) || 1; hera.moving = false; voiceNote("queen", 0); showCut(1, "My APPLE!", "You like gold? BE gold.", "#ffd34a", "#6b3f00", { low: g.y < 4, life: 2.5 }); }
+    else if (mad >= 1 && in_) { mad = 0; mood = { k: "warn", t: 0 }; heraGo(throneSpot()); hera.moving = false; say("Hera is mad: goats in her house. Get them out, quick!"); showCut(1, "Goats! In MY house!", "Quick, get them out!", "#fbf6e6", "#1f4f8a"); voiceNote("queen", 0); }
+    else if (mad >= 1) mad = .99;
   } else if (m.k === "warn") {
-    if (!guests().length) { mood = { k: "calm", t: 0, cool: 3, stay: 1.5 }; speak("beaten", hera); say("Nobody here. Hera calms down."); }
+    if (!guests().length) { mood = { k: "calm", t: 0, stay: 1.5 }; mad = 0; cutin = null; speak("beaten", hera); say("Nobody here. Hera calms down."); }
     else if (m.t >= HERA.WARN) startRage();
-  } else {
-    for (const g of goats) if (g.st === "follow" && inPalace(g.x) && !safeTile(tileAt(g.x, g.y)) && m.t > .3) bolt(g, { far: BOLT.NEAR, from: hera });   // brought in while she rages
-    if (m.t >= HERA.RAGE) mood = { k: "calm", t: 0, cool: Math.max(HERA.CALM, L.hera.calm || 0), stay: HERA.AFTER };
-  }
+  } else if (m.k === "rage") {
+    for (const g of goats) if (g.st === "follow" && inPalace(g.x) && !safeTile(tileAt(g.x, g.y)) && m.t > .3) bolt(g, { far: BOLT.NEAR, from: hera, flee: true });   // brought in while she rages
+    m.done = goats.some(g => g.st === "bolt" && inPalace(g.x)) ? 0 : m.done + dt;
+    if ((m.t >= HERA.RAGE && m.done >= HERA.LOOK) || m.t >= HERA.RAGEMAX) { if (guests().length) startGild(); else { mood = { k: "calm", t: 0, stay: HERA.AFTER }; speak("beaten", hera); } }
+  } else if (m.k === "gild") {
+    stepGild(); if (m.t >= HERA.CHARGE + HERA.WAVE + .5) { mad = 0; mood = { k: "calm", t: 0, stay: HERA.AFTER }; }
+  } else if (m.k === "apple") stepApple(m);
 }
 // ---------- the peacock: on his perch in the middle of the room, his tail blinking; "every now and then it screams and it scares a goat" ----------
 // AI assumptions: every BIRD.EVERY seconds, and only once you are near enough to see it; he shakes and puffs up first; one goat, the nearest.
@@ -884,8 +916,10 @@ function stepBird(dt) {
   if (b.next > 0) b.next -= dt;
   if (b.next <= 0 && mood && mood.k === "calm" && dist(hero, b) < BIRD.NEAR) { b.warn = BIRD.WARN; b.next = BIRD.EVERY; }
 }
-// the first rage, already over: what you find if you skip the opening is what you would have watched
-function settleRage() { scareAll(guests(), true); for (let k = 0; k < 2000 && goats.some(g => g.st === "bolt" || g.st === "dazed"); k++) stepGoatsAlone(1 / 30); mood = { k: "calm", t: 0, cool: Math.max(HERA.CALM, L.hera.calm || 0), stay: 0 }; flameK = 0; puffs = []; popups = []; shake = 0; }
+// the first rage and the gold, already over: what you find if you skip the opening is what you would have watched
+function settleRage() {
+  mood = { k: "rage", t: 0, broke: 0 }; scareAll(guests(), true); for (let k = 0; k < 2000 && goats.some(g => g.st === "bolt" || (g.st === "dazed" && g.t < 50)); k++) stepGoatsAlone(1 / 30);
+  for (const g of guests()) toGold(g); mood = { k: "calm", t: 0, stay: 0 }; mad = 0; flameK = 0; puffs = []; popups = []; shake = 0; }
 function stepGoatsAlone(dt) { for (const g of goats) { if (g.st === "bolt") stepBolt(g, dt); else if (g.st === "dazed" && (g.t -= dt) <= 0) { if (g.gold) toGold(g); else g.st = "idle"; } } }
 
 // ---------- the gate: 0 shut, 1 open. It opens by itself when you, or a goat with you, come within about a block ----------
@@ -1237,16 +1271,17 @@ function faceDot(f, cx, cy, r, bg, line) {   // f: [drawing, left, top, width, h
 function drawBar() {   // Persephone's bar, turned round: the pen is the RIGHT end of the line here
   const h = Math.round(BH * .72), y = (BH - h) / 2, fs = Math.max(10, Math.round(BH * .36)), menuW = Math.max(64, BH * 2.3);
   ctx.save();
-  ctx.fillStyle = mood && mood.k !== "calm" ? "#1f4a1c" : "#1c2a4a"; ctx.fillRect(0, 0, VW, BH);
+  ctx.fillStyle = !mood || mood.k === "calm" ? "#1c2a4a" : mood.k === "gild" || mood.k === "apple" ? "#5a3c08" : "#1f4a1c"; ctx.fillRect(0, 0, VW, BH);
   ctx.fillStyle = "#0b0805"; ctx.fillRect(0, BH - 2, VW, 2);
   if (state === "open") { ctx.restore(); return; }   // the opening: "Skip intro" is its own button, under the bar
   let x = 8;
   x += pill(x, y, h, `Home ${homeCount()} of ${goal}`, "#140f1f", "#fbf6e6", fs) + 6;
   if (TR) x += TR.drawBar(ctx, x, y, h, fs) + 2;
-  if (jug || spring) { const r = h * .54; ctx.fillStyle = water ? "#7fd3f2" : "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.5; ctx.globalAlpha = water || jug ? 1 : .55; ctx.beginPath(); ctx.arc(x + r, y + h / 2, r, 0, 7); ctx.fill(); ctx.stroke(); drawFit(art(water ? ASSETS.items.jugFull : ASSETS.items.jugEmpty), x + r * .2, y + h / 2 - r * .8, r * 1.6, r * 1.6); ctx.globalAlpha = 1; x += r * 2 + 6; }
+  if (jug || spring) { const r = h * .54; ctx.fillStyle = water ? "#7fd3f2" : "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.5; ctx.globalAlpha = water || jug ? 1 : .55; ctx.beginPath(); ctx.arc(x + r, y + h / 2, r, 0, 7); ctx.fill(); ctx.stroke(); drawFit(art(water ? ASSETS.items.jugFull : ASSETS.items.jugEmpty), x + r * .2, y + h / 2 - r * .8, r * 1.6, r * 1.6); ctx.globalAlpha = 1; x += r * 2 + (water && WATER.FILL > 1 ? 1 : 6); if (water && WATER.FILL > 1) { ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fbf6e6"; ctx.fillText("\u00d7" + water, x + 2, y + h / 2 + 1); x += ctx.measureText("\u00d7" + water).width + 9; } }
   const ng = goats.filter(g => g.st === "statue").length; if (ng) x += pill(x, y, h, `Gold ${ng}`, "#ffd34a", "#1d1b18", fs, "#0b0805") + 6;
-  const hot = mood && mood.k !== "calm", label = !hot ? "Hera calm" : mood.k === "warn" ? `Hera's fuming! ${Math.ceil(HERA.WARN - mood.t)}` : "Jealous rage!";
-  x += pill(x, y, h, label, hot ? "#b6f04a" : "#140f1f", hot ? "#1d1b18" : "#fbf6e6", fs, hot ? "#0b0805" : null) + 10;
+  const mk = mood ? mood.k : "calm", hot = mk !== "calm", gildy = mk === "gild" || mk === "apple", label = mk === "warn" ? `Get goats out! ${Math.ceil(HERA.WARN - mood.t)}` : mk === "rage" ? "Jealous rage!" : mk === "gild" ? "Turning them gold!" : mk === "apple" ? "Her apple!" : mad > 0 ? "Goats in her house" : "Hera calm";
+  const px = x, pw = pill(x, y, h, label, gildy ? "#ffd34a" : hot ? "#b6f04a" : "#140f1f", hot ? "#1d1b18" : "#fbf6e6", fs, hot ? "#0b0805" : null); x += pw + 10;
+  if (!hot && mad > 0) { ctx.save(); ctx.beginPath(); ctx.roundRect(px, y, pw, h, h / 2); ctx.clip(); ctx.beginPath(); ctx.rect(px, y, pw * Math.min(1, mad), h); ctx.clip(); pill(px, y, h, label, "#b6f04a", "#1d1b18", fs, "#0b0805"); ctx.restore(); }   // how mad she is: it only fills while a goat is in her house
   ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
   const tt = mmss(levelT), tw = ctx.measureText(tt).width + h * .9, tx = VW - menuW - tw - 6;
   pill(tx, y, h, tt, levelT <= 15 ? "#e8335f" : "#140f1f", "#fbf6e6", fs);
@@ -1447,13 +1482,33 @@ function drawHero() {
   if (jug) drawFit(art(water ? ASSETS.items.jugFull : ASSETS.items.jugEmpty), x + (hero.face || 1) * T * .26 - T * .21, foot - T * .6, T * .42, T * .42);   // he carries the jug
 }
 function drawHera() {
-  if (!hera) return; const x = hera.x * T, foot = (hera.y + .42) * T, m = mood || { k: "calm" }; let im, h = T * ASSETS.tall.hera, flip = false;
-  const jealous = m.k === "warn" ? (m.t < .7 ? 0 : 1) : m.k === "rage" ? (m.t < 1 ? 2 : Math.floor(m.t * 1.4) % 2 ? 3 : 2) : m.stay > HERA.AFTER - 1.6 ? 4 : -1;   // Kelly's five pictures, in order: cross, feathers up, furious, her power, and settling
-  if (m.k === "rage") { const r = T * (1.7 + Math.sin(time * 9) * .08), g = ctx.createRadialGradient(x, foot - T * .8, 0, x, foot - T * .8, r); g.addColorStop(0, "rgba(190,255,60,.5)"); g.addColorStop(1, "rgba(120,255,60,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, foot - T * .8 - r, r * 2, r * 2); }
+  if (!hera) return; const x = hera.x * T, m = mood || { k: "calm" }; let foot = (hera.y + .42) * T, im, h = T * ASSETS.tall.hera, flip = false;
+  const A = HERA.APPLE, jealous = m.k === "warn" ? (m.t < .7 ? 0 : 1) : m.k === "rage" ? 2 : m.k === "gild" ? 3 : m.k === "apple" ? (m.t < A.FEATHERS ? 0 : m.t < A.POWER ? 1 : 3) : m.stay > HERA.AFTER - 1.8 ? 4 : -1;   // Kelly's five pictures: cross, feathers up, power-up one (the green rage), power-up two (the golden apple), and settling
+  const glow = (c1, c2, r) => { const g = ctx.createRadialGradient(x, foot - T * .8, 0, x, foot - T * .8, r); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(x - r, foot - T * .8 - r, r * 2, r * 2); };
+  if (jealous === 2) glow("rgba(190,255,60,.55)", "rgba(120,255,60,0)", T * (1.8 + Math.sin(time * 9) * .1));
+  if (jealous === 3) glow("rgba(255,214,70,.75)", "rgba(255,200,40,0)", T * (1.4 + Math.min(1.2, (m.k === "apple" ? m.t - A.POWER : m.t) * .9) + Math.sin(time * 14) * .08));
   if (jealous >= 0) { im = frameOf("heraJealous", jealous); h = T * ASSETS.tall.heraJealous; }
   else if (hera.moving) { im = sprite("heraWalk", time); flip = hera.face < 0; }
   else im = sprite("heraStand");
-  shadow(x, foot - T * .04, T * .34); drawFeet(im, x, foot + (jealous >= 0 ? T * .05 : 0), h, flip);
+  shadow(x, foot - T * .04, T * .34); if (jealous === 2 || jealous === 3) h *= 1.12;   // she swells with it
+  if (m.k === "apple") foot = Math.max(foot, h + T * .1);   // beside a goat in the top row: keep her head on the map
+  drawFeet(im, x, foot + (jealous >= 0 ? T * .05 : 0), h, flip);
+  if (m.k === "apple" && m.t >= A.ZAP - .25 && m.t < A.ZAP + .3) {   // the flash from her golden apple to the goat that ate one
+    const x0 = x + T * .42, y0 = foot - h * .86, x1 = m.g.x * T, y1 = m.g.y * T - T * .2, a = 1 - Math.abs(m.t - A.ZAP) / .3; ctx.save(); ctx.lineCap = "round"; ctx.globalAlpha = Math.max(0, a);
+    for (const [w, c] of [[.26, "rgba(255,200,40,.6)"], [.1, "#fffbe0"]]) { ctx.strokeStyle = c; ctx.lineWidth = T * w; ctx.beginPath(); ctx.moveTo(x0, y0); for (let k = 1; k < 5; k++) ctx.lineTo(x0 + (x1 - x0) * k / 5 + Math.sin(k * 5 + time * 40) * T * .09, y0 + (y1 - y0) * k / 5 + Math.cos(k * 7 + time * 40) * T * .09); ctx.lineTo(x1, y1); ctx.stroke(); } ctx.restore(); }
+}
+function drawGild() {   // power-up two: her house goes gold, and the gold sweeps from her to the big doors
+  const m = mood; if (!m || m.k !== "gild") return; const f = Math.min(front(), palaceEnd + 1) * T, out = m.t > HERA.CHARGE + HERA.WAVE ? Math.max(0, 1 - (m.t - HERA.CHARGE - HERA.WAVE) / .5) : 1, w = T * 2.2;
+  ctx.fillStyle = `rgba(255,205,50,${.1 * Math.min(1, m.t / .8) * out})`; ctx.fillRect(0, 0, (palaceEnd + 1) * T, H * T); if (m.t < HERA.CHARGE) return;
+  ctx.fillStyle = `rgba(255,205,50,${.22 * out})`; ctx.fillRect(0, 0, f, H * T); const g = ctx.createLinearGradient(f - w, 0, f, 0); g.addColorStop(0, "rgba(255,215,70,0)"); g.addColorStop(.8, "rgba(255,226,110,.8)"); g.addColorStop(1, "rgba(255,252,225,.95)"); ctx.globalAlpha = out; ctx.fillStyle = g; ctx.fillRect(Math.max(0, f - w), 0, Math.min(w, f), H * T);
+  ctx.fillStyle = "#fffbe0"; for (let k = 0; k < 12; k++) { const yy = ((k * .37 + time * .6) % 1) * H * T, xx = f - ((k * .61) % 1) * w * 1.4; if (xx > 0) { ctx.beginPath(); ctx.arc(xx, yy, T * (.04 + (k % 3) * .02), 0, 7); ctx.fill(); } } ctx.globalAlpha = 1;
+}
+function drawCut() {   // Hera slides in across the top each time she powers up, in her own finished picture
+  const c = cutin; if (!c) return; const a = smooth(c.t / .22) * smooth((c.life - c.t) / .25), h = Math.min(VH * .25, T * 1.75), y = c.low ? BH + VH - h : BH, im = frameOf("heraJealous", c.face), ih = h * (c.low ? 1.02 : 1.32), iw = im && im.width ? ih * im.width / im.height : ih, off = (1 - a) * -VW * .35;
+  ctx.save(); ctx.globalAlpha = a; ctx.beginPath(); ctx.rect(0, y, VW, h * 1.4); ctx.clip(); ctx.fillStyle = c.bg; ctx.fillRect(0, y, VW, h); ctx.fillStyle = c.c; ctx.fillRect(0, c.low ? y : y + h - 4, VW, 4);
+  const fs = Math.min(h * .4, VW * .05), f2 = Math.max(13, fs * .55); ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`; const tw = Math.max(ctx.measureText(c.big).width, (ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`, ctx.measureText(c.small).width)), x = Math.max(8, (VW - tw - iw * .8) / 2) + off;
+  if (im) ctx.drawImage(im, x, y + h * .04, iw, ih); ctx.textAlign = "left"; ctx.textBaseline = "middle"; const tx = x + iw * .98; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b0805";
+  ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`; ctx.lineWidth = fs * .16; ctx.fillStyle = c.c; ctx.strokeText(c.big, tx, y + h * .37); ctx.fillText(c.big, tx, y + h * .37); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; ctx.fillStyle = "#fff"; ctx.fillText(c.small, tx, y + h * .74); ctx.restore();
 }
 function drawBird() {   // the peacock on his perch; his tail blinks open and shut; before he screams he shakes and puffs up
   const b = bird; if (!b) return; const x = b.x * T, foot = (b.y + .5) * T, P = ASSETS.tall, up = foot - T * P.perchTop, c = b.blink % 4.2;
@@ -1472,14 +1527,15 @@ function draw() {
   // everyone and everything that stands: whoever is lower on the map is in front
   const things = goats.map(g => ({ y: g.y + (g.st === "statue" || g.st === "dazed" ? .3 : 0), d: () => drawGoat(g) }));
   things.push({ y: hero.y + .01, d: drawHero });
-  if (hera) things.push({ y: hera.y, d: drawHera });
+  if (hera) things.push({ y: hera.y + (mood.k === "apple" ? 1 : 0), d: drawHera });
   if (bird) things.push({ y: bird.y + .4, d: drawBird });
   if (throne) things.push({ y: throne.y + 1.45, d: () => drawFit(art(ASSETS.walls.throne), (throne.x - .04) * T, (throne.y - .1) * T, T * 2.1, T * 2.1) });
   if (spring) things.push({ y: spring.y + 1.45, d: () => { drawFit(art(ASSETS.walls.spring), spring.x * T, spring.y * T, T * 2, T * 2); if (!jug) drawFit(art(ASSETS.items.jugFull), (spring.x + 1.52) * T, (spring.y + 1.38) * T, T * .7, T * .7); } });
   for (const [i, v] of vases) if (!v.broken) { const x = i % W, y = (i / W) | 0; things.push({ y: y + .42, d: () => drawVase(x, y, v) }); }
   for (let i = 0; i < W * H; i++) if (look[i] === "column" || look[i] === "flame") { const x = i % W, y = (i / W) | 0; things.push({ y: y + .41, d: () => { shadow((x + .5) * T, (y + .94) * T, T * .42); piece(look[i], x, y); if (look[i] === "flame") flames(x, y, ASSETS.flame.column, i); } }); }
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
-  if (flameK > .05) { ctx.fillStyle = `rgba(150,255,60,${.07 * flameK})`; ctx.fillRect(0, 0, (palaceEnd + 1) * T, H * T); }   // her house glows with it
+  if (flameK > .05 && mood.k !== "gild") { ctx.fillStyle = `rgba(150,255,60,${.07 * flameK})`; ctx.fillRect(0, 0, (palaceEnd + 1) * T, H * T); }   // her house glows with it
+  drawGild();
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
   for (const f of puffs) { ctx.globalAlpha = Math.max(0, Math.min(1, f.life / .8)); ctx.fillStyle = f.c || "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * (f.c ? .1 : .14) * (1.6 - f.life), 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.globalAlpha = 1;
@@ -1493,7 +1549,7 @@ function draw() {
   ctx.globalAlpha = 1; ctx.textAlign = "start";
   if (TR) TR.drawOver(ctx, T);
   ctx.restore();
-  ctx.save(); drawGuide(); drawBar(); if (state === "open" && opn) drawTitle(); if (state === "end" && fin) drawEnd(); drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
+  ctx.save(); drawGuide(); drawBar(); if (state === "open" && opn) drawTitle(); if (state === "end" && fin) drawEnd(); if (cutin && state === "play") drawCut(); else drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
 }
 
 // ---------- loop ----------
@@ -1501,7 +1557,7 @@ let prev = performance.now();
 function frame(now) {
   const dt = window.levelPaused ? 0 : Math.min(.05, (now - prev) / 1000); prev = now;   // paused while the Menu is open (nav.js)
   if (stop) { if (dt) stepStop(dt); time += dt; }
-  else if (state === "play") { if (dt) { step(dt); if (state === "play") { if (!gateShut) checkStop(); if (!stop) stepTalk(dt); } } }
+  else if (state === "play") { if (dt) { step(dt); if (state === "play") { if (!gateShut) checkStop(); if (!stop && !cutin) stepTalk(dt); } } }
   else { time += dt; if (state === "open" && opn && dt) stepOpen(dt); else if (state === "end" && fin && dt) { stepEnd(dt); if (bird) bird.blink += dt; } }
   aimCamera(state === "open" || state === "end" ? 1 : Math.min(1, dt * 8));
   stepGate(dt);
@@ -1518,7 +1574,7 @@ requestAnimationFrame(frame);
 const lineText = ln => { if (!ln) return null; let n = 0; while (n < ln.times.length && ln.t >= ln.times[n]) n++; let k = 0; return ln.rows.map(r => r.filter(() => k++ < n).join(" ")).filter(Boolean).join(" / "); };
 window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; },
   heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; },
-  get hera() { return hera; }, get mood() { return mood; }, get flame() { return flameK; }, get bird() { return bird; }, get vases() { return vases; }, get apples() { return apples; }, get rubble() { return rubble; }, get spring() { return spring; }, get springSide() { return springSide; }, get water() { return water; }, set water(v) { water = jug = v; }, get palaceEnd() { return palaceEnd; }, get golds() { return golds; }, HERA, BIRD, WATER, BOLT,
+  get hera() { return hera; }, get mood() { return mood; }, get flame() { return flameK; }, get bird() { return bird; }, get vases() { return vases; }, get apples() { return apples; }, get rubble() { return rubble; }, get spring() { return spring; }, get springSide() { return springSide; }, get water() { return water; }, set water(v) { water = v === true ? WATER.FILL : +v; jug = !!v; }, get mad() { return mad; }, set mad(v) { mad = v; }, get cutin() { return cutin; }, get front() { return front(); }, get palaceEnd() { return palaceEnd; }, get golds() { return golds; }, HERA, BIRD, WATER, BOLT,
   get pauseShown() { return stopShown; }, get stop() { return stop ? { t: stop.t, ready: stopReady(), first: lineText(stop.first), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; }, get clock() { return levelT; }, set clock(v) { levelT = v; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get goal() { return goal; },
   homeCount, shortBy: () => 0, canStop: () => false, inPen: o => inPen(o), dist, get bar() { return BH; }, updateHud, endHop() { hopT = null; }, get puffs() { return puffs; }, get popups() { return popups; }, bolt, toGold, startRage,
   get line() { return talk ? { id: talk.id, who: talk.who, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / ") } : null; },

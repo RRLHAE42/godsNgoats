@@ -115,7 +115,7 @@ body.phone.playing{overflow:hidden}
           <h2 id="ovTitle">Hera</h2>
           <p id="ovText">Your goats wandered into Hera's perfect house, and she is furious. Win them over with carrots and bring them home, before they break the rest of her vases.</p>
           <p class="goal" id="ovGoal"><b>Get your goats home to the pen before the clock runs out.</b> Walk them in through its gate, or take them to a shrine and they poof into the pen.</p>
-          <p class="rule" id="ovRule">A goat that smashes a vase or eats a golden apple turns into a gold statue. Fill the jug at Hera's spring and splash it to turn it back.</p>
+          <p class="rule" id="ovRule">Goats in Hera's house make her mad: she scares them, they break her vases, and she turns them all to gold. Splash them with water from her spring.</p>
           <a class="next" id="nextGod" href="../gods/" hidden>Next</a>
           <div class="icons" id="ovIcons"></div>
           <p class="pick" id="pickLabel">Pick a map to start:</p>
@@ -130,9 +130,9 @@ body.phone.playing{overflow:hidden}
   <details>
     <summary>How this test level plays (AI assumptions marked)</summary>
     <ul>
-      <li>Kelly's rule: when goats go in Hera's house she flies into a jealous rage, her torches and flame columns burn tall, green and yellow, and it scares the goats. AI assumption: the level opens that way; she fumes for 3 seconds first, the rage lasts 6, and then she stays calm for at least 30.</li>
+      <li>Kelly's rule: Hera is mad because goats are in her house. She powers up (the jealous rage: her torches and flame columns burn tall, green and yellow), it scares them, they break the vases, then she powers up again and turns them all to gold. AI assumptions: the level opens that way; after that, goats in her house fill her up in 6 seconds, she fumes for 3 more, and then it starts; goats that get out of her house or stand on a shrine in time are safe.</li>
       <li>Kelly's rule: scared goats run through things. They smash vases and moving walls. AI assumption: a smashed wall stays broken and shows the carrots it hid.</li>
-      <li>Kelly's rule: a goat that breaks a vase or eats a golden apple off the ground turns into a golden statue and can't move, until you splash it with water from her spring. The spring never runs out. AI assumption: one jug turns back one goat, and that goat follows you without a carrot.</li>
+      <li>Kelly's rule: if a goat eats an apple, Hera gets mad and turns that goat to gold. A golden goat can't move until you splash it with water from her spring. The spring never runs out. AI assumption: she turns up beside the goat to do it, one jug frees one goat, and a goat you free follows you without a carrot.</li>
       <li>Kelly's rule: the peacock sits on his perch, his tail blinks, and every now and then he screams and scares a goat. AI assumption: about every 20 seconds while you're near; he puffs up first, and he reaches about 2 squares.</li>
       <li>Kelly's rule: you can walk past every monster. Goats can't jump the gold railing; you can.</li>
       <li>Kelly's rule: walls that move hide things and move every time you bump them. AI assumption: two carrots under each; a goat follows you for one carrot, for good.</li>

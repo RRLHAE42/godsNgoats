@@ -16,8 +16,10 @@
       else if (mode === 'mess' && t < 40) { if (!roam || ti(G.hero) === roam || rnd() < .02) { const c = []; for (let i = 0; i < W * G.H; i++) if (!G.heroBlocks(G.grid[i]) || G.push.has(i)) c.push(i); roam = c[(rnd() * c.length) | 0]; }
         if (G.push.has(roam)) { path = near(i => dirs.some(([dx, dy]) => i + dy * W + dx === roam)); if (path) { const e = path[path.length - 1]; pushing = { d: dirs.find(([dx, dy]) => e + dy * W + dx === roam), w: roam, e }; } } else path = near(i => i === roam); }
       else {
-        const danger = G.mood.k !== 'calm' && inHouse(ti(G.hero));
-        if (flock >= 3 || (flock && danger) || (flock && !gettable.length && !(G.water && st.length)) || (flock && G.clock < 25)) path = near(homeT);
+        const inn = inHouse(ti(G.hero)), danger = ((G.mood.k !== 'calm' && G.mood.k !== 'apple') || G.mad > .3) && inn, close = i => st.some(o => Math.hypot(i % W + .5 - o.x, ((i / W) | 0) + .5 - o.y) < .9), nextSt = flock && inn && !danger && G.water && st.length ? near(close) : null;
+        if (nextSt && nextSt.length < 9) path = nextSt;
+        else if (flock && inn && mode !== 'linger') path = near(homeT);
+        else if (flock >= 3 || (flock && danger) || (flock && !gettable.length && !(G.water && st.length)) || (flock && G.clock < 25)) path = near(homeT);
         else if (G.water && st.length && (!gettable.length || inHouse(ti(G.hero)))) path = near(i => st.some(o => Math.hypot(i % W + .5 - o.x, ((i / W) | 0) + .5 - o.y) < .9));
         else if (gettable.length) path = near(i => gettable.some(o => ti(o) === i));
         if (!path && out.some(o => !o.won) && bag === 0 && mode !== 'nowalls') {
