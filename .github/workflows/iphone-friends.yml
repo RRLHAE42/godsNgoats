@@ -35,4 +35,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: iphone/get-levels.sh
-      - run: iphone/check.sh "$RUNNER_TEMP/out"
+      - { run: iphone/check.sh "$RUNNER_TEMP/out", timeout-minutes: 40 }

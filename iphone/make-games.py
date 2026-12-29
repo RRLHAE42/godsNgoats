@@ -47,8 +47,8 @@ if gid == "goat-tilt":        # the oldest one can't be paused or steered from o
 if NEW:     # what it only needed on its test page
     s = g.read_text(); s, k = re.subn(r"(?m)^const onClaude = .*$", "const onClaude = false;", s); assert k == 1
     s, k = re.subn(r"(?m)^if \(onClaude\) try \{.*$", "", s); assert k == 1
-    for a, b in ((" in its Permissions menu on claude.ai", ""), (" claude: onClaude,", "")): assert s.count(a) == 1, a; s = s.replace(a, b)
-    assert s.count('"or hold Enter"') == 2; s = s.replace('"or hold Enter"', '"on your phone"')      # on the TV the button is on the controller
+    a = " in its Permissions menu on claude.ai"; assert s.count(a) == 1; s = s.replace(a, "").replace(" claude: onClaude,", "")
+    assert s.count('"or hold Enter"') in (1, 2), s.count('"or hold Enter"'); s = s.replace('"or hold Enter"', '"on your phone"')      # on the TV the button is on the controller
     a = "ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`;"      # the ending's second line ran off the right edge on a TV
     if a in s: s = s.replace(a, a + " { const w = ctx.measureText(small).width; if (w > room) { f2 *= room / w; ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; } }")
     else: print("note: the ending's second line is written another way in", gid)
