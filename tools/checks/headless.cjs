@@ -22,7 +22,8 @@ exports.load = ({ w = 844, h = 390, touch = true, level = 'persephone', query = 
   for (const f of scripts) { const p = path.join(root, level, f); if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), win, { filename: f }); }
   // the page's canvas takes the game's Image objects: hand napi the real picture
   const c2 = canvas.getContext('2d'), di = c2.drawImage.bind(c2); c2.drawImage = (im, ...a) => di(im && im.im ? im.im : im, ...a);
-  const frames = (n, dt = 1000 / 60) => { for (let i = 0; i < n; i++) { now += dt; const q = raf; raf = []; try { q.forEach(f => f(now)); } catch (e) { errors.push(e); throw e; } } };
+  let drawn = 0; const flush = () => { if (canvas.width * canvas.height < 9e5) canvas.toBuffer("image/png"); };   // this canvas keeps every drawing order in memory until someone looks at the picture
+  const frames = (n, dt = 1000 / 60) => { for (let i = 0; i < n; i++) { now += dt; const q = raf; raf = []; try { q.forEach(f => f(now)); } catch (e) { errors.push(e); throw e; } if (++drawn % 60 === 0) flush(); } };
   return { win, GAME: win.GAME, GNG: win.GNG, frames, errors, missing, canvas, els, zone: () => { const p = made.find(e => e.id === 'pad'); return p && p.querySelector('.zone'); },   // zone: where thumbs land on the arrows or joystick (v2/pad.js)
     ready: () => new Promise(r => setTimeout(r, 60)), key: (t, k, shiftKey) => (L[t] || []).forEach(f => f({ key: k, shiftKey, preventDefault() {}, repeat: false })),
     touch: (t, x, y, id = 1) => cv._l[t] && (() => { let stop = false; for (const f of cv._l[t]) { if (stop) break; f({ clientX: x, clientY: y, pointerId: id, pointerType: touch ? 'touch' : 'mouse', stopImmediatePropagation() { stop = true; }, preventDefault() {} }); } })(), shot: f => fs.writeFileSync(f, canvas.toBuffer('image/png')) };

@@ -9,7 +9,7 @@ const H = require('./headless.cjs');
     for (let i = 0; i < 90 && G.state === 'play'; i++) g.frames(1); ok(`map ${lv}: the last goat home starts the ending`, G.state === 'end' && g.GNG.ending);
     let early = false, n = 0; while (!G.ending.ready && n++ < 1200) { g.GNG.tap(); g.key('keydown', 'Enter'); g.touch('pointerdown', 300, 150); g.frames(1); early = early || G.state !== 'end'; } ok('taps and keys do nothing until Keep going shows', !early && G.ending.ready);
     ok('the view is on the pen and the shepherd is outside it', Math.abs(G.cam.y / G.T - (P.y + 1)) < .1 && G.hero.x > P.x + P.w + 1); g.frames(30); if (winter) g.shot('/tmp/ending-winter.png'); g.GNG.tap(); g.frames(2);
-    ok('Keep going opens the card', G.state === 'won' && /^All \d+ goats home!$/.test(g.els.ovTitle.textContent)); G.go(lv); g.frames(3); ok('a new round starts clean', G.state === 'open' && !G.ending); ok('no errors, no missing pictures', !g.errors.length && !g.missing.length);
+    ok('Keep going opens the card', G.state === 'won' && /^(Six of six|Ten of ten) goats\.$/.test(g.els.ovTitle.textContent) && /^Good job!/.test(g.els.ovText.textContent)); G.go(lv); g.frames(3); ok('a new round starts clean', G.state === 'open' && !G.ending); ok('no errors, no missing pictures', !g.errors.length && !g.missing.length);
   }
   console.log(bad ? bad + ' failed' : 'the ending holds'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

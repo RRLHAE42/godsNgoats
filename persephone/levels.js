@@ -38,7 +38,7 @@
 //  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
 //  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
 //    #  hedge: every wall and the border
-//    X  obstacle: a boulder (line art, a stand-in until Kelly draws Persephone's own)
+//    X  obstacle: one of Kelly's own rocks (Dec 29); which one stands where is each level's `rocks`
 //    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
 //    m  mud (ice in winter) (slow ground)
 //  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
@@ -54,12 +54,13 @@ window.LEVELS = [
     poms: [[23, 1], [33, 5]],
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,4": "narcissus", "42,2": "treat" } },
+    rocks: {"5,4": "round", "9,2": "pebbles", "13,4": "mossy", "18,2": "stacked", "26,4": "sprout", "30,2": "round", "34,4": "stacked", "37,2": "slab", "41,4": "pebbles"},
     map: [
       "##############################################",
       "####...#.....#....#...mmm.#...#......#......g#",
-      "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#.OO.I..#",
+      "#PP.@..#.X##.#.#SSX.#.###.#.I.X.#SS#.X.OO.I..#",
       "#PPF.#..gI...#..SS..#..E....#..g#SS....OO.#.##",
-      "####.#.#.###.#.#..I.###.#I#.###.#.X.#I...X#.##",
+      "####.X.#.###.X.#..I.###.#IX.###.#.X.#I...X#.##",
       "####...#.....g....g...#...#...F.....#..#M...g#",
       "##############################################"
     ]
@@ -72,12 +73,13 @@ window.LEVELS = [
     poms: [[23, 1], [34, 5], [46, 1]],
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat" } },
+    rocks: {"9,2": "round", "13,4": "pebbles", "18,2": "stacked", "26,4": "sprout", "30,2": "mossy", "37,4": "sprout", "41,2": "round", "45,4": "pebbles", "49,2": "stacked", "54,4": "slab", "62,5": "mossy", "65,2": "sprout"},
     map: [
       "####################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.#",
-      "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#####.#.###.#SS#.I.OOOO.I.#.#.#",
+      "#PP.@..#.X##.#.#SSX.#.###.#.I.X.#SS#.####X.#.###.XSS#.I.OOOO.I.#.X.#",
       "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#",
-      "####.#.#.###.#.#..I.###.#I#.###.#..#.#.###.#.#.I##..#.#.....#.##.#.#",
+      "####.#.#.###.X.#..I.###.#IX.###.#..#.X.###.#.X.I##..#.X.....#.##.#.#",
       "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g.#",
       "####################################################################"
     ]
@@ -90,12 +92,13 @@ window.LEVELS = [
     poms: [[23, 1], [34, 5], [46, 1], [56, 5]],
     treats: { open: [[12, 1], [33, 1], [70, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat", "73,2": "crown", "78,3": "treat2" } },
+    rocks: {"5,4": "round", "9,2": "pebbles", "13,4": "mossy", "18,2": "stacked", "26,4": "sprout", "30,2": "round", "37,4": "pebbles", "41,2": "mossy", "45,4": "sprout", "49,2": "stacked", "54,4": "slab", "62,5": "round", "69,2": "pebbles", "73,4": "mossy", "78,2": "sprout", "82,5": "round"},
     map: [
       "####################################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.....#....#...mmm#",
-      "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#####.#.###.#SS#.I.OOOO.I.#.#.###.#.I..#.#.####",
+      "#PP.@..#.X##.#.#SSX.#.###.#.I.X.#SS#.####X.#.###.XSS#.I.OOOO.I.#.#.##X.#.I..#.X.####",
       "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#...#..F...I....#",
-      "####.#.#.###.#.#..I.###.#I#.###.#..#.#.###.#.#.I##..#.#.....#.##.#.###.#.#..#.###.##",
+      "####.X.#.###.X.#..I.###.#IX.###.#..#.X.###.#.X.I##..#.X.....#.##.#.###.#.X..#.###.##",
       "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g..g....#..g...#.X#",
       "####################################################################################"
     ]
@@ -185,7 +188,7 @@ window.SPEECH = {
     siren: { row: "top", bg: "#fbd5e3", line: "#961e46", faceBg: "#fbd5e3", pace: { word: 0.42, gap: 0.7 }, sound: "sung",
       faces: { sing: ["art/clean/siren-sing.png", 0.320, 0.121, 0.396, 0.393], sweet: ["art/clean/siren-idle.png", 0.202, 0.055, 0.656, 0.407], chomp: ["art/clean/siren-chomp.png", 0.312, 0.135, 0.413, 0.407] } },
     goat: { row: "top", bg: "#ffffff", line: "#0b0805", faceBg: "#fbf6e6", pace: { word: 0.07, think: 0.7, gap: 0.5 }, sound: "bleat",
-      faces: { blank: ["art/goat-2/stand.png", 0.36, 0.05, 0.64, 0.585], scared: ["art/goat-2/scared.png", 0.36, 0.08, 0.62, 0.545] } }
+      faces: window.GOAT.faces /* assets.js: whichever goat is in */ }
   },
   lines: {
     // the intro, which plays by itself (Dec 29); the order, the pictures and the times are in window.INTRO below
@@ -206,10 +209,11 @@ window.SPEECH = {
     grow: { who: "persephone", face: "glad", text: ["Want another goat?", "Too late, I made one."], when: "the first goat she makes" },
     hungry: { who: "siren", face: "sing", text: ["La la laaa...", "who's hungry?"], when: "you first come within 8 squares of her: you hear her before you see her" },
     snacks: { who: "siren", face: "sweet", text: ["Come here, little snacks."], when: "THE ONE STOP: the first time you meet her (the game waits)" },
-    rule: { who: "storyteller", text: ["Her song pulls goats in.", "Keep yours out of the ring."], when: "right after her line, in the same stop" },
+    rule: { who: "storyteller", text: ["Keep your goats out of her ring.", "A narcissus distracts her."], when: "right after her line, in the same stop (Dec 29: the narcissus woven in here)" },
     salad: { who: "siren", face: "chomp", text: ["Fine. I'll have a salad."], when: "the first time you pull a goat back from her song" },
     ride: { who: "persephone", face: "plain", text: ["My ride's here.", "Mind the goats!"], when: "the first time Hades comes (the view slides to her)" },
-    winter: { who: "storyteller", text: ["Winter! The cold makes goats faint."], when: "the first winter" },
+    winterPlain: { who: "storyteller", text: ["Winter! The cold makes goats faint."], when: "the first winter, on a map without wheat" },
+    winter: { who: "storyteller", text: ["Winter! The cold makes goats faint.", "Demeter's wheat keeps them standing."], when: "the first winter, on a map with wheat (Dec 29: the wheat woven in here)" },
     wet: { who: "goat", face: "blank", text: ["Is this floor... wet?"], when: "a goat of yours first walks on the frozen pond" },
     spring: { who: "persephone", face: "glad", text: ["Back in spring!", "Miss me?"], when: "the first thaw" },
     home: { who: "goat", face: "blank", text: ["Home! What's for dinner?"], when: "the first goat you walk into the pen" },
@@ -217,7 +221,7 @@ window.SPEECH = {
     wall: { who: "goat", face: "blank", text: ["Sniff. Sniff.", "Lunch is in the wall."], when: "you come near the first goat, nose to the first movable wall" },
     snub: { who: "goat", face: "blank", text: ["No snack?", "Then no goat."], when: "the first time you reach a goat with no treat" },
     crown: { who: "storyteller", text: ["Persephone's flower crown.", "Goats follow you, no carrots needed."], when: "you find it" },
-    narcissus: { who: "storyteller", text: ["A narcissus. The Siren", "can't look away from one."], when: "you find it" },
+    narcissus: { who: "storyteller", text: ["A narcissus! It goes off", "when the Siren comes near."], when: "you find it" },
     warn: { who: "persephone", face: "plain", text: ["Not the pomegranates!", "Trust me on this one."], when: "you first come near a pomegranate, in summer" },
     pom: { who: "storyteller", text: ["Watch out for pomegranates!", "Hades captures goats that eat them."], when: "you walk over one, in any season; again if you step on one 20 seconds later or more (Kelly's words)" },
     myth1: { who: "storyteller", text: ["Persephone once ate pomegranate seeds", "down in the underworld."], when: "the first goat that eats one (the game waits)" },
@@ -233,7 +237,7 @@ window.SPEECH = {
     fetch: { who: "storyteller", text: ["You're {short} short. Go stand still", "in the pen and a goat comes out."], when: "you're short and every goat left is in the pen" },
     again: { who: "storyteller", text: ["That's {goal} again.", "Now bring them home."], when: "Persephone has made up the number" },
     find: { who: "storyteller", text: ["{Out} [goat is|goats are] still out there.", "Follow the arrow."], when: "you've wandered a while with goats still out" },
-    wheat: { who: "storyteller", text: ["Demeter's wheat. The next season", "won't knock your goats over."], when: "you find it" },
+    wheat: { who: "storyteller", text: ["Demeter's wheat! It goes off", "when the season turns."], when: "you find it" },
     end: { who: "storyteller", text: ["Goats are still dumb.", "But they're home."], when: "the end card, when every goat is home" }
   }
 };

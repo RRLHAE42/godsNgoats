@@ -97,10 +97,18 @@ function makePush() {
     floorOK: i => pushFloorOK(i),
     goatTiles: () => live().map(g => idx(g.x, g.y)),
     homes: () => { const o = []; for (let i = 0; i < W * H; i++) if (grid[i] === "pen" || grid[i] === "shrine") o.push(i); return o; },
+    // Dec 29 (Kelly: "They should move every time you bump into them so you can reposition them"): terrain.js, tryBump
+    bump: true, link: () => penToHer(), hop: (x, y) => { hopT = { x0: hero.x, y0: hero.y, x, y, t: 0 }; hero.vx = hero.vy = 0; },
+    lean: (dx, dy) => { const [ix, iy] = moveInput(); const v = dx ? iy : ix; return Math.abs(v) > .08 ? v : dx ? Math.floor(hero.y) + .5 - hero.y : Math.floor(hero.x) + .5 - hero.x; },   // which side first: the way you lean, or away from you
+    canClear: (t, dx, dy) => onTile(t).every(g => g) && (!onTile(t).length || !!backOff(t, dx, dy)) && !pushBodies().some(o => idx(o.x, o.y) === t),
+    clear: (t, dx, dy) => { const b = backOff(t, dx, dy); for (const g of onTile(t)) g.shove = { x: b.x + (Math.random() - .5) * .3, y: b.y + (Math.random() - .5) * .2, t: 0 }; },
     allow: (a, b) => { const was = penToHer(), g0 = grid[a], g1 = grid[b]; grid[a] = "floor"; grid[b] = "wall"; const ok = !was || penToHer(); grid[a] = g0; grid[b] = g1; return ok; },
     keys: () => TR ? [...keyStatic, ...TR.keys(), ...poms.map(p => p.i)] : keyStatic, say, pop, moved: (a, b) => pushMoved(a, b) });
   L.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === "I") PUSHW.add(y * W + x, "floor"); }));
 }
+let hopT = null;   // the shepherd on his way over a wall
+const onTile = t => goats.filter(g => !["dead", "saved", "bones"].includes(g.st) && Math.abs(g.x - (t % W + .5)) < .5 + TUNE.goatR && Math.abs(g.y - (((t / W) | 0) + .5)) < .5 + TUNE.goatR);
+const backOff = (t, dx, dy) => { for (const d of [-dy * W - dx, dx ? W : 1, dx ? -W : -1]) { const n = t + d; if (!goatBlocks(grid[n]) && grid[n] !== "shrine" && !nearPom(n)) return { x: n % W + .5, y: ((n / W) | 0) + .5 }; } return null; };   // where the goats behind him step back to
 // this level's side of the pushable walls: who stands on tiles, what may open later, where a wall may slide (AI assumption)
 // Dec 28 (Kelly: "you should be able to walk past monsters"): the Siren doesn't hold a pushed wall up; she steps out of its way
 const pushBodies = () => [per && !per.gone && per].filter(o => o && o.x != null).map(o => ({ x: o.x, y: o.y, r: .32 }));
@@ -130,7 +138,7 @@ function loadLevel(i) {
     burst: (x, y) => { for (let k = 0; k < 8; k++) puffs.push({ x, y, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.5 - .5, life: .6 }); },
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: id => speak(id, null) }) : null;
   if (TR && TR.sniff) { const g = goats.find(g => idx(g.x, g.y) === TR.sniff.goatAt); if (g) { g.sniffs = true; g.x += TR.sniff.push[0] * .16; g.y += TR.sniff.push[1] * .16; g.face = TR.sniff.push[0] || 1; } }
-  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false;
+  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false; hopT = null;
   penBox = box("P"); makePush(); pondBox = box("O");
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   document.body.classList.remove("winter");
@@ -1024,7 +1032,7 @@ function flipSeason() {
     perHome = homeAround(per, L.persephone.range); bloomAll = { x: per.x, y: per.y, t: -.35 };
     speak("spring", per); pickPerStep();
   }
-  if (!thaw) speak("winter", null);
+  if (!thaw) speak(Object.values((L.treats || {}).hide || {}).includes("wheat") ? "winter" : "winterPlain", null);
   document.body.classList.toggle("winter", season === "winter");
   let fainted = 0;
   // Demeter's wheat (power-up): it goes off by itself at the turn of the season; the goats with you don't faint
@@ -1086,8 +1094,12 @@ function step(dt) {
   const cx = Math.floor(hero.x) + .5, cy = Math.floor(hero.y) + .5, ea = Math.min(1, TUNE.assist * dt);
   if (Math.abs(ix) > Math.abs(iy) && !heroBlocks(tileAt(hero.x + Math.sign(ix) * .6, cy))) hero.y += (cy - hero.y) * ea;
   if (Math.abs(iy) > Math.abs(ix) && !heroBlocks(tileAt(cx, hero.y + Math.sign(iy) * .6))) hero.x += (cx - hero.x) * ea;
-  const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
-  PUSHW.press(dt, ix, iy); PUSHW.step(dt);   // pushable walls (Dec 25)
+  if (hopT) {   // over the wall: a hop, while it slides back under him
+    hopT.t = Math.min(1, hopT.t + dt / .3); const k = smooth(hopT.t); hero.x = hopT.x0 + (hopT.x - hopT.x0) * k; hero.y = hopT.y0 + (hopT.y - hopT.y0) * k; hero.vx = hero.vy = 0; hero.lift = Math.sin(hopT.t * Math.PI) * 1.5;
+    if (hopT.t >= 1) { hopT = null; trail = [{ x: hero.x, y: hero.y }]; }
+  }
+  const hitX = hopT ? 0 : moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = hopT ? 0 : moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
+  if (!hopT) PUSHW.press(dt, ix, iy); PUSHW.step(dt);   // pushable walls (Dec 25)
   if (TR) TR.step(dt);
   if (Math.max(hitX, hitY) > TUNE.thudSpeed && !(TR && TR.on("crown"))) thud();
   // rushing scares the herd: run near your goats and they start to shake, and can faint
@@ -1161,6 +1173,7 @@ function step(dt) {
     if (g.st === "dead") continue;
     if (g.st === "bones") { stepBones(g, dt); continue; }
     if (g.eatT > 0) g.eatT -= dt;
+    if (g.shove) { const s = g.shove, k = Math.min(1, dt * 12); g.x += (s.x - g.x) * k; g.y += (s.y - g.y) * k; if ((s.t += dt) > .25) { g.x = s.x; g.y = s.y; g.shove = null; } continue; }
     if (g.out && !inPen(g)) g.out = false;   // it is through the gate: from here on the pen saves it again
     if (g.out && g.st !== "follow") { g.out = false; g.st = "idle"; if (inPen(g)) { g.st = "saved"; penSpot(g); } }
     if (g.st === "saved") { const dx = g.spot.x - g.x, dy = g.spot.y - g.y, d = Math.hypot(dx, dy); if (d > .02) { const mv = Math.min(d, 2.5 * dt); g.x += dx / d * mv; g.y += dy / d * mv; } continue; }
@@ -1316,7 +1329,7 @@ function stepGuide(dt) {
   const mark = stage + flock.length + "," + homeCount() + "," + short;   // any goat won, lost or brought home is progress
   if (mark !== u.mark) { const same = stage === u.stage; u.mark = mark; u.t = 0; u.stage = stage; u.next = same ? Math.max(u.next, GUIDE.arrow) : short && !out.length ? GUIDE.first : GUIDE.find; }
   if (u.hush) { u.hush = false; u.next = GUIDE.after; }
-  const by = at && dist(at, hero) < (face === "her" ? L.persephone.radius : 3) && (face !== "goat" || canHear(hero, at)); if (by) u.t = Math.min(u.t, stage === "find" ? 0 : GUIDE.arrow);
+  const by = at && (stage === "fetch" ? false : dist(at, hero) < (face === "her" ? L.persephone.radius : 3) && (face !== "goat" || canHear(hero, at))); if (by) u.t = Math.min(u.t, stage === "find" ? 0 : GUIDE.arrow);
   u.t += dt; const only = short && !out.length;   // nothing else left to do
   u.at = at; u.face = face; u.show = !!at && !by && (only || u.t > (stage === "find" ? GUIDE.find : GUIDE.arrow));
   if (u.show && face === "goat" && (u.bleat -= dt) <= 0) { u.bleat = 4; voiceNote("bleat", 0); }
@@ -1336,7 +1349,7 @@ function drawGuide() {   // the arrow: over them when they're on the screen, at 
   ctx.restore();
 }
 // ---------- pomegranates and Hades' goats (Dec 28) ----------
-const POMT = 1;   // how long it stands there with the pomegranate, in seconds (AI assumption)
+const POMT = window.GOAT.eats ? 1 : 0;   // how long it stands there with the pomegranate, in seconds (AI assumption)
 function eatPom(g, p) {
   poms = poms.filter(o => o !== p); lastCause = "pomegranate"; shake = .3;
   const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
@@ -1615,8 +1628,9 @@ function drawTiles() {
     if (k === "wall") {
       if (PENS.onRing(penBox, x, y)) continue;   // the pen's fence stands here instead of a hedge
       if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
-        const pr = [].concat(A.prop || []); shadow(px + T / 2, py + T * .84, T * .42);
-        drawFit(art(pr[tileHash(x, y) % pr.length]), px - T * .06, py - T * .12, T * 1.12, T * 1.12); continue;
+        const pr = [].concat(A.prop || []), nm = (L.rocks || {})[x + "," + y], im = art(pr.find(p => nm && p.endsWith("/" + nm + ".png")) || pr[tileHash(x, y) % pr.length]);
+        if (im) { const k = T * 1.1 / 184, w = im.width * k, h = im.height * k; shadow(px + T / 2, py + T * .93, w * .46); ctx.drawImage(im, px + (T - w) / 2, py + T * 1.02 - h, w, h); }   // one scale for the whole pack, standing on the ground
+        continue;
       }
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
       drawFit(art(hedges[tileHash(x, y) % hedges.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
@@ -1673,7 +1687,7 @@ function drawPondTile(x, y) {
 function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y, r, r * .35, 0, 0, 7); ctx.fill(); }
 
 function drawGoat(g) {
-  const x = (g.x + (g.sniffs && g.st === "idle" ? (TR.butt() * .16 - (TR.butt() ? 0 : Math.max(0, Math.sin(time * 9)) * .02)) * TR.sniff.push[0] : 0)) * T, foot = (g.y + .3) * T, down = g.st === "fainted" || g.joy, stiff = down && (g.joy ? fin && fin.t < fin.title + 1.75 : (g.tMax || 9) - g.t < .45), h = T * (down && !stiff ? .47 : .86);   // stiff for a moment, then over
+  const x = (g.x + (g.sniffs && g.st === "idle" ? (TR.butt() * .16 - (TR.butt() ? 0 : Math.max(0, Math.sin(time * 9)) * .02)) * TR.sniff.push[0] : 0)) * T, foot = (g.y + .3) * T, down = g.st === "fainted" || g.joy, stiff = down && window.GOAT.eats && (g.joy ? fin && fin.t < fin.title + 1.75 : (g.tMax || 9) - g.t < .45), h = T * (down && !stiff ? window.GOAT.lying : window.GOAT.tall);   // stiff for a moment, then over
   const key = g.st === "dead" ? null : stiff ? "stiff" : down ? "faint" : (g.st === "lured" || g.fear > 55) ? "scared" : "calm";
   if (g.st === "dead") return;
   if (g.st === "bones") {   // Kelly's skeleton goat, off to Hades
@@ -1684,7 +1698,7 @@ function drawGoat(g) {
   shadow(x, foot, T * .3 * (1 - (g.up || 0) * .5));
   const moving = (g.st === "follow" || g.st === "lured" || g.st === "shrine" || g.st === "bolt" || g.st === "penned") && Math.hypot(g.x - (g.lx ?? g.x), g.y - (g.ly ?? g.y)) > .002;
   g.lx = g.x; g.ly = g.y;
-  const im = key === "stiff" ? sprite("goatStiff") : key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : g.eatT > 0 && g.eatT < 1.15 ? sprite("goatCarrot") : moving ? sprite("goatWalk", time + g.x * .13) : sprite("goatIdle");
+  const im = key === "stiff" ? sprite("goatStiff") : key === "faint" ? sprite("goatFaint") : key === "scared" ? sprite("goatScared") : g.eatT > 0 && g.eatT < 1.15 && window.GOAT.eats ? sprite("goatCarrot") : moving ? sprite("goatWalk", time + g.x * .13) : sprite("goatIdle");
   const bob = (g.up || 0) * T;   // the hop at the end
   const jit = key === "scared" ? Math.sin(time * 60) * T * .025 : 0;
   if (!drawFeet(im, x + jit, foot - bob, h, g.face < 0)) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
@@ -1841,6 +1855,6 @@ window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get sta
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },
-  get guide() { return guide && state === "play" ? { stage: guide.stage, show: !!guide.show, face: guide.face, at: guide.at && [guide.at.x, guide.at.y] } : null; }, get fate() { return endFate(); }, get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get blooming() { return [...bloom.keys()].filter(i => bloomK(i) > 0); }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, pan: fin.pan, title: fin.title } : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
+  get guide() { return guide && state === "play" ? { stage: guide.stage, show: !!guide.show, face: guide.face, at: guide.at && [guide.at.x, guide.at.y] } : null; }, get fate() { return endFate(); }, endHop() { hopT = null; }, get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get blooming() { return [...bloom.keys()].filter(i => bloomK(i) > 0); }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, pan: fin.pan, title: fin.title } : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
   get rects() { return { line: talk && talk.rect, siren: stop && stop.siren.rect, rule: stop && stop.rule.rect }; } };
 }

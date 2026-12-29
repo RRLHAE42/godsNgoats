@@ -1,19 +1,22 @@
 // Plays Persephone with treats through on every map, fast, with the game's own code (headless.cjs). node tools/checks/treats-play.cjs [modes]
 // modes: normal (open treats and walls) | nowalls (never pushes a wall) | wasted (every treat found is thrown away until all walls are empty)
-//   | lose2 (two goats lost at the start) | lose1left (all but one lost, once it is won)
+//   | shuffle, shuffle-lose2 (60 random bumps first) | lose2 (two goats lost at the start) | lose1left (all but one lost, once it is won)
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const bot = ({ lv, mode, limit, seed, real }, g0) => {
   let hold = false, s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const clock0 = LEVELS[lv].time; LEVELS[lv].time = limit; GAME.go(lv); GAME.skip(); window.levelPaused = !real; let down = false, lastKeys = ''; let killed = false;
-  const G = GAME, W = G.W, H = G.H, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], ti = o => (o.y | 0) * W + (o.x | 0), TR = G.treats; let t = 0, stall = 0, last = 0, maxStall = 0, log = [], pushT = 0, wastes = 0, bad = new Set(), target = null, power = [], toHer = false;
+  const G = GAME, W = G.W, H = G.H, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], ti = o => (o.y | 0) * W + (o.x | 0), TR = G.treats; let plans = 0, t = 0, stall = 0, last = 0, maxStall = 0, log = [], pushT = 0, wastes = 0, bad = new Set(), target = null, power = [], toHer = false;
   const herd = () => G.flock.length;
   const ring = i => { if (!G.siren || G.spelled() || !herd()) return false; if (TR && TR.has('narcissus') ) return false; return Math.hypot(i % W + .5 - G.siren.x, ((i / W) | 0) + .5 - G.siren.y) < LEVELS[lv].siren.radius + .7; };
   const bfs = (from, ok, avoid) => { const d = new Map([[from, -1]]), q = [from]; for (let k = 0; k < q.length; k++) { const c = q[k]; if (ok(c)) { const p = [c]; let x = c; while (d.get(x) !== -1) { x = d.get(x); p.push(x); } return p.reverse(); } for (const [dx, dy] of dirs) { const n = c + dy * W + dx; if (d.has(n) || G.heroBlocks(G.grid[n]) || (herd() && G.grid[n] === 'fence') || (avoid && ring(n)) || (herd() && G.poms.some(p => n === p.i || n === p.i + 1 || n === p.i - 1 || n === p.i + W || n === p.i - W)) || (toHer && G.grid[n] === 'shrine')) continue; d.set(n, c); q.push(n); } } return null; };
   const near = ok => bfs(ti(G.hero), ok, true);
+  // "shuffle": before he starts, the shepherd bumps walls at random from wherever he can get to
+  let mixed = 0; if (/^shuffle/.test(mode)) { const P = G.push, h = G.hero; for (let k = 0; k < 60; k++) { const R = new Set([ti(h)]), q = [ti(h)]; while (q.length) { const c = q.pop(); for (const [dx, dy] of dirs) { const n = c + dy * W + dx; if (!R.has(n) && !G.heroBlocks(G.grid[n]) && G.grid[n] !== 'pond') { R.add(n); q.push(n); } } }
+    const o = []; for (const w of P.list()) for (const d of dirs) { const f = w - d[0] - d[1] * W; if (R.has(f)) o.push([w, d, f]); } const [w, d, f] = o[(Math.random() * o.length) | 0]; h.x = f % W + .5; h.y = ((f / W) | 0) + .5; if (P.tryBump(w, d[0], d[1]) === 'moved') mixed++; P.settle(); if (G.grid[f] === 'wall') { h.x = w % W + .5; h.y = ((w / W) | 0) + .5; } G.endHop(); for (const o of G.goats) if (o.shove) { o.x = o.shove.x; o.y = o.shove.y; o.shove = null; } } }
   const dt = 1 / 60; let path = null, pushing = null, re = 0;
   while (G.state === 'play' && t < limit) {
     if (mode === 'wasted' && TR) { if (TR.hidden.size && TR.bag) { wastes += TR.bag; TR.bag = 0; } }
-    if (!killed && /^lose/.test(mode) && G.goats.some(o => o.won)) { killed = true; const v = G.goats.filter(o => o.won)[0], k = mode === 'lose2' ? 2 : G.goats.length - 1; G.goats.filter(o => o !== v).slice(0, k).forEach(o => G.kill(o)); }
+    if (!killed && /lose/.test(mode) && G.goats.some(o => o.won)) { killed = true; const v = G.goats.filter(o => o.won)[0], k = /lose2/.test(mode) ? 2 : G.goats.length - 1; G.goats.filter(o => o !== v).slice(0, k).forEach(o => G.kill(o)); }
     if (--re <= 0 || !path) { re = 20; pushing = null; const g = G.goats, bag = TR ? TR.bag : 99, out = g.filter(o => !['saved', 'dead', 'follow'].includes(o.st));
       const goal = new Set(); const homeT = i => G.grid[i] === 'pen' || G.grid[i] === 'shrine';
       const gettable = out.filter(o => o.st !== 'fainted' && (!TR || o.won || bag > 0)); path = null; toHer = false; hold = false;
@@ -26,10 +29,11 @@ const bot = ({ lv, mode, limit, seed, real }, g0) => {
       if (!path && gettable.length && !(mode === 'wasted' && TR.hidden.size)) path = near(i => gettable.some(o => ti(o) === i));
       if (!path && wantTreat) {
         const lit = i => TR.items.has(i) && TR.items.get(i).kind === 'treat';
-        const pushAt = i => mode !== 'nowalls' && dirs.some(([dx, dy]) => { const w = i + dy * W + dx, to = w + dy * W + dx; return TR.hidden.has(w) && G.push.has(w) && !bad.has(i + ':' + w) && G.push.free(to, true) && G.push.safe(w, to); });
+        const pushAt = i => mode !== 'nowalls' && dirs.some(([dx, dy]) => { const w = i + dy * W + dx, to = w + dy * W + dx; return TR.hidden.has(w) && G.push.has(w) && !bad.has(i + ':' + w); });
         path = near(i => lit(i) || pushAt(i));
-        if (path && !lit(path[path.length - 1])) { const e = path[path.length - 1]; const d = dirs.find(([dx, dy]) => { const w = e + dy * W + dx, to = w + dy * W + dx; return TR.hidden.has(w) && G.push.has(w) && !bad.has(e + ':' + w) && G.push.free(to, true) && G.push.safe(w, to); }); pushing = { d, w: e + d[1] * W + d[0], e }; }
+        if (path && !lit(path[path.length - 1])) { const e = path[path.length - 1]; const d = dirs.find(([dx, dy]) => { const w = e + dy * W + dx, to = w + dy * W + dx; return TR.hidden.has(w) && G.push.has(w) && !bad.has(e + ':' + w); }); pushing = { d, w: e + d[1] * W + d[0], e }; }
       }
+      if (!path && !toHer && !pushing && (herd() || out.length || short)) { const pl = G.push.plan && !G.push.slides.length ? G.push.plan() : null; if (pl && pl.length) { const b = pl[0], q = near(i => i === b.from); if (q) { path = q; pushing = { d: b.d, w: b.wall, e: b.from }; plans++; } } }   // a wall in the way: bump it clear
       if (!path && TR && [...TR.items.values()].some(o => o.kind !== 'treat')) path = near(i => TR.items.has(i));
       if (!path && herd() && !(short && !her)) path = near(homeT);
       if (!path) path = [ti(G.hero)]; }
@@ -50,13 +54,13 @@ const bot = ({ lv, mode, limit, seed, real }, g0) => {
   }
   if (process.env.DBG && G.state === 'play') console.log('STUCK', lv, mode, seed, 'hero', G.hero.x.toFixed(2), G.hero.y.toFixed(2), 'path', path, 'push', pushing && pushing.w, 'hold', hold, 'bag', TR.bag, 'season', G.season, 'items', [...TR.items], 'visit', JSON.stringify(G.visit), G.goats.map(o => o.st + (o.won ? '!' : '') + '@' + o.x.toFixed(1) + ',' + o.y.toFixed(1)).join(' '), 'siren', G.siren.x, G.siren.y);
   GNG.releaseStick(); window.levelPaused = false; LEVELS[lv].time = clock0; const g = G.goats;
-  return { map: LEVELS[lv].difficulty, mode, seed, secs: Math.round(t), clock: clock0, home: g.filter(o => o.st === 'saved').length, goal: G.goal, gone: g.filter(o => o.st === 'dead' && !o.run).length, bones: g.filter(o => o.run).length, born: g.filter(o => o.born).length, of: g.length, left: g.filter(o => !['saved', 'dead'].includes(o.st)).length, stall: +maxStall.toFixed(1), hiddenLeft: TR ? TR.hidden.size : null, regrown: TR ? TR.stat.regrown : null, wastes, power: power.join(' ') };
+  return { map: LEVELS[lv].difficulty, mode, seed, secs: Math.round(t), clock: clock0, home: g.filter(o => o.st === 'saved').length, goal: G.goal, gone: g.filter(o => o.st === 'dead' && !o.run).length, bones: g.filter(o => o.run).length, born: g.filter(o => o.born).length, of: g.length, left: g.filter(o => !['saved', 'dead'].includes(o.st)).length, stall: +maxStall.toFixed(1), hiddenLeft: TR ? TR.hidden.size : null, regrown: TR ? TR.stat.regrown : null, wastes, plans, mixed, power: power.join(' ') };
 };
 if (!isMainThread) { const { load } = require('./headless.cjs'); const out = []; for (const j of workerData) { const g = load(j.real === 'keys' ? { touch: false, w: 1280, h: 760, dpr: 1 } : { touch: true, dpr: 1, store: { gngPad: 'arrows-left' } }); global.GAME = g.GAME; global.GNG = g.GNG; global.LEVELS = g.win.LEVELS; global.window = g.win; out.push(bot(j, g)); } parentPort.postMessage(out); }
 else {
   const jobs = [], modes = (process.argv[2] || 'normal,nowalls,wasted,lose2,lose1left').split(','), seeds = Array.from({ length: +(process.env.SEEDS || 5) }, (_, i) => 11 + i * 211); for (const lv of [0, 1, 2]) for (const mode of modes) for (const seed of seeds) jobs.push({ lv, mode, seed, limit: 1500, real: process.env.REAL });
-  const N = 4, all = []; let left = N; for (let k = 0; k < N; k++) new Worker(__filename, { workerData: jobs.filter((_, i) => i % N === k) }).on('message', r => { all.push(...r); if (!--left) report(all); });
+  const N = 3, all = []; let left = N; for (let k = 0; k < N; k++) new Worker(__filename, { workerData: jobs.filter((_, i) => i % N === k) }).on('message', r => { all.push(...r); if (!--left) report(all); });
   const report = a => { let bad = 0; for (const lv of ['Easy', 'Medium', 'Hard']) for (const m of modes) { const r = a.filter(x => x.map === lv && x.mode === m), won = r.filter(x => x.home >= x.goal); if (won.length < r.length) bad++;
-    console.log(`${lv.padEnd(7)}${m.padEnd(10)} reached the number ${won.length}/${r.length}  secs ${r.map(x => x.secs).join(' ')} (clock ${r[0].clock})  eaten+bones ${r.map(x => x.gone + '+' + x.bones).join(' ')}  born ${r.map(x => x.born).join(' ')}  regrown ${r.map(x => x.regrown).join(' ')}  stall ${Math.max(...r.map(x => x.stall))}  ${r[0].power}`); }
+    console.log(`${lv.padEnd(7)}${m.padEnd(10)} reached the number ${won.length}/${r.length}  secs ${r.map(x => x.secs).join(' ')} (clock ${r[0].clock})  eaten+bones ${r.map(x => x.gone + '+' + x.bones).join(' ')}  born ${r.map(x => x.born).join(' ')}  regrown ${r.map(x => x.regrown).join(' ')}  stall ${Math.max(...r.map(x => x.stall))}  walls mixed ${r.map(x => x.mixed).join(' ')} cleared ${r.map(x => x.plans).join(' ')}  ${r[0].power}`); }
     console.log(bad ? bad + ' rows fell short' : 'every round could be finished'); };
 }

@@ -215,6 +215,60 @@
         pushes++; if (env.moved) env.moved(i, to);
         return "moved";
       },
+      // ---------- a wall that moves on every bump (Dec 29, only where the engine sets env.bump; Persephone first) ----------
+      // Kelly: "They should move every time you bump into them so you can reposition them." AI assumptions: straight on if there is room;
+      // if not, sideways; if not that either, the shepherd hops over it and it takes the square he stood on. A wall may stand in the way of
+      // a goat or the pen for a while, but only where some later bumps can clear it again, so a round can always be finished.
+      // The check: "good" = the shepherd reaches everything, and every goat has its way home, that they would have with no movable walls at
+      // all. A bump is allowed when the map is good after it, or when bumping one of the walls some more makes it good (tried out here first).
+      _fill(starts, pass) { const seen = new Uint8Array(W * H), q = []; for (const s of starts) if (!seen[s]) { seen[s] = 1; q.push(s); }
+        while (q.length) { const c = q.pop(), x = c % W; for (const n of [x ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) if (n >= 0 && n < W * H && !seen[n] && pass(n)) { seen[n] = 1; q.push(n); } } return seen; },
+      _put(from, to) { const g = env.grid(), b = at.get(from); at.delete(from); g[from] = b.under; at.set(to, { under: g[to] }); g[to] = "wall"; },
+      _ways(hi, some) { const homes = env.homes(), hs = new Set(homes), dyn = i => !!(env.maybeOpen && env.maybeOpen(i));
+        const w = { R: P._fill([hi], i => hs.has(i) || (env.heroPass(i) && !dyn(i))) }; if (some && !some(w)) return null;   // out early: he can't reach something
+        w.G = P._fill(homes, i => hs.has(i) || (env.goatPass(i) && !dyn(i))); w.L = env.link ? env.link() : true; return w; },
+      _plan0(hi) {   // what must stay possible: how things would be with every movable wall lifted out
+        const g = env.grid(), ws = [...at]; for (const [i, b] of ws) g[i] = b.under; const base = P._ways(hi); for (const [i] of ws) g[i] = "wall";
+        return { base, keys: [...new Set([...env.keys(), ...env.homes()])], goats: env.goatTiles() }; },
+      _good(hi, C) { const w = P._ways(hi, w => C.keys.every(k => !C.base.R[k] || w.R[k]) && C.goats.every(t => !C.base.R[t] || w.R[t])); return !!w && C.goats.every(t => !C.base.G[t] || w.G[t]) && (!C.base.L || w.L); },
+      // where the wall at i would go if bumped along (dx, dy) by a shepherd standing at hi: a list, best first
+      _spots(i, dx, dy, hi, busy) { const d = dy * W + dx, s = dx ? W : 1, y = (hi / W) | 0, x = hi % W, side = env.lean && env.lean(dx, dy) < 0 ? [-s, s] : [s, -s];
+        return [{ to: i + d }, { to: i + side[0] }, { to: i + side[1] }, { to: hi, hop: true }].filter(o => { const tx = o.to % W, ty = (o.to / W) | 0; return tx > 0 && ty > 0 && tx < W - 1 && ty < H - 1 && !at.has(o.to) && env.floorOK(o.to) && !busy(o.to, o.hop); }); },
+      // can bumping one wall, some number of times, make the map good again? The bumps it takes, or null
+      rescue(hi, C) {
+        const w0 = P._good(hi, C); if (w0) return []; const goats = new Set(C.goats), keys = new Set(env.keys()), busy = (t, hop) => keys.has(t) || (goats.has(t) && !hop);
+        const last = P._last, order = [...at.keys()].sort((a, b) => (b === last) - (a === last));
+        for (const w of order) {
+          const seen = new Set(), q = [{ pos: w, hi, path: [] }]; let tries = 0;
+          for (let k = 0; k < q.length && tries < 160; k++) { const n = q[k]; if (n.pos !== w) P._put(w, n.pos);
+            const hs = P._hs || (P._hs = new Set(env.homes())), R = P._fill([n.hi], i => hs.has(i) || (env.heroPass(i) && !(env.maybeOpen && env.maybeOpen(i)))), next = []; let found = null, id = n.pos + ":"; const faces = N4.filter(([dx, dy]) => { const f = n.pos - dx - dy * W; return R[f] && f >= 0; }); id += faces.map(f => f.join()).join("|");
+            if (!seen.has(id)) { seen.add(id);
+              for (const [dx, dy] of faces) { const f = n.pos - dx - dy * W; if (at.has(f) || !env.heroPass(f)) continue; const o = P._spots(n.pos, dx, dy, f, busy)[0]; if (!o) continue; tries++;
+                const nh = o.hop ? n.pos : f; P._put(n.pos, o.to); if (P._good(nh, C)) found = [...n.path, { wall: n.pos, from: f, d: [dx, dy] }]; P._put(o.to, n.pos);
+                if (found) break; next.push({ pos: o.to, hi: nh, path: [...n.path, { wall: n.pos, from: f, d: [dx, dy] }] }); } }
+            if (n.pos !== w) P._put(n.pos, w); if (found) return found; q.push(...next); }
+        }
+        return null;
+      },
+      plan() { const h = env.hero(), hi = (h.y | 0) * W + (h.x | 0); if (slides.length) return null; const C = P._plan0(hi), r = P.rescue(hi, C); if (r) return r;   // for the tests' player
+        const R = P._ways(hi).R, keys = new Set(env.keys()), gs = new Set(C.goats);
+        for (const w of [...at.keys()]) for (const [ex, ey] of N4) { const f = w - ex - ey * W; if (!R[f] || at.has(f) || !env.heroPass(f)) continue; const o = P._spots(w, ex, ey, f, (t, hop) => keys.has(t) || (gs.has(t) && !hop))[0]; if (!o) continue; P._put(w, o.to); const q = P.rescue(o.hop ? w : f, C); P._put(o.to, w); if (q) return [{ wall: w, from: f, d: [ex, ey] }, ...q]; }
+        return null; },
+      tryBump(i, dx, dy) {
+        if (slides.length) return "busy";
+        const h = env.hero(), hi = (h.y | 0) * W + (h.x | 0), keys = new Set(env.keys()); let body = false;
+        const spots = P._spots(i, dx, dy, hi, (t, hop) => { if (keys.has(t)) return true; if (hop) return !(env.canClear ? env.canClear(t, dx, dy) : true); if (!P.free(t)) { body = body || P.free(t, true); return true; } return false; });
+        const C = spots.length && P._plan0(hi); P._last = null;
+        // second look, when no spot passes: it may take one more bump of this wall and then some of another
+        const again = (w, nh) => { const R = P._ways(nh).R, gs = new Set(C.goats); for (const [ex, ey] of N4) { const f = w - ex - ey * W; if (!R[f] || at.has(f) || !env.heroPass(f)) continue; const o = P._spots(w, ex, ey, f, (t, hop) => keys.has(t) || (gs.has(t) && !hop))[0]; if (!o) continue;
+          P._put(w, o.to); const ok = !!P.rescue(o.hop ? w : f, C); P._put(o.to, w); if (ok) return true; } return false; };
+        for (const deep of [false, true]) for (const o of spots) { const nh = o.hop ? i : hi; P._put(i, o.to); P._last = o.to; const ok = deep ? again(o.to, nh) : !!P.rescue(nh, C); P._put(o.to, i); if (!ok) continue;
+          const g = env.grid(), b = at.get(i); if (o.hop && env.clear) env.clear(o.to, dx, dy);
+          at.delete(i); at.set(o.to, { under: g[o.to] }); g[o.to] = "wall"; slides.push({ from: i, to: o.to, t: 0, under: b.under });
+          pushes++; P.how[o.hop ? "hop" : o.to === i + dy * W + dx ? "on" : "side"]++; if (o.hop && env.hop) env.hop(i % W + .5, ((i / W) | 0) + .5); if (env.moved) env.moved(i, o.to); return "moved"; }
+        P.how.stuck++; if (spots.length) { refused++; return "refused"; } return body ? "body" : "blocked";
+      },
+      how: { on: 0, side: 0, hop: 0, stuck: 0 },
       // finish every slide at once (tests, and engines that rebuild the map)
       settle() { while (slides.length) { const s = slides.shift(), g = env.grid(); if (!s.open && g[s.from] === "wall" && !at.has(s.from)) g[s.from] = s.under; } },
       step(dt) {
@@ -251,7 +305,7 @@
           if (dx) { h.y += (hy + .5 - h.y) * k; h.vy *= 1 - k; } else { h.x += (hx + .5 - h.x) * k; h.vx *= 1 - k; } }
         hold += dt;
         if (hold < K.hold) return;
-        const res = P.tryPush(i, dx, dy);
+        const res = env.bump ? P.tryBump(i, dx, dy) : P.tryPush(i, dx, dy);
         if (res === "moved") { hold = 0; holdI = -1; if (env.pop) env.pop(h.x + dx * .6, h.y + dy * .6, "push!"); return; }
         if (res === "busy") { hold = K.hold * .5; return; }   // still sliding from the last push: lean on
         if (res === "body") { hold = K.hold * .4; }          // a goat or creature in the way: try again when it moves
