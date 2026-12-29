@@ -70,7 +70,8 @@
   const $ = id => document.getElementById(id), G = () => window.GAME || {};
   const cardUp = () => { const o = $("overlay"); return !!o && !o.hidden; };
   const cardButtons = () => cardUp() ? [...document.querySelectorAll("#overlay button,#overlay a.next:not(.gng-out)")].filter(b => !b.disabled && b.getClientRects().length) : [];
-  const mode = () => cardUp() ? "card" : paused ? "paused" : G().state === "open" ? "open" : G().pauseCard ? "note" : G().state === "play" ? "play" : "wait";
+  const mode = () => cardUp() ? "card" : paused ? "paused" : G().state === "open" ? "open" : G().pauseCard || ending() ? "note" : G().state === "play" ? "play" : "wait";
+  const ending = () => !!(v2() && v2().ending);      // the scene at the pen when a round is over; "Keep going" ends it
   const skippable = () => !!(v2() && v2().skipIntro && v2().intro);      // an intro that only a button called Skip intro may end
   const text = id => { const e = $(id); return e && !e.hidden ? e.textContent.trim() : ""; };
 
@@ -113,7 +114,7 @@
     const goats = G().goats || [], n = s => goats.filter(g => g.st === s).length;
     const m = { mode: mode(), title: text("ovTitle"), text: text("ovText"), pick: text("pickLabel"),
       buttons: cardButtons().map(b => ({ label: b.textContent.trim(), on: b.classList.contains("on") })),
-      saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || ""), intro: skippable(), finish: !!(v2() && v2().canFinish) };
+      saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || ""), intro: skippable(), ending: ending(), finish: !!(v2() && v2().canFinish) };
     root.classList.toggle("gng-card", m.mode === "card"); mark();
     if (m.mode !== "card") { m.title = m.text = m.pick = ""; }
     if (m.mode !== "play" && finger) stick(0, 0);

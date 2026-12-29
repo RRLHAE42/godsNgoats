@@ -25,7 +25,8 @@ s = s.replace("Keyboard: arrow keys or WASD, 1 2 3 picks a map, R restarts. Phon
 nav = out / "nav.js"
 if nav.exists() and gid == "persephone-a":      # the website's menu isn't in the app; the page keeps the two styles the level used from it
     nav.unlink(); s = s.replace('<script src="../nav.js"></script>\n', "").replace("</style>", ".chip[hidden]{display:none!important}\n.card .brandmark{display:block;width:130px;height:auto;margin:0 0 4px}\nbody.phone .card .brandmark{width:70px;margin:0 0 2px}\n@media(max-width:640px){.card .brandmark{width:90px;margin:0 auto 4px}}\n</style>")
-if nav.exists() and gid == "persephone-b":      # its Menu stays; the part that hid our test notes isn't needed, since they are out
+NEW = gid not in ("goat-tilt", "persephone-a")      # the levels with their own way in for the controller
+if nav.exists() and NEW:      # its Menu stays; the part that hid our test notes isn't needed, since they are out
     n = nav.read_text(); i = n.index("// The Menu button on every level"); nav.write_text("window.GNG_PLAYER = true;\ndocument.documentElement.classList.add(\"player\");\n" + n[i:])
     s, k = re.subn(r" Keyboard: arrow keys or WASD[^<]*", "", s); assert k == 1
     s, k = re.subn(r'(id="nextGod"[^>]*>)[^<]*', r"\1", s); assert k == 1
@@ -35,7 +36,7 @@ if t.exists(): t.write_text(re.sub(r'\b(?:rule|note|src):\s*"(?:[^"\\]|\\.)*",?'
 g = out / gid / "game.js"
 def swap(a, b):
     t = g.read_text(); assert t.count(a) == 1, (gid, a, t.count(a)); g.write_text(t.replace(a, b))
-if gid != "persephone-b":     # the app's own two hooks for the older games: let go of the last tilt when the maze changes screens
+if not NEW:     # the app's own two hooks for the older games: let go of the last tilt when the maze changes screens
     seen = "tiltSeen = false; "
     swap("async function askTilt() {", 'addEventListener("gng-moved", () => { tiltBase = null; ' + seen + "input.tx = input.ty = input.sx = input.sy = 0; });\nasync function askTilt() {")
 if gid == "goat-tilt":        # the oldest one can't be paused or steered from outside, so its copy gets a pause and a way in
@@ -43,13 +44,17 @@ if gid == "goat-tilt":        # the oldest one can't be paused or steered from o
     swap("say(\"Walk up to a goat to gather it.\");", "layout(); say(\"Walk up to a goat to gather it.\");")
     swap('if (state === "play") step(dt);', 'if (state === "play" && !window.levelPaused) step(dt);')
     swap("function moveInput() {", 'addEventListener("levelresume", () => { tiltBase = null; });\nwindow.GNG_RAW = { stick(x, y) { input.sx = x; input.sy = y; } };\nfunction moveInput() {')
-if gid == "persephone-b":     # what it only needed on its test page
+if NEW:     # what it only needed on its test page
     s = g.read_text(); s, k = re.subn(r"(?m)^const onClaude = .*$", "const onClaude = false;", s); assert k == 1
     s, k = re.subn(r"(?m)^if \(onClaude\) try \{.*$", "", s); assert k == 1
     for a, b in ((" in its Permissions menu on claude.ai", ""), (" claude: onClaude,", "")): assert s.count(a) == 1, a; s = s.replace(a, b)
     assert s.count('"or hold Enter"') == 2; s = s.replace('"or hold Enter"', '"on your phone"')      # on the TV the button is on the controller
+    a = "ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`;"      # the ending's second line ran off the right edge on a TV
+    if a in s: s = s.replace(a, a + " { const w = ctx.measureText(small).width; if (w > room) { f2 *= room / w; ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; } }")
+    else: print("note: the ending's second line is written another way in", gid)
     g.write_text(s.replace("onClaude", "onTestPage"))
-    l = out / gid / "levels.js"; t = l.read_text(); t, k = re.subn(r" \([A-Z]\w+'s words\)", "", t); assert k >= 1; l.write_text(t)
+    l = out / gid / "levels.js"; assert ".when" not in g.read_text()      # when: "..." only tells a reader when a line is said
+    l.write_text(re.sub(r'\bwhen:\s*"(?:[^"\\]|\\.)*",?', "", l.read_text()))
 for p in out.rglob("*.js"):
     subprocess.run(["node", terser, str(p), "--format", "beautify=true,comments=false,max_line_len=200", "-o", str(p)], check=True)
 if len(sys.argv) > 5:                             # what the game asked for while all its maps were played (tests/seen), so nothing else is carried

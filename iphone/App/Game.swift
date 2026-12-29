@@ -12,7 +12,7 @@ struct Moment: Equatable {
     var saved = 0, total = 0, follow = 0, faint = 0, lost = 0
     var season = ""
     /// An intro that only a button called "Skip intro" ends, and a round that can be finished with fewer goats.
-    var intro = false, canFinish = false
+    var intro = false, canFinish = false, ending = false
 
     init() {}
     init(_ d: [String: Any]) {
@@ -24,7 +24,7 @@ struct Moment: Equatable {
         }
         saved = n("saved"); total = n("total"); follow = n("follow"); faint = n("faint"); lost = n("lost")
         season = d["season"] as? String ?? ""
-        intro = (d["intro"] as? NSNumber)?.boolValue ?? false; canFinish = (d["finish"] as? NSNumber)?.boolValue ?? false
+        ending = (d["ending"] as? NSNumber)?.boolValue ?? false; intro = (d["intro"] as? NSNumber)?.boolValue ?? false; canFinish = (d["finish"] as? NSNumber)?.boolValue ?? false
     }
 }
 

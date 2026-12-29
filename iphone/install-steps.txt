@@ -35,4 +35,5 @@ Play on the TV
 
 How to steer
 - On the TV, all the games work the same way: the arrows or the joystick walk, and holding Run makes you hurry. You don't tilt the phone.
+- On the iPhone alone, Persephone B and Hades: hold the phone sideways and use the arrows or the joystick on the screen.
 - On the iPhone alone, Goat Tilt and Persephone A: hold the phone sideways and tilt it, or drag a finger on the maze.

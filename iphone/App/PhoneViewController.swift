@@ -276,7 +276,7 @@ final class PhoneViewController: UIViewController {
 
     private func feel(_ old: Moment, _ new: Moment) {
         guard new.mode == .play || new.mode == .note, old.mode == .play || old.mode == .note else { return }
-        if new.mode == .note && old.mode == .play { notice.notificationOccurred(.warning) }
+        if new.mode == .note && old.mode == .play { notice.notificationOccurred(new.ending ? .success : .warning) }
         else if new.saved > old.saved { notice.notificationOccurred(.success) }
         else if new.lost > old.lost { notice.notificationOccurred(.error) }
         else if new.season != old.season { heavy.impactOccurred() }
