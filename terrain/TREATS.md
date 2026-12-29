@@ -1,6 +1,6 @@
 # Gods N Goats: treats and power-ups, the rules
 
-December 28, 2026. Built in Persephone first (branch `persephone-treats`, repo RRLHAE42/godsNgoats). No other god, the app or the live site has it: that waits until Kelly has tried it. Everything not in quotes is an "AI assumption".
+December 28, 2026. Updated December 29 with the new floors, pens and Kelly's play notes. Built in Persephone first (branch `persephone-treats-floors-pens`, repo RRLHAE42/godsNgoats). No other god, the app or the live site has it: that waits until Kelly has tried it. Everything not in quotes is an "AI assumption".
 
 **Kelly's words**
 - "movable walls should reveal things like goat treats and power ups"; "make it so that the goats don't just inherently follow you? You have to have enough treats."
@@ -8,12 +8,14 @@ December 28, 2026. Built in Persephone first (branch `persephone-treats`, repo R
 - "when the goats eat the pomegranates, um, they turn into the little skeleton goats and run off the map, and so they end up in Hades level." "You can't save them, they just wander his map." "And it should explain the myth when that happens, at least for the first time it happens."
 - "the map should still prompt you to try to get the same number of goats as you started with." "you'll need to be able to go to the pen and pull them out to make more goats if you need to."
 - "I kind of want the shrines to be four blocks like the pen."
+- Dec 29: "I kinda like the play on the carrots. I feel like you need to refine them feeding them the carrots, but I can do that in a beat in the animation. For now, add a little -1 when they eat your carrot, just the same way you did the +1 when you pick it up. I like the pomegranate thing."
+- Dec 29: "I feel like the flower crown should go on your head when you pick it up, and I feel like the flower crown should make it so that goats will follow you even without carrots."
 
 ## Shared by every god (terrain/treats.js)
 1. One treat wins one goat, for good. If it drops off or faints, touch it and it comes, free. A goat pulled away from a monster, or made by a god, is won already.
 2. Every movable wall hides something: a treat, two treats, or one of that god's power-ups.
 3. A few treats lie in the open. With an empty bag and none showing, one grows back after 10 seconds, so nobody can get stuck.
-4. Power-ups wait in the bag and go off by themselves at the moment they help. No button.
+4. Power-ups wait in the bag and go off by themselves at the moment they help. No button. One marked `wear: true` (the flower crown) starts when it's picked up; `free: true` means goats follow without a treat while it runs.
 5. The lesson: one goat stands with its nose to the first movable wall and butts it. Push, a treat pops out, that goat follows.
 6. The bar shows the number of treats, then the power-ups waiting or running.
 
@@ -21,7 +23,7 @@ December 28, 2026. Built in Persephone first (branch `persephone-treats`, repo R
 
 ## Persephone
 - **Treat:** a carrot. Long and orange, so it can't pass for a pomegranate.
-- **Flower crown:** goes off when you first run with goats. 12 seconds: nobody is scared, nobody drops off.
+- **Flower crown:** goes on the shepherd's head when he picks it up, and starts then. Any goat he reaches follows, no carrot needed. Kelly, Dec 29: "I feel like the flower crown should go on your head when you pick it up, and I feel like the flower crown should make it so that goats will follow you even without carrots." AI assumptions: 12 seconds, goats that join stay won, nobody is scared and nobody drops off while it's on.
 - **Narcissus:** goes off when your goats near the Siren. 12 seconds: she stares at it and stops singing.
 - **Demeter's wheat:** goes off at the next season. The goats with you don't faint.
 - **Pomegranates:** a goat goes for one from a square away. Two on Easy, three on Medium, four on Hard, never on the only way home. The myth is told the first time in each game, with the clock stopped; later ones only show a tag.
@@ -40,3 +42,11 @@ Carrot, flower crown, narcissus, Demeter's wheat, four-block shrine (summer and 
 `treats-static.cjs` (maps are sound) and `treats-play.cjs` (plays every map: normal, no walls pushed, treats wasted, two goats lost, all but one lost; `REAL=thumb` or `REAL=keys` uses the real controls).
 
 Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this file.
+
+## Pens, fences, gate and shrine (terrain/pens.js, Dec 29)
+- Low-fidelity stand-ins until Kelly draws the final ones: ten pictures per season in terrain/art/pens/. Same names, square, any size.
+- The pen is two by two inside; its fence stands in the blocks around it. The gate is one block, on the right side at the top.
+- The gate opens by itself when the shepherd, or a goat with him, is about a block away, and shuts behind. It is drawn under everybody, so it never covers him.
+- AI assumption, Kelly hasn't picked: the open gate lies flat. To slide it instead, change `GATE` to "slide" in terrain/pens.js.
+- The shepherd can hop the fence beside the gate, as he hops any fence. Goats go round by the gate.
+- Hades keeps his own pen, fence and shrine for now; he has the new floors.

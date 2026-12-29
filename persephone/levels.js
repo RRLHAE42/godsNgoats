@@ -58,7 +58,7 @@ window.LEVELS = [
       "##############################################",
       "####...#.....#....#...mmm.#...#......#......g#",
       "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#.OO.I..#",
-      "#PP..#..gI...#..SS..#..E....#..g#SS....OO.#.##",
+      "#PPF.#..gI...#..SS..#..E....#..g#SS....OO.#.##",
       "####.#.#.###.#.#..I.###.#I#.###.#.X.#I...X#.##",
       "####...#.....g....g...#...#...F.....#..#M...g#",
       "##############################################"
@@ -76,7 +76,7 @@ window.LEVELS = [
       "####################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.#",
       "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#####.#.###.#SS#.I.OOOO.I.#.#.#",
-      "#PP..#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#",
+      "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#",
       "####.#.#.###.#.#..I.###.#I#.###.#..#.#.###.#.#.I##..#.#.....#.##.#.#",
       "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g.#",
       "####################################################################"
@@ -94,7 +94,7 @@ window.LEVELS = [
       "####################################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.....#....#...mmm#",
       "#PP.@..#.###.#.#SS#.#.###.#.I.X.#SS#.#####.#.###.#SS#.I.OOOO.I.#.#.###.#.I..#.#.####",
-      "#PP..#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#...#..F...I....#",
+      "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#...#..F...I....#",
       "####.#.#.###.#.#..I.###.#I#.###.#..#.#.###.#.#.I##..#.#.....#.##.#.###.#.#..#.###.##",
       "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g..g....#..g...#.X#",
       "####################################################################################"
@@ -124,7 +124,8 @@ window.STORY = {
 // ============================================================
 //  TREATS AND POWER-UPS (Dec 28). The shared rules are in ../terrain/treats.js; take out a level's `treats` block to switch them off.
 //  Kelly: "So power ups should be God and level specific." So these three come from Persephone's own story (AI assumption):
-//   crown      she was picking flowers in a meadow. Run with your goats for 12 s: nobody is scared and nobody drops off.
+//   crown      she was picking flowers in a meadow. It goes on the shepherd's head when he picks it up. For 12 s any goat he reaches follows, no carrot needed (Kelly, Dec 29),
+//              running scares nobody and nobody drops off (AI assumption).
 //   narcissus  the flower that lured her. The Siren stares at it for 12 s and stops singing.
 //   wheat      her mother Demeter's. The next time the season turns, the goats with you don't faint.
 //  Treat: a carrot (AI assumption): long, orange and green-topped, so nobody mixes it up with a round red pomegranate.
@@ -149,7 +150,7 @@ window.STORY = {
 window.TREATS = {
   name: "carrot", art: "art/treats/carrot.svg", scent: "#e8862a",
   powers: {
-    crown: { name: "Flower crown", art: "art/treats/flower-crown.svg", secs: 12, tag: "Flower crown!" },
+    crown: { name: "Flower crown", art: "art/treats/flower-crown.svg", secs: 12, tag: "Flower crown!", wear: true, free: true },
     narcissus: { name: "Narcissus", art: "art/treats/narcissus.svg", secs: 12, tag: "Ooh, pretty!" },
     wheat: { name: "Demeter's wheat", art: "art/treats/wheat.svg", secs: 0, tag: "Still standing!" }
   }
@@ -209,7 +210,7 @@ window.SPEECH = {
     // treats and power-ups (Dec 28), all AI assumptions
     wall: { who: "goat", face: "blank", text: ["Sniff. Sniff.", "Lunch is in the wall."], when: "you come near the first goat, nose to the first movable wall" },
     snub: { who: "goat", face: "blank", text: ["No snack?", "Then no goat."], when: "the first time you reach a goat with no treat" },
-    crown: { who: "storyteller", text: ["Persephone's flower crown.", "Run with your goats. They won't mind."], when: "you find it" },
+    crown: { who: "storyteller", text: ["Persephone's flower crown.", "Goats follow you, no carrots needed."], when: "you find it" },
     narcissus: { who: "storyteller", text: ["A narcissus. The Siren", "can't look away from one."], when: "you find it" },
     warn: { who: "persephone", face: "plain", text: ["Not the pomegranates!", "Trust me on this one."], when: "you first come near a pomegranate, in summer" },
     myth1: { who: "storyteller", text: ["Persephone once ate pomegranate seeds", "down in the underworld."], when: "the first goat that eats one (the game waits)" },

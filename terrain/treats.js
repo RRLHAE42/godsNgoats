@@ -16,6 +16,10 @@
 //   4. Some treats lie in the open. If your bag is empty, no treat is showing and a goat still wants one, one grows back at the
 //      nearest open spot after `regrow` seconds, so a level can always be finished.
 //   5. Power-ups wait in your bag and go off by themselves at the moment they help. No button. The engine calls use(id) there.
+//      A power marked wear: true goes on the shepherd the moment it is picked up, and starts then (a second one starts its time
+//      again). A power marked free: true lets any goat you reach follow without a treat while it runs; those goats stay won.
+//      Kelly, Dec 29: "the flower crown should go on your head when you pick it up, and I feel like the flower crown should make
+//      it so that goats will follow you even without carrots."
 //
 //  A level's block:  treats: { open: [[x, y], ...], hide: { "x,y": "treat" | "treat2" | "<power id>" }, sniff: { goat: [x, y], wall: [x, y], push: [1, 0] }, regrow: 10 }
 //  A god's block:    window.TREATS = { art, name, powers: { id: { name, art, secs, tag, line } } }   (secs 0 = used up at once)
@@ -32,7 +36,7 @@ window.TERRAIN.treats = function (env) {
   let bag = 0, grow = null, bump = 0, empty = 0, snubT = 0;
   for (const i of openSpots) items.set(i, { kind: "treat", n: 1, age: 9 });
   const isPower = k => !!(G.powers && G.powers[k]);
-  const stat = { found: 0, eaten: 0, regrown: 0, used: [] };
+  const stat = { found: 0, eaten: 0, free: 0, regrown: 0, used: [] };
   const TR = {
     items, hidden, held, live, stat, sniff: S, get bag() { return bag; }, set bag(v) { bag = v; }, get grow() { return grow; },
     // tiles a wall may not slide onto, and that must stay in reach (hand these to pushWalls' keys)
@@ -48,13 +52,15 @@ window.TERRAIN.treats = function (env) {
     // the shepherd is beside a goat that isn't won yet: true if it ate and now follows
     feed(g) {
       if (g.won) return true;
-      if (bag > 0) { bag--; g.won = true; bump = .5; stat.eaten++; fly.push({ g, t: 0, x: env.hero().x, y: env.hero().y - .5 }); env.pop(g.x, g.y, "crunch!"); if (env.sound) env.sound("eat"); return true; }
+      if (TR.free()) { g.won = true; stat.free++; env.pop(g.x, g.y, "ooh, flowers!"); return true; }   // no treat spent, so no -1
+      if (bag > 0) { bag--; g.won = true; bump = .5; stat.eaten++; fly.push({ g, t: 0, x: env.hero().x, y: env.hero().y - .5 }); env.pop(g.x, g.y, "\u22121"); env.pop(g.x, g.y - .5, "crunch!");   /* Kelly, Dec 29: a little -1, like the +1 on pickup */ if (env.sound) env.sound("eat"); return true; }
       if (S && !S.done && g.sniffs) return false;   // busy sniffing the wall
       if ([...items].some(([i, o]) => o.kind === "treat" && Math.hypot(mid(i).x - g.x, mid(i).y - g.y) < 2.5)) return false;   // it has seen the one on the ground
       g.face = Math.sign(g.x - env.hero().x) || -g.face; empty = .8;
       if (snubT <= 0) { snubT = 3; env.pop(g.x, g.y, "hmph"); if (env.snub) env.snub(g); }
       return false;
     },
+    free: () => Object.keys(live).some(id => live[id] > 0 && G.powers[id].free),
     has: id => held.includes(id), on: id => (live[id] || 0) > 0, left: id => live[id] || 0,
     // the engine's moment for a power-up: running already, or one in the bag that now goes off
     use(id, x, y) {
@@ -72,6 +78,7 @@ window.TERRAIN.treats = function (env) {
         if (it.age > .4 && Math.hypot(h.x - c.x, h.y - c.y) < .6) {   // seen first, then picked up by walking over it
           items.delete(i); bump = .5; stat.found++;
           if (it.kind === "treat") { bag += it.n; env.pop(c.x, c.y, "+" + it.n); if (env.sound) env.sound("treat"); }
+          else if (G.powers[it.kind].wear) { live[it.kind] = 0; held.push(it.kind); TR.use(it.kind, h.x, h.y - .3); if (env.gotPower) env.gotPower(it.kind, G.powers[it.kind]); }
           else { held.push(it.kind); const P = G.powers[it.kind]; env.pop(c.x, c.y, P.name); if (env.sound) env.sound("power"); if (env.gotPower) env.gotPower(it.kind, P); }
         } }
       const want = env.goats().some(g => TR.wants(g)), showing = [...items.values()].some(o => o.kind === "treat");

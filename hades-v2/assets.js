@@ -10,9 +10,7 @@
 //   inside:  the inside walls of rows 2 and 4 (AI assumption: also rows 1, 3 and 5 left of column 5, which the design leaves out)
 //   lane:    a wall alone in a lane, rows 1, 3 and 5 from column 5 on: thorn hedge alone, leaf hedge with Persephone
 //   columns: the X squares
-//  The ground (ash-floor-v2, hardened and pink lava) is the shared terrain pack's, as in the Hades level now.
-//  Underworld mud has no picture yet (design: "Pictures still to make, use the labeled placeholder until then: Underworld mud"):
-//  mud: null draws the labeled stand-in in code.
+//  The ground is the new floor pack (terrain/floors.js, Dec 28): Ash path, Purple mud, Lava, Pink lava, Cooled lava.
 // ============================================================
 (() => {
   const W = "art/walls/";
@@ -21,15 +19,16 @@
     inside: ["wall-cracked", "wall-pomegranate", "wall-cracked", "wall-rivercoin", "wall-cracked", "wall-cerberus", "wall-cracked", "wall-lily"].map(n => W + n + ".png"),
     columns: ["col-fallen-ghost", "col-greenfire", "col-skullbone", "col-cerberus", "col-broken", "col-pomegranate", "col-lily", "col-green", "col-greenscroll"].map(n => W + n + ".png")
   };
-  const shared = { land: "underworld", floor: ["../terrain/art/ash-floor-v2.png"], fence: "art/fence-1.png", pen: "art/pen.png", mud: null, walls };
+  const shared = { land: "underworld", ground: { path: "ash-path" }, fence: "art/fence-1.png", pen: "art/pen.png", walls };
+  if (window.FLOORS) FLOORS.preload(["underworld-mud", "lava", "pink-lava", "cooled-lava"]);
   window.ASSETS = {
     alone: Object.assign({}, shared, {
-      lane: "art/hedge-thorns.png", lava: "art/lava.png", shrine: "art/shrine.png",
+      lane: "art/hedge-thorns.png", shrine: "art/shrine.png",
       river: { small: "art/pond-small.png", medium: "art/pond-medium.png", large: "art/pond-large.png" },
       tint: "rgba(40,0,30,0.06)"
     }),
     together: Object.assign({}, shared, {
-      lane: "art/hedge-leaves.png", lava: "../terrain/art/hardened-lava.png", lavaPink: "../terrain/art/pink-lava.png", shrine: "art/shrine-p.png",
+      lane: "art/hedge-leaves.png", shrine: "art/shrine-p.png",
       river: { small: "art/pond-small-p.png", medium: "art/pond-medium-p.png", large: "art/pond-large-p.png" },
       tint: "rgba(255,120,190,0.05)"
     }),

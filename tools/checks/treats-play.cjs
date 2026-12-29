@@ -38,9 +38,10 @@ const bot = ({ lv, mode, limit, seed, real }, g0) => {
     if (pushing && c === pushing.e) { v = pushing.d; pushT += dt; if (pushT > 4) { bad.add(pushing.e + ':' + pushing.w); pushT = 0; re = 0; } }
     else if (hold) v = [0, 0]; else { pushT = 0; const n = path[Math.min(k + 1, path.length - 1)], dx = n % W + .5 - h.x, dy = ((n / W) | 0) + .5 - h.y, m = Math.hypot(dx, dy); if (m > .08) v = [dx / m, dy / m]; }
     if (!real) { GNG.setStick(v[0] * .85, v[1] * .85); if (G.myth) G.tapMyth(); }
-    else if (real === 'thumb') {   // a thumb on the left half: down where it likes, pushed most of the way
-      const X = 150, Y = 250, on = v[0] || v[1]; if (G.stop || G.myth) { if (down) { g0.touch('pointerup', X, Y); down = false; } g0.touch('pointerdown', 700, 200); g0.touch('pointerup', 700, 200); }
-      else if (on) { if (!down || !G.stick) { g0.touch('pointerdown', X, Y); down = true; } const r = G.stick ? G.stick.r : 50; g0.touch('pointermove', X + v[0] * r * .85, Y + v[1] * r * .85); } else if (down) { g0.touch('pointerup', X, Y); down = false; }
+    else if (real === 'thumb') {   // a thumb on the arrows (v2/pad.js), slid to the way it wants to go; a tap elsewhere goes on past a stop
+      const GNG_PAD = g0.win.GNG_PAD, z = g0.zone(), at = GNG_PAD.spots.pad || GNG_PAD.spots, fire = (t, x, y) => (z._l[t] || []).forEach(f => f({ pointerId: 5, clientX: x, clientY: y, preventDefault() {}, stopPropagation() {} })), on = v[0] || v[1];
+      if (G.stop || G.myth) { if (down) { fire('pointerup', at.x, at.y); down = false; } g0.touch('pointerdown', 700, 200); g0.touch('pointerup', 700, 200); }
+      else if (on && GNG_PAD.mode === 'play') { const X = at.x + v[0] * 60, Y = at.y + v[1] * 60; if (!down) { fire('pointerdown', X, Y); down = true; } else fire('pointermove', X, Y); } else if (down) { fire('pointerup', at.x, at.y); down = false; }
     } else {   // arrow keys
       if (G.stop || G.myth) g0.key('keydown', ' '); const ks = [Math.abs(v[0]) > .35 ? (v[0] > 0 ? 'ArrowRight' : 'ArrowLeft') : '', Math.abs(v[1]) > .35 ? (v[1] > 0 ? 'ArrowDown' : 'ArrowUp') : ''], j = ks.join(); if (j !== lastKeys) { for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) if (!ks.includes(k)) g0.key('keyup', k); for (const k of ks) if (k) g0.key('keydown', k); lastKeys = j; }
     }
@@ -51,7 +52,7 @@ const bot = ({ lv, mode, limit, seed, real }, g0) => {
   GNG.releaseStick(); window.levelPaused = false; LEVELS[lv].time = clock0; const g = G.goats;
   return { map: LEVELS[lv].difficulty, mode, seed, secs: Math.round(t), clock: clock0, home: g.filter(o => o.st === 'saved').length, goal: G.goal, gone: g.filter(o => o.st === 'dead' && !o.run).length, bones: g.filter(o => o.run).length, born: g.filter(o => o.born).length, of: g.length, left: g.filter(o => !['saved', 'dead'].includes(o.st)).length, stall: +maxStall.toFixed(1), hiddenLeft: TR ? TR.hidden.size : null, regrown: TR ? TR.stat.regrown : null, wastes, power: power.join(' ') };
 };
-if (!isMainThread) { const { load } = require('./headless.cjs'); const out = []; for (const j of workerData) { const g = load(j.real === 'keys' ? { touch: false, w: 1280, h: 760, dpr: 1 } : { touch: true, dpr: 1 }); global.GAME = g.GAME; global.GNG = g.GNG; global.LEVELS = g.win.LEVELS; global.window = g.win; out.push(bot(j, g)); } parentPort.postMessage(out); }
+if (!isMainThread) { const { load } = require('./headless.cjs'); const out = []; for (const j of workerData) { const g = load(j.real === 'keys' ? { touch: false, w: 1280, h: 760, dpr: 1 } : { touch: true, dpr: 1, store: { gngPad: 'arrows-left' } }); global.GAME = g.GAME; global.GNG = g.GNG; global.LEVELS = g.win.LEVELS; global.window = g.win; out.push(bot(j, g)); } parentPort.postMessage(out); }
 else {
   const jobs = [], modes = (process.argv[2] || 'normal,nowalls,wasted,lose2,lose1left').split(','), seeds = Array.from({ length: +(process.env.SEEDS || 5) }, (_, i) => 11 + i * 211); for (const lv of [0, 1, 2]) for (const mode of modes) for (const seed of seeds) jobs.push({ lv, mode, seed, limit: 1500, real: process.env.REAL });
   const N = 4, all = []; let left = N; for (let k = 0; k < N; k++) new Worker(__filename, { workerData: jobs.filter((_, i) => i % N === k) }).on('message', r => { all.push(...r); if (!--left) report(all); });

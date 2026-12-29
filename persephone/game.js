@@ -51,7 +51,7 @@ const PUSH_ART = TERRAIN.kitArt(TERRAIN.kit.push.art); load(PUSH_ART);
 if (window.TREATS) { load(TREATS.art); for (const p of Object.values(TREATS.powers)) load(p.art); }
 let TR = null;
 const POM_ART = "art/treats/pomegranate.png", BONES = { stand: "art/bones/skeleton-stand.png", walk: ["art/bones/skeleton-walk-1.png", "art/bones/skeleton-walk-2.png"] };
-[POM_ART, BONES.stand, ...BONES.walk].forEach(load);
+[...PENS.files, POM_ART, BONES.stand, ...BONES.walk].forEach(load);
 const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
 const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(a.frames[f]); };
@@ -323,15 +323,15 @@ if (onClaude) try { Promise.resolve(window.claude.use("permissions")).then(p => 
 
 // the plain lines (AI assumption wording)
 const WHY = {
-  app: "Tilt needs Safari. Open this game in Safari to steer by tilting. The thumb stick still steers.",
-  denied: "Tilt wasn't allowed, so the thumb stick still steers. To ask again, reload this game (or close and reopen Safari) and pick Tilt.",
+  app: "Tilt needs Safari. Open this game in Safari to steer by tilting. Your thumb controls still steer.",
+  denied: "Tilt wasn't allowed, so your thumb controls still steer. To ask again, reload this game (or close and reopen Safari) and pick Tilt.",
   blocked: "Motion is blocked for this game. Allow motion in its Permissions menu on claude.ai, then pick Tilt again.",
-  silent: "No tilt is coming through in this browser, so the thumb stick still steers. Tilt needs Safari on an iPhone.",
+  silent: "No tilt is coming through in this browser, so your thumb controls still steer. Tilt needs Safari on an iPhone.",
   again: "Motion is allowed. Pick Tilt once more to turn it on.",
   play: "Motion is allowed. Tilt turns on when you tap a map to start.",
   asking: "Asking this phone for tilt…",
   wait: "Still checking this phone for tilt. Pick Tilt again in a moment.",
-  tvThumb: "On a TV, the thumb stick is still steering. To fly by tilting, pick Tilt above."
+  tvThumb: "On a TV, your thumb controls are still steering. To fly by tilting, pick Tilt above."
 };
 function failTilt(why) {
   tiltBusy = false; keepSteer("thumb"); input.tx = input.ty = 0;
@@ -511,12 +511,12 @@ function syncSteerUI() {
   document.head.append(st);
   const f = document.createElement("div"); f.className = "steer"; f.setAttribute("role", "radiogroup"); f.setAttribute("aria-label", "Steer");
   const t = document.createElement("span"); t.textContent = "Steer:"; f.append(t);
-  for (const [v, name] of [["thumb", "Thumb"], ["tilt", "Tilt"]]) {
+  for (const [v, name] of [["thumb", "Thumb controls"], ["tilt", "Tilt"]]) {
     const l = document.createElement("label"), i = document.createElement("input"); i.type = "radio"; i.name = "gngsteer"; i.value = v;
     // click, not change: a second tap on Tilt (after "Pick Tilt once more") must ask again
     i.addEventListener("click", () => setSteer(v)); l.append(i, document.createTextNode(name)); f.append(l); steerUI.push(i);
   }
-  const s = document.createElement("small"); s.textContent = "Thumb: a stick appears where you put your thumb on the left half. Tilt: tilt the phone to roll the shepherd (on a TV, turn on Playing on a TV)."; f.append(s);
+  const s = document.createElement("small"); s.textContent = "Thumb controls: pick arrows or a joystick, on the left or the right, below. Tilt: tilt the phone to roll the shepherd (on a TV, turn on Playing on a TV)."; f.append(s);
   steerWhy = document.createElement("p"); steerWhy.className = "why"; steerWhy.setAttribute("role", "status"); steerWhy.hidden = true; f.append(steerWhy);
   const tv = nav.querySelector(".tvmode"), top = nav.querySelector(".top");
   if (tv) tv.before(f); else if (top) top.after(f); else nav.prepend(f);
@@ -531,8 +531,8 @@ function steerNote() {
   const n = $("controlsNote"); if (!n) return;
   const tilt = steerMode() === "tilt" && isPhone();
   n.textContent = tilt && tiltLive() ? (TERRAIN.steer ? TERRAIN.steer.how() : "Tilt phone to steer.")
-    : tilt ? "Tilt is picked. It turns on when you tap a map to start; if no tilt comes through, the thumb stick steers."
-    : isPhone() ? "Put your thumb down on the left half of the maze and push to walk. Push to the edge to run. Tilt is in the Menu."
+    : tilt ? "Tilt is picked. It turns on when you tap a map to start; if no tilt comes through, your thumb controls steer."
+    : isPhone() ? "The arrows or the joystick walk. Hold Run to hurry: running scares the goats. Change your controls in the Menu."
     : "Arrow keys or WASD to move, Shift to run. R restarts.";
 }
 // ---------- always landscape on phones ----------
@@ -705,7 +705,7 @@ function beginOpen() {
   goats.forEach((g, i) => {
     g.home = { x: g.x, y: g.y };
     g.x = penBox.x + .35 + (i % 4) * .43; g.y = penBox.y + .5 + ((i / 4) | 0) * .5; g.face = 1;
-    g.rest = { x: g.x, y: g.y }; g.press = { x: gx - .22 - (i % 4) * .17, y: g.y };   // where it shoves against the gate
+    g.rest = { x: g.x, y: g.y }; g.press = { x: gx + .12 - (i % 4) * .2, y: PENS.gateAt(penBox).y + .36 + ((i / 4) | 0) * .2 };   // where it shoves against the gate
     // the goat's way out: through the gate, then along goat paths to where it hides (BFS from its spot back to the pen)
     const s = idx(g.home.x, g.home.y), prev = new Map([[s, -1]]), q = [s]; let end = -1;
     for (let k = 0; k < q.length && end < 0; k++) { const c = q[k]; if (grid[c] === "pen") { end = c; break; }
@@ -742,7 +742,7 @@ function stepOpen(dt) {
     if (g.bang && t >= OPEN.gate[0] && t < g.bolt.t0) { if (g.st !== "fainted") { g.st = "fainted"; g.t = OPEN.faintFor; g.tMax = OPEN.faintFor; pop(g.x, g.y, "faint!"); } g.t = g.bolt.t0 - t; continue; }
     if (t >= g.bolt.t0) { g.st = "bolt"; const p = boltAt(g, t); if (Math.abs(p.x - g.x) > .01) g.face = Math.sign(p.x - g.x); g.x = p.x; g.y = p.y; }
     else { const w = k > 0 && k < 1 ? Math.sin(t * 22 + g.rest.y * 7) * .03 : t >= OPEN.press[1] ? Math.sin(t * 30 + g.rest.y * 5) * .04 : 0;   // nosing toward the smell, then shoving
-      g.x = g.rest.x + (g.press.x - g.rest.x) * e + w; g.y = g.rest.y; g.face = 1; }
+      g.x = g.rest.x + (g.press.x - g.rest.x) * e + w; g.y = g.rest.y + (g.press.y - g.rest.y) * e; g.face = 1; }
   }
   if (talk) stepTalk(dt);
   if (t >= OPEN.len) endOpen();
@@ -755,7 +755,8 @@ function endOpen() {
   speak("goal", null);
 }
 function skipOpen() { if (state === "open") endOpen(); }
-const clampView = (o) => { const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v)); return { x: cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };
+const clampView = (o) => { const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v)); const E = window.GNG_edge, wide = v => Math.max(VW / 2 - E.l, Math.min(W * T - VW / 2 + E.r, v));   // Dec 28, web: with thumb controls over the maze (v2/pad.js) the view may slide past its two ends
+  return { x: E && W * T > VW ? wide(o.x * T) : cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };
 const openView = () => {
   const t = opn ? opn.t : 0, pen = { x: penBox.x + penBox.w * .5 + .5, y: penBox.y + penBox.h * .5 };
   if (t < OPEN.run[0]) return clampView(pen);
@@ -783,17 +784,13 @@ function drawFood() {   // Persephone's pomegranates, and their smell drifting f
   }
 }
 let gateShut = 0;   // the end: the gate swings shut when the last goat is in (AI assumption: drawn in code)
-function drawGate() {   // the pen's gate on its right side: shut in the opening, then the goats shove it open
+let gateK = 0;   // the gate: 0 shut, 1 open. It opens by itself when you, or a goat with you, come within about a block, and shuts behind you
+function stepGate(dt) {
   if (!penBox) return;
-  let a;
-  if (state === "open" && opn) { drawFood(); a = opn.gate; }
-  else if (gateShut > 0) a = 1 - Math.min(1, gateShut);
-  else return;
-  const hx = (penBox.x + penBox.w) * T - T * .06, hy = penBox.y * T + T * .18, len = penBox.h * T - T * .36, r = a * Math.PI * .55;
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-r); ctx.fillStyle = "#a5642c"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(1.5, T / 26);
-  const bw = T * .16; ctx.beginPath(); ctx.roundRect(-bw / 2, 0, bw, len, bw / 3); ctx.fill(); ctx.stroke();
-  for (const k of [.18, .5, .82]) { ctx.beginPath(); ctx.roundRect(-bw * .9, len * k - bw * .3, bw * 1.8, bw * .6, bw / 4); ctx.fill(); ctx.stroke(); }
-  ctx.restore();
+  if (state === "open" && opn) { gateK = opn.gate; return; }   // the goats shove it open
+  const d = PENS.gateAt(penBox), c = { x: d.x + .5, y: d.y + .5 };
+  const want = state === "play" && !gateShut && (dist(hero, c) < 1.35 || goats.some(g => g.st === "follow" && dist(g, c) < 1)) ? 1 : 0;
+  gateK += Math.max(-dt * 4, Math.min(dt * 4, want - gateK));
 }
 function go(i) {
   level = i; wakeSound(); tiltOnPlay(); lockLandscape(); start(true);
@@ -807,7 +804,7 @@ function finish(won, timeUp) {
   state = won ? "won" : "lost"; stop = null; stick = null; input.sx = input.sy = 0;
   const s = homeCount(), all = s >= goal, hers = goats.filter(g => g.st === "saved" && g.born).length, his = goats.filter(g => g.st === "bones" || (g.st === "dead" && g.run)).length;
   const num = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n] || String(n);
-  ovImg.src = s ? "art/pen.png" : lastCause === "siren" ? "art/clean/siren-eat.png" : lastCause === "pomegranate" ? BONES.stand : "art/clean/goat-faint.png";
+  ovImg.src = s ? PENS.pic("summer", "14-whole-pen-shut") : lastCause === "siren" ? "art/clean/siren-eat.png" : lastCause === "pomegranate" ? BONES.stand : "art/clean/goat-faint.png";
   ovTitle.textContent = s > goal ? `${s} goats home` : `${s} of ${goal} goats home`;
   const bits = []; if (timeUp) bits.push("The clock ran out.");
   if (hers) bits.push(`${num(hers)} of them ${hers === 1 ? "is" : "are"} Persephone's fault.`);
@@ -903,10 +900,10 @@ function step(dt) {
   const hitX = moveAxis(hero, "x", hero.vx * dt, TUNE.heroR, heroBlocks, true), hitY = moveAxis(hero, "y", hero.vy * dt, TUNE.heroR, heroBlocks, true);
   PUSHW.press(dt, ix, iy); PUSHW.step(dt);   // pushable walls (Dec 25)
   if (TR) TR.step(dt);
-  if (Math.max(hitX, hitY) > TUNE.thudSpeed && !(TR && flock.length && TR.use("crown", hero.x, hero.y))) thud();
+  if (Math.max(hitX, hitY) > TUNE.thudSpeed && !(TR && TR.on("crown"))) thud();
   // rushing scares the herd: run near your goats and they start to shake, and can faint
-  // Persephone's flower crown (power-up): it goes off by itself the first time you run with goats beside you, and they don't mind
-  const rushing = sp > TUNE.maxSpeed * 1.15, crowned = TR && ((rushing && flock.some(g => dist(g, hero) < 3.5) && TR.use("crown", hero.x, hero.y)) || TR.on("crown"));
+  // Persephone's flower crown (power-up): he wears it from the moment he picks it up; goats follow without a carrot, and running doesn't bother them
+  const rushing = sp > TUNE.maxSpeed * 1.15, crowned = TR && TR.on("crown");
   if (crowned) { for (const g of flock) g.fear = 0; if (sp > .5 && Math.random() < dt * 9) petals.push({ x: hero.x + (Math.random() - .5) * .5, y: hero.y + .3 + (Math.random() - .5) * .3, life: 3, c: (Math.random() * 3) | 0 }); }
   if (rushing && !crowned) for (const g of flock) if (dist(g, hero) < 3.5) g.fear += TUNE.rushFear * dt;
   const onFence = tileAt(hero.x, hero.y) === "fence";
@@ -1021,7 +1018,8 @@ function step(dt) {
       g.sniffs = false; const again = !TR || (g.won && g.met); g.met = true; g.st = "follow"; flock.push(g); if (again) pop(g.x, g.y, "baa"); }
     if (g.st === "follow") {
       const home = inPen(hero) && !g.out;
-      const tgt = g.out && inPen(hero) ? { x: hero.x - .45 - flock.indexOf(g) * .1, y: hero.y + (flock.indexOf(g) % 2 ? .3 : -.2) } : home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap);
+      let tgt = g.out && inPen(hero) ? { x: hero.x - .45 - flock.indexOf(g) * .1, y: hero.y + (flock.indexOf(g) % 2 ? .3 : -.2) } : home ? hero : trailPoint((flock.indexOf(g) + 1) * TUNE.followGap);
+      if (penBox && dist(g, hero) < TUNE.loseTrail + 1 && g.x < penBox.x + penBox.w + 3) tgt = PENS.viaGate(penBox, g, tgt);   // the shepherd can hop the pen's fence; goats go round by the gate
       const dx = tgt.x - g.x, dy = tgt.y - g.y, d = Math.hypot(dx, dy);
       if (d > .01) { const mv = Math.min(d, TUNE.goatSpeed * dt * groundPace(g) * Math.min(1, d * 2)); goatMove(g, dx / d * mv, dy / d * mv); if (Math.abs(dx) > .05) g.face = Math.sign(dx); }
       if (season === "winter" && tileAt(g.x, g.y) === "pond") speak("wet", g);
@@ -1361,12 +1359,14 @@ function drawFit(im, x, y, w, h) {
 }
 
 function drawTiles() {
-  const A = ASSETS[season], floors = [].concat(A.floor), mud = art(A.mud), fence = art(A.fence), shrine = art(A.shrine), hedges = [].concat(A.hedge);
+  const A = ASSETS[season], hedges = [].concat(A.hedge);
+  // the ground: the new floor pack, with round edges (terrain/floors.js, Dec 28)
+  const isWall = (x, y) => grid[y * W + x] === "wall" && !PUSHW.has(y * W + x), under = (x, y) => PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x];
+  FLOORS.paint(ctx, { T, W, H, path: A.ground.path, on: A.ground.on, kind: under, wall: isWall });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x], px = x * T, py = y * T;   // a pushable wall: its floor here, the wall after the tiles
-    const floor = k === "mud" && mud ? mud : art(floors[tileHash(x, y) % floors.length]);
-    if (floor) ctx.drawImage(floor, px, py, T + .5, T + .5); else { ctx.fillStyle = season === "summer" ? "#dacf64" : "#eaf1f6"; ctx.fillRect(px, py, T + .5, T + .5); }
     if (k === "wall") {
+      if (PENS.onRing(penBox, x, y)) continue;   // the pen's fence stands here instead of a hedge
       if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
         const pr = [].concat(A.prop || []); shadow(px + T / 2, py + T * .84, T * .42);
         drawFit(art(pr[tileHash(x, y) % pr.length]), px - T * .06, py - T * .12, T * 1.12, T * 1.12); continue;
@@ -1377,20 +1377,13 @@ function drawTiles() {
   }
   // the pond is squared to the tiles: water in summer, ice in winter, inked on its outer edges
   const big = pondBox && L.pond && art(ASSETS[season]["pond" + (L.pond === "large" ? "Large" : "Medium")]);
-  if (big) drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24);
+  if (big) { drawPondWater(pondBox.x, pondBox.y, pondBox.w, pondBox.h, .12); drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24); }
   else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === "pond") drawPondTile(x, y);
-  if (penBox) { const p = penBox; drawFit(art(A.pen), p.x * T, p.y * T, p.w * T, p.h * T); }
+  if (penBox) PENS.drawPen(ctx, art, season, penBox, T, gateK);   // the pen, its fence and its gate, all under the characters (terrain/pens.js, Dec 29)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
-    if (k === "shrine" && shrineId(y * W + x) === y * W + x) {   // Kelly: "four blocks like the pen": her shrine scaled up, a stand-in until it's redrawn
-      let n = 1; while (grid[y * W + x + n] === "shrine") n++; const S = n * T;
-      ctx.save(); ctx.fillStyle = "rgba(255,250,220,.55)"; ctx.strokeStyle = n > 1 ? "#8b5fc7" : "transparent"; ctx.lineWidth = Math.max(1.5, T / 28); ctx.setLineDash([T * .16, T * .1]); if (n > 1) { ctx.beginPath(); ctx.roundRect(px + T * .06, py + T * .06, S - T * .12, S - T * .12, T * .2); ctx.fill(); ctx.stroke(); } ctx.restore();
-      if (usedShrines.has(y * W + x)) {   // a used shrine turns gold (version 2, AI assumption)
-        ctx.save(); for (const [r, a] of [[.62, .25], [.48, .45], [.34, .7]]) { ctx.fillStyle = `rgba(255,214,70,${a})`; ctx.beginPath(); ctx.arc(px + S / 2, py + S * .55, S * r * (n > 1 ? .8 : 1), 0, 7); ctx.fill(); } ctx.restore();
-      }
-      if (n > 1) drawFit(shrine, px + T * .05, py - T * .12, S - T * .1, S + T * .02); else drawFit(shrine, px - T * .08, py - T * .28, T * 1.16, T * 1.2);
-    }
-    if (k === "fence") TERRAIN.drawFence(ctx, fence, art(A.fenceAlong), px, py, T, TERRAIN.fenceAlong(tileAt, x, y));   // fence v2 (Dec 23): joins along a run; the "along" piece where it runs up the screen
+    if (k === "shrine" && shrineId(y * W + x) === y * W + x) PENS.drawShrine(ctx, art, season, x, y, T, usedShrines.has(y * W + x));   // Kelly: "four blocks like the pen"; a used shrine turns gold (AI assumption)
+    if (k === "fence" && !PENS.onRing(penBox, x, y)) PENS.drawFence(ctx, art, season, x, y, T, TERRAIN.fenceAlong(tileAt, x, y));
   }
   if (TR) { if (TR.sniff) PUSHW.nudge = TR.sniff.done ? null : { i: TR.sniff.wall, d: TR.sniff.push, k: TR.butt() }; TR.draw(ctx, T, time); }
   for (const p of poms) {   // pomegranates: Kelly's own, with a cold purple smoke (AI assumption) so they never read as a treat
@@ -1403,7 +1396,16 @@ function drawTiles() {
   PUSHW.draw(ctx, T, art(PUSH_ART));   // pushable walls (Dec 25)
 }
 
+// the new water, ice or in between, a square at a time under Kelly's stone edge (inset so nothing shows past the stones)
+function drawPondWater(bx, by, w, h, inset) {
+  const kind = season === "winter" ? "pond-frozen" : seasonT <= 5 && state === "play" ? "pond-freezing" : "deep-water";   // AI assumption: it starts to freeze 5 seconds before winter, when the clock turns gold
+  const land = (x, y) => tileAt(x, y) !== "pond", l = land(bx - 1, by) ? inset : 0, r = land(bx + w, by) ? inset : 0, t = land(bx, by - 1) ? inset : 0, b = land(bx, by + h) ? inset : 0;
+  ctx.save(); ctx.beginPath(); ctx.rect((bx + l) * T, (by + t) * T, (w - l - r) * T + .5, (h - t - b) * T + .5); ctx.clip();
+  for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++) if (!FLOORS.one(ctx, kind, x, y, T, .5)) { ctx.fillStyle = FLOORS.F[kind][1]; ctx.fillRect(x * T, y * T, T + .5, T + .5); }
+  ctx.restore();
+}
 function drawPondTile(x, y) {
+  drawPondWater(x, y, 1, 1, .05);
   const im = art(ASSETS[season].pond), px = x * T, py = y * T;
   if (!im) { ctx.fillStyle = season === "winter" ? "#cfe9f5" : "#58bfe6"; ctx.fillRect(px, py, T + .5, T + .5); return; }
   // Kelly's pond art is one tile with a stone rim. Each quarter of a tile takes the rim
@@ -1437,7 +1439,7 @@ function drawGoat(g) {
   const bob = 0;
   const jit = key === "scared" ? Math.sin(time * 60) * T * .025 : 0;
   if (!drawFeet(im, x + jit, foot - bob, h, g.face < 0)) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
-  if (TR && g.st === "idle" && TR.wants(g)) TR.drawWant(ctx, T, x, foot - h - T * .06, time);
+  if (TR && g.st === "idle" && TR.wants(g) && !TR.free()) TR.drawWant(ctx, T, x, foot - h - T * .06, time);
   else if (g.st === "idle") { ctx.fillStyle = "#1d1b18"; ctx.globalAlpha = .5 + .5 * Math.sin(time * 4); ctx.font = `700 ${T * .32}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText("?", x, foot - h - T * .05); ctx.globalAlpha = 1; ctx.textAlign = "start"; }
   if (g.st === "lured") { ctx.fillStyle = "#c2185b"; ctx.font = `700 ${T * .34}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText("♪", x + Math.sin(time * 6) * T * .15, foot - h - T * .05); ctx.textAlign = "start"; }
   if (g.fear > 2 && g.st !== "fainted" && g.st !== "lured" && g.st !== "shrine") {
@@ -1459,7 +1461,10 @@ function drawHero() {
   const up = hero.walk > 0 && hero.vy < -.3 && -hero.vy > Math.abs(hero.vx) * .8;   // walking up the screen: show his back
   const im = hero.walk > 0 ? sprite(up ? "shepBack" : "shepWalk", hero.walk) : sprite("shepStand");
   const drew = drawFeet(im, x, foot, h, !up && hero.face < 0 && hero.walk > 0);
-  if (TR && TR.on("crown")) TR.icon(ctx, "crown", x, foot - h * .93, T * .5);
+  if (TR && TR.on("crown")) {   // the flower crown, on his hat: it drops on with a bounce, and blinks for its last two seconds
+    const left = TR.left("crown"), on = TREATS.powers.crown.secs - left, drop = Math.max(0, 1 - on / .35), cw = T * .66, im = art(TREATS.powers.crown.art);
+    if (im && (left > 2 || Math.sin(time * 14) > -.4)) ctx.drawImage(im, x - cw / 2, foot - T * 1.3 - drop * T * .8, cw, cw * im.height / im.width * .7);
+  }
   if (!drew) { ctx.fillStyle = "#2c55c9"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
 }
 
@@ -1549,15 +1554,15 @@ function draw() {
   ctx.globalAlpha = 1;
   for (const p of popups) {   // little tags over the map ("baa?", "+1 goat", "home!"): small, not a voice
     ctx.globalAlpha = Math.min(1, p.life);
-    if (p.big) { ctx.save(); ctx.font = `800 ${T * .6}px Inter, system-ui, sans-serif`; ctx.lineWidth = T * .1; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#e8335f"; const yy = (p.y - 1.1 - (1.4 - p.life) * .3) * T; ctx.strokeText(p.t, p.x * T, yy); ctx.fillText(p.t, p.x * T, yy); ctx.restore(); continue; }
-    const yy = (p.y - .9 - (1.2 - p.life) * .5) * T, tw = ctx.measureText(p.t).width + T * .3, th = T * .42;
+    if (p.big) { ctx.save(); ctx.font = `800 ${T * .6}px Inter, system-ui, sans-serif`; ctx.lineWidth = T * .1; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#e8335f"; const yy = Math.max(cam.y - VH / 2 / cam.z + T * .62, (p.y - 1.1 - (1.4 - p.life) * .3) * T); ctx.strokeText(p.t, p.x * T, yy); ctx.fillText(p.t, p.x * T, yy); ctx.restore(); continue; }
+    const yy = Math.max(cam.y - VH / 2 / cam.z + T * .4, (p.y - .9 - (1.2 - p.life) * .5) * T), tw = ctx.measureText(p.t).width + T * .3, th = T * .42;
     ctx.fillStyle = "rgba(251,246,230,.92)"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(p.x * T - tw / 2, yy - th * .72, tw, th, th / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1d1b18"; ctx.textBaseline = "alphabetic"; ctx.fillText(p.t, p.x * T, yy);
   }
   ctx.globalAlpha = 1; ctx.textAlign = "start";
   if (TR) TR.drawOver(ctx, T);
   drawPull();
-  drawGate(); drawFlip();
+  if (state === "open" && opn) drawFood(); drawFlip();
   ctx.restore();
   ctx.save(); drawBar(); drawTalk(); drawStick(); ctx.restore();
 }
@@ -1570,6 +1575,7 @@ function frame(now) {
   else if (state === "play") { if (dt) { step(dt); if (state === "play") { if (!gateShut) checkStop(); if (!stop) stepTalk(dt); } } }
   else { time += dt; if (state === "open" && opn && dt) stepOpen(dt); }
   aimCamera(Math.min(1, dt * (state === "open" ? 2.4 : (per && per.scene) || myth ? 3 : 8)));
+  stepGate(dt);
   shake = Math.max(0, shake - dt);
   for (const p of popups) p.life -= dt; popups = popups.filter(p => p.life > 0);
   for (const f of puffs) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; } puffs = puffs.filter(f => f.life > 0);
