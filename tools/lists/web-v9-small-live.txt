@@ -1,0 +1,4 @@
+# Web version 9 (Dec 29, 2026), the upload that backs kellymeissner.com: the levels that open. Goat Tilt is the site's first page, so it isn't on this list.
+# id | name on the button | commit of RRLHAE42/godsNgoats that holds the level
+persephone | Persephone | b4bb89b31203a05151cc716f782a23391815cbb5
+circe | Circe | b4bb89b31203a05151cc716f782a23391815cbb5

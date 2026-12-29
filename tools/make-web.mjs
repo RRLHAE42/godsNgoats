@@ -92,7 +92,7 @@ wr(P + "/nav.js", liveNav.replace(GODS, () => rows));
   const at = p => { const i = ORDER.findIndex(o => p.startsWith(o)); return i < 0 ? 99 : i; };
   const all = [...list.map(g => ({ id: g.id, name: g.name, lofi: g.sketch, art: g.art, token: !g.art, text: g.menu.text, pack: g.menu.pack, note: "" })), ...liveCards.filter(c => !ids.has(c.id))].map((c, i) => ({ ...c, i })).sort((a, b) => at(a.pack) - at(b.pack) || a.i - b.i);
   const text = all.map((c, i) => { const mates = all.filter(x => x.pack === c.pack), o = {}; if (!i || all[i - 1].pack !== c.pack) { o.pack = c.pack; if (mates.every(x => x.lofi)) o.note = "coming soon: shapes stand in for the art"; }
-    if (!soon.has(c.id)) o.id = c.id; o.name = c.name; if (c.lofi) o.lofi = true; if (c.art) o.art = c.art; else o.token = true; o.text = c.text; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " }"; });
+    if (!soon.has(c.id)) o.id = c.id; o.name = c.name; if (c.lofi) o.lofi = true; if (c.art && !soon.has(c.id)) o.art = c.art; else o.token = true; o.text = c.text; return "    { " + Object.entries(o).map(([k, v]) => `${k}: ${q(v)}`).join(", ") + " }"; });
   wr(P + "/index.html", liveMenu.replace(BLOCK, () => `const GODS = [\n${text.join(",\n")}\n  ];`));
 }
 // 4. lay the sets and the levels in

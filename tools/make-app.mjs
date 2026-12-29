@@ -80,6 +80,7 @@ const url = f => f.replace(/(^|\/)index\.html$/, "$1");   // the address a page 
 const size = f => fs.statSync(path.join(PLAY, f)).size;
 const byName = new Set(all), text = f => /\.(html|js|css)$/.test(f) ? read(f) : "";
 const base = f => path.posix.basename(f).replace(/\.\w+$/, "");
+const named = (n, words) => new RegExp(`(^|[^\\w-])${n}($|[^\\w-])`).test(words);   // floors.js names a floor once ("mud") and draws mud-1, mud-2
 // a level's files: its page, scripts and styles, the pictures those name, and the shared ground and wall pictures
 function group(l) {
   const html = read(l + "/index.html"), out = new Set([l + "/index.html"]);
@@ -92,7 +93,7 @@ function group(l) {
     const mine = f.startsWith(l + "/art/") || (usesPh && f.startsWith("ph/art/")), ground = f.startsWith(own + "terrain/art/") && !f.startsWith("terrain/art/brand/");
     if (!mine && !ground) continue;
     const name = path.posix.basename(f);
-    if (f.includes("/clean/") || !byName.has(f.replace("/art/", "/art/clean/"))) if (new RegExp(`(^|[^\\w-])${base(f)}($|[^\\w-])`).test(words) || prefixes.some(p => name.startsWith(p))) out.add(f);
+    if (f.includes("/clean/") || !byName.has(f.replace("/art/", "/art/clean/"))) if (named(base(f), words) || named(base(f).replace(/-\d+$/, ""), words) || prefixes.some(p => name.startsWith(p))) out.add(f);
   }
   return [...out].filter(f => !f.startsWith("app/open/") && !/og-image/.test(f)).sort();
 }
