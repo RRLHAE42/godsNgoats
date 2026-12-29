@@ -1,10 +1,10 @@
 // The small upload that backs kellymeissner.com (Dec 29): only a few things open, everything else is only named.
 // Kelly (Dec 29, by voice): "let you play Persephone, play the Tilt Goat original and then maybe show one in the mid fidelity ... And then the rest of
 // them just list ... we'll only ever host Persephone and the couple lo-fis on that open."
-//   node tools/make-live.mjs <the Dec 26 live folder> <new folder> <new zip> --list <the open levels, in the app's form> --rest <a full list, for the names> [--engine c] [--menu c,c] [--name text] [--friends <file,file>] [--original <commit>]
+//   node tools/make-live.mjs <the Dec 26 live folder> <new folder> <new zip> --list <the open levels, in the app's form> --rest <a full list, for the names> [--engine c] [--menu c,c] [--name text] [--ask <address>] [--original <commit>]
 //   --original adds the first finished Persephone (the Dec 27 build, commit 946b925, which the friends' app calls Persephone A) at play/persephone-original/, with its own ground and Menu
 // Dec 29, 3:05 PM, Kelly by voice: "my website should get those same four, and that's just what we'll keep open": Hades, the new Persephone, the original Persephone, Goat Tilt.
-//   --friends puts those files (the iPhone app's .zip, the Android .apk) at /friends/ as plain downloads. Nothing links to it, search engines are asked to leave it out, and sw.js never sees it (it only looks after /play/)
+//   --ask is where the friends' page sends people who don't have the password for the downloads
 // Steps: make-web.mjs builds the open levels; then the menu, the in-game Menu, a page at every old address, 404.html, and only the pictures the open levels use.
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { execFileSync as run } from "node:child_process"; import { fileURLToPath } from "node:url"; import { pack } from "./pack-pictures.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, ".."), args = process.argv.slice(2), opt = {}, pos = [];
@@ -127,15 +127,18 @@ const live = Function(rd(LIVE + "/play/index.html").match(BLOCK)[0] + "return GO
 for (const d of was) { if (fs.existsSync(`${P}/${d}`)) stop(d + " is still in the upload"); wr(`${P}/${d}/index.html`, closed((live.find(c => c.id === d) || stop(d + ": no name")).name)); }
 if (!ids.has("circe")) wr(P + "/circe/index.html", closed("Circe"));   // she was going to be open for a while on Dec 29, and may have been linked
 wr(OUT + "/404.html", closed(""));
-const gifts = (opt.friends || "").split(",").filter(Boolean).map(f => ({ f, name: path.basename(f), size: fs.statSync(f).size }));
-for (const g of gifts) { if (!/^[\w.-]+\.(zip|apk)$/.test(g.name)) stop("a friends' file with another kind of name: " + g.name); if (g.size >= 25 * 1048576) stop(`${g.name} is ${(g.size / 1048576).toFixed(1)} MiB; Cloudflare takes 25 a file`); fs.mkdirSync(OUT + "/friends", { recursive: true }); fs.copyFileSync(g.f, OUT + "/friends/" + g.name); }
-// Cloudflare reads _headers and doesn't serve it. The Android package type makes a phone offer to install the file
-wr(OUT + "/_headers", `/friends/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Content-Disposition: attachment\n` + gifts.filter(g => g.name.endsWith(".apk")).map(g => `\n/friends/${g.name}\n  Content-Type: application/vnd.android.package-archive\n`).join(""));
+// 6b. the friends' downloads, at /friends/ (tools/lock/). The page is here; the games are not: make-lock.mjs makes the private folder where Kelly sets the password, and
+//     that puts the locked games into this upload's zip. Until then the page says the downloads aren't here yet. Nothing links to it, and sw.js never sees it (it only looks after /play/)
+const ASK = opt.ask || ""; if (ASK && !/^https:\/\/[\w.-]+\/[\w./-]*$/.test(ASK)) stop("--ask wants a plain https address");
+fs.mkdirSync(OUT + "/friends"); for (const f of ["lock.js", "friends.js"]) fs.copyFileSync(`${HERE}/lock/${f}`, `${OUT}/friends/${f}`);
+{ const s = rd(HERE + "/lock/friends.html"); if (!s.includes("<!--ASK-->")) stop("the friends' page: no place for the way to ask"); wr(OUT + "/friends/index.html", s.replace("<!--ASK-->", ASK ? `<p>No password? <a href="${ASK}" rel="noreferrer">Ask Kelly for it</a>.</p>` : "<!-- WAITS: the address for people who ask for the password (make-live.mjs --ask) -->\n<p>No password? Ask Kelly for it.</p>")); }
+wr(OUT + "/_headers", "/friends/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Cache-Control: no-store\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n");   // Cloudflare reads _headers and doesn't serve it
 // 7. the home screen layer again (it lists every file), and the zip
 fs.copyFileSync(T + "/goat-tilt.png", P + "/app/goat-tilt.png");
 console.log(app());
 const all = files(OUT); if (all.length > 950) stop(all.length + " files");
+if (all.some(f => /\.(zip|apk|ipa|aab)$/i.test(f))) stop("an unlocked download is in the upload");
 if (all.some(f => /levels\.js$/.test(f) && f.startsWith("play/") && !mine.has(f.split("/")[1]))) stop("a closed level is in the upload");
 console.log(run("bash", [HERE + "/make-zip.sh", OUT, ZIP]).toString().trim());
 fs.renameSync(T + "/levels.json", path.join(path.dirname(ZIP), "levels.json")); fs.rmSync(T, { recursive: true });
-console.log(`files: ${all.length}; open: ${show.map(c => c.name).join(", ")}; ${was.length} old addresses answered; ${cut} unused ground pictures left out; ${rest.length} gods named as coming later`);
+console.log(`files: ${all.length}; open: ${show.map(c => c.name).join(", ")}; ${was.length} old addresses answered; ${cut} unused ground pictures left out; ${rest.length} gods named as coming later; ${ASK ? "the way to ask for the password is in" : "WAITS: the address for asking for the password"}`);
