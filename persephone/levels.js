@@ -33,12 +33,13 @@
 //  most new goats she makes in a level (AI assumption).
 //  time: seconds on the level clock; save as many goats as you can before it
 //  runs out (Kelly's rule; the lengths are AI assumption).
-//  pond: which of Kelly's pond pictures covers the pond ("medium" is
-//  her rectangle, "large" her stepped pond; the map's O tiles follow it).
+//  Ponds are the joining tiles in terrain/ponds.js (Dec 29): any shape of O squares makes one pond.
+//  Dec 29, 1:19 PM, Kelly: "Persephone gets original... go ahead and build out her levels. With everything we have." The three maps are the ones
+//  on her Figma page "Persephone · Maze, final" (persephone-final-maps-2026-12-29), with no rocks ("save rocks for another level").
 //  MAZE KIT (Dec 23). Kelly: "there's always hedges in each level. There's always obstacles and blockers or shrines".
 //  Every map has the shared kit (terrain/terrain.js TERRAIN.kit, checked by kitcheck.js):
 //    #  hedge: every wall and the border
-//    X  obstacle: one of Kelly's own rocks (Dec 29); which one stands where is each level's `rocks`
+//    X  obstacle: none on these maps now (Kelly: "save rocks for another level")
 //    F  fence (Kelly's rule: the shepherd hops it, goats can't)   S  shrine (Kelly's rule: goats brought here go to the pen)
 //    m  mud (ice in winter) (slow ground)
 //  AI assumption: how many of each (3+ obstacles, 1+ fence, 1 shrine on Easy and 2 on Medium and Hard, 1+ slow patch),
@@ -49,18 +50,17 @@ window.LEVELS = [
   {
     name: "Persephone's garden", difficulty: "Easy",
     summer: 35, winter: 25, time: 210,
-    siren: { radius: 1.6, speed: 0.5, range: 3 }, pond: null,
+    siren: { radius: 1.6, speed: 0.5, range: 3 },
     persephone: { radius: 2, speed: 0.7, range: 5, every: 4, max: 4 },
     poms: [[23, 1], [33, 5]],
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,4": "narcissus", "42,2": "treat" } },
-    rocks: {"5,4": "round", "9,2": "pebbles", "13,4": "mossy", "18,2": "stacked", "26,4": "sprout", "30,2": "round", "34,4": "stacked", "37,2": "slab", "41,4": "pebbles"},
     map: [
       "##############################################",
-      "####...#.....#....#...mmm.#...#......#......g#",
-      "#PP.@..#.X##.#.#SSX.#.###.#.I.X.#SS#.X.OO.I..#",
-      "#PPF.#..gI...#..SS..#..E....#..g#SS....OO.#.##",
-      "####.X.#.###.X.#..I.###.#IX.###.#.X.#I...X#.##",
+      "####...#.....#....#...mmm.#...#......OOOO...g#",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.#.#SS#.O.O..I..#",
+      "#PPF.#..gI...#..SS..#..E....#..g#SS....O..#.##",
+      "####.#.#.###.#.O..I.###.#I#.#OO.#.#.#I...##.##",
       "####...#.....g....g...#...#...F.....#..#M...g#",
       "##############################################"
     ]
@@ -68,38 +68,36 @@ window.LEVELS = [
   {
     name: "Persephone's garden", difficulty: "Medium",
     summer: 35, winter: 25, time: 240,
-    siren: { radius: 1.6, speed: 0.6, range: 5 }, pond: "medium",
+    siren: { radius: 1.6, speed: 0.6, range: 5 },
     persephone: { radius: 2, speed: 0.7, range: 5, every: 5, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1]],
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat" } },
-    rocks: {"9,2": "round", "13,4": "pebbles", "18,2": "stacked", "26,4": "sprout", "30,2": "mossy", "37,4": "sprout", "41,2": "round", "45,4": "pebbles", "49,2": "stacked", "54,4": "slab", "62,5": "mossy", "65,2": "sprout"},
     map: [
       "####################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.#",
-      "#PP.@..#.X##.#.#SSX.#.###.#.I.X.#SS#.####X.#.###.XSS#.I.OOOO.I.#.X.#",
-      "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#",
-      "####.#.#.###.X.#..I.###.#IX.###.#..#.X.###.#.X.I##..#.X.....#.##.#.#",
-      "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g.#",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.#.#SS#.##OOO.#.###.#SS#.I.OOOO.I.#.#.#",
+      "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#......O.....I.#",
+      "####.#.#.###.#.O..I.###.#I#.#OO.#..#.#.###.#.#.I##..#.#..OOO#.##.O.#",
+      "####...#.....g....g...#...#...F........#...#..g.......#...#....#.g.#",
       "####################################################################"
     ]
   },
   {
     name: "Persephone's garden", difficulty: "Hard",
     summer: 35, winter: 25, time: 270,
-    siren: { radius: 1.6, speed: 0.75, range: 6 }, pond: "medium",
+    siren: { radius: 1.6, speed: 0.75, range: 6 },
     persephone: { radius: 2, speed: 0.75, range: 5, every: 6, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1], [56, 5]],
     treats: { open: [[12, 1], [33, 1], [70, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat", "73,2": "crown", "78,3": "treat2" } },
-    rocks: {"5,4": "round", "9,2": "pebbles", "13,4": "mossy", "18,2": "stacked", "26,4": "sprout", "30,2": "round", "37,4": "pebbles", "41,2": "mossy", "45,4": "sprout", "49,2": "stacked", "54,4": "slab", "62,5": "round", "69,2": "pebbles", "73,4": "mossy", "78,2": "sprout", "82,5": "round"},
     map: [
       "####################################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.....#....#...mmm#",
-      "#PP.@..#.X##.#.#SSX.#.###.#.I.X.#SS#.####X.#.###.XSS#.I.OOOO.I.#.#.##X.#.I..#.X.####",
-      "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.#...#..F...I....#",
-      "####.X.#.###.X.#..I.###.#IX.###.#..#.X.###.#.X.I##..#.X.....#.##.#.###.#.X..#.###.##",
-      "####...#.....g....g...#...#...F........#...#..g.......#...#...X#.g..g....#..g...#.X#",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.#.#SS#.##OOO.#.###.#SS#.I..O...I.#.#.OOO.#.I..#.#.####",
+      "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.O...#..F...I....#",
+      "####.#.#.###.#.O..I.###.#I#.#OO.#..#.#.###.#.#.I##..#.#..O..#.##.#.OOO.#.#..#.#OO.##",
+      "####...#.....g....g...#...#...F........#...#..g.......#...#....#.g..g....#..g...O..#",
       "####################################################################################"
     ]
   }
@@ -109,7 +107,6 @@ window.LEVELS = [
 //   block the whole strip"); Persephone's circle 2 squares; the round is three minutes on Medium (2 1/2 Easy, 3 1/2 Hard).
 //  Seasons (Kelly: "Winter comes on the clock. And it cycles."): summer 35 s, winter 25 s, round and round, on every map
 //   (the design's numbers; using them on Easy and Hard too is an AI assumption).
-//  pond: "medium" draws Kelly's rectangle pond art over the 4 x 2 pond; null draws her rim tiles (Easy's 2 x 2 pond).
 
 // ============================================================
 //  STORY (Dec 27): the opening's beats, kept as data so every level can use the same shape with its own goat, food and god.
@@ -132,7 +129,7 @@ window.STORY = {
 //   narcissus  the flower that lured her. The Siren stares at it for 12 s and stops singing.
 //   wheat      her mother Demeter's. The next time the season turns, the goats with you don't faint.
 //  Treat: a carrot (AI assumption): long, orange and green-topped, so nobody mixes it up with a round red pomegranate.
-//  The carrot and the three power-up pictures are stand-ins until Kelly draws them.
+//  The carrot and the three power-up pictures are the drawn ones of Dec 29; the pomegranate stays Kelly's own.
 //
 //  POMEGRANATES (Dec 28). Kelly: "we want to add pomegranates to her level, and when the goats eat the pomegranates, um, they turn
 //   into the little skeleton goats and run off the map, and so they end up in Hades level." "And it should explain the myth when
@@ -151,11 +148,11 @@ window.STORY = {
 //   With no goats left at all the round is over. The clock still ends the round; each map has a minute more for all this.
 // ============================================================
 window.TREATS = {
-  name: "carrot", art: "art/treats/carrot.svg", scent: "#e8862a",
+  name: "carrot", drawn: true, art: "art/treats/carrot.png", scent: "#e8862a",
   powers: {
-    crown: { name: "Flower crown", art: "art/treats/flower-crown.svg", secs: 12, tag: "Flower crown!", wear: true, free: true },
-    narcissus: { name: "Narcissus", art: "art/treats/narcissus.svg", secs: 12, tag: "Ooh, pretty!" },
-    wheat: { name: "Demeter's wheat", art: "art/treats/wheat.svg", secs: 0, tag: "Still standing!" }
+    crown: { name: "Flower crown", art: "art/treats/flower-crown.png", secs: 12, tag: "Flower crown!", wear: true, free: true },
+    narcissus: { name: "Narcissus", art: "art/treats/narcissus.png", secs: 12, tag: "Ooh, pretty!" },
+    wheat: { name: "Demeter's wheat", art: "art/treats/wheat.png", secs: 0, tag: "Still standing!" }
   }
 };
 
@@ -214,6 +211,7 @@ window.SPEECH = {
     ride: { who: "persephone", face: "plain", text: ["My ride's here.", "Mind the goats!"], when: "the first time Hades comes (the view slides to her)" },
     winterPlain: { who: "storyteller", text: ["Winter! The cold makes goats faint."], when: "the first winter, on a map without wheat" },
     winter: { who: "storyteller", text: ["Winter! The cold makes goats faint.", "Demeter's wheat keeps them standing."], when: "the first winter, on a map with wheat (Dec 29: the wheat woven in here)" },
+    ice: { who: "storyteller", text: ["That one's frozen till summer.", "Walls you've moved still slide."], when: "the first time you bump a wall that froze where it stood (Kelly's rule, AI words)" },
     wet: { who: "goat", face: "blank", text: ["Is this floor... wet?"], when: "a goat of yours first walks on the frozen pond" },
     spring: { who: "persephone", face: "glad", text: ["Back in spring!", "Miss me?"], when: "the first thaw" },
     home: { who: "goat", face: "blank", text: ["Home! What's for dinner?"], when: "the first goat you walk into the pen" },

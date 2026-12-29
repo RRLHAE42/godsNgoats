@@ -221,10 +221,11 @@
       // a goat or the pen for a while, but only where some later bumps can clear it again, so a round can always be finished.
       // The check: "good" = the shepherd reaches everything, and every goat has its way home, that they would have with no movable walls at
       // all. A bump is allowed when the map is good after it, or when bumping one of the walls some more makes it good (tried out here first).
+      _dyn: i => !P._ice && !!(env.maybeOpen && env.maybeOpen(i)),   // ground that may close again (ice): not counted on, except by plan() while it is there
       _fill(starts, pass) { const seen = new Uint8Array(W * H), q = []; for (const s of starts) if (!seen[s]) { seen[s] = 1; q.push(s); }
         while (q.length) { const c = q.pop(), x = c % W; for (const n of [x ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) if (n >= 0 && n < W * H && !seen[n] && pass(n)) { seen[n] = 1; q.push(n); } } return seen; },
-      _put(from, to) { const g = env.grid(), b = at.get(from); at.delete(from); g[from] = b.under; at.set(to, { under: g[to] }); g[to] = "wall"; },
-      _ways(hi, some) { const homes = env.homes(), hs = new Set(homes), dyn = i => !!(env.maybeOpen && env.maybeOpen(i));
+      _put(from, to) { const g = env.grid(), b = at.get(from); at.delete(from); g[from] = b.under; at.set(to, { under: g[to], moved: b.moved }); g[to] = "wall"; },
+      _ways(hi, some) { const homes = env.homes(), hs = new Set(homes), dyn = P._dyn;
         const w = { R: P._fill([hi], i => hs.has(i) || (env.heroPass(i) && !dyn(i))) }; if (some && !some(w)) return null;   // out early: he can't reach something
         w.G = P._fill(homes, i => hs.has(i) || (env.goatPass(i) && !dyn(i))); w.L = env.link ? env.link() : true; return w; },
       _plan0(hi) {   // what must stay possible: how things would be with every movable wall lifted out
@@ -237,11 +238,11 @@
       // can bumping one wall, some number of times, make the map good again? The bumps it takes, or null
       rescue(hi, C) {
         const w0 = P._good(hi, C); if (w0) return []; const goats = new Set(C.goats), keys = new Set(env.keys()), busy = (t, hop) => keys.has(t) || (goats.has(t) && !hop);
-        const last = P._last, order = [...at.keys()].sort((a, b) => (b === last) - (a === last));
+        const last = P._last, order = [...at.keys()].filter(w => !env.icy || at.get(w).moved || w === last || (P._any && !P.stuck(w))).sort((a, b) => (b === last) - (a === last));   // with winter ice, only walls that never freeze again may be counted on
         for (const w of order) {
           const seen = new Set(), q = [{ pos: w, hi, path: [] }]; let tries = 0;
           for (let k = 0; k < q.length && tries < 160; k++) { const n = q[k]; if (n.pos !== w) P._put(w, n.pos);
-            const hs = P._hs || (P._hs = new Set(env.homes())), R = P._fill([n.hi], i => hs.has(i) || (env.heroPass(i) && !(env.maybeOpen && env.maybeOpen(i)))), next = []; let found = null, id = n.pos + ":"; const faces = N4.filter(([dx, dy]) => { const f = n.pos - dx - dy * W; return R[f] && f >= 0; }); id += faces.map(f => f.join()).join("|");
+            const hs = P._hs || (P._hs = new Set(env.homes())), R = P._fill([n.hi], i => hs.has(i) || (env.heroPass(i) && !P._dyn(i))), next = []; let found = null, id = n.pos + ":"; const faces = N4.filter(([dx, dy]) => { const f = n.pos - dx - dy * W; return R[f] && f >= 0; }); id += faces.map(f => f.join()).join("|");
             if (!seen.has(id)) { seen.add(id);
               for (const [dx, dy] of faces) { const f = n.pos - dx - dy * W; if (at.has(f) || !env.heroPass(f)) continue; const o = P._spots(n.pos, dx, dy, f, busy)[0]; if (!o) continue; tries++;
                 const nh = o.hop ? n.pos : f; P._put(n.pos, o.to); if (P._good(nh, C)) found = [...n.path, { wall: n.pos, from: f, d: [dx, dy] }]; P._put(o.to, n.pos);
@@ -250,23 +251,28 @@
         }
         return null;
       },
-      plan() { const h = env.hero(), hi = (h.y | 0) * W + (h.x | 0); if (slides.length) return null; const C = P._plan0(hi), r = P.rescue(hi, C); if (r) return r;   // for the tests' player
+      // winter ice (env.icy, Persephone only): a wall nobody has moved yet is frozen in place until summer; one that has been moved still slides
+      stuck: i => !!(env.icy && env.icy() && at.has(i) && !at.get(i).moved),
+      plan() { P._any = true; P._last = null; try { const r = P._plan(); if (r || !(env.icy && env.icy())) return r; P._ice = true; return P._plan(); } finally { P._any = P._ice = false; } },
+      _plan() { const h = env.hero(), hi = (h.y | 0) * W + (h.x | 0); if (slides.length) return null; const C = P._plan0(hi), r = P.rescue(hi, C); if (r) return r;   // for the tests' player
         const R = P._ways(hi).R, keys = new Set(env.keys()), gs = new Set(C.goats);
-        for (const w of [...at.keys()]) for (const [ex, ey] of N4) { const f = w - ex - ey * W; if (!R[f] || at.has(f) || !env.heroPass(f)) continue; const o = P._spots(w, ex, ey, f, (t, hop) => keys.has(t) || (gs.has(t) && !hop))[0]; if (!o) continue; P._put(w, o.to); const q = P.rescue(o.hop ? w : f, C); P._put(o.to, w); if (q) return [{ wall: w, from: f, d: [ex, ey] }, ...q]; }
+        for (const w of [...at.keys()]) if (!P.stuck(w)) for (const [ex, ey] of N4) { const f = w - ex - ey * W; if (!R[f] || at.has(f) || !env.heroPass(f)) continue; const o = P._spots(w, ex, ey, f, (t, hop) => keys.has(t) || (gs.has(t) && !hop))[0]; if (!o) continue; P._put(w, o.to); const q = P.rescue(o.hop ? w : f, C); P._put(o.to, w); if (q) return [{ wall: w, from: f, d: [ex, ey] }, ...q]; }
         return null; },
       tryBump(i, dx, dy) {
-        if (slides.length) return "busy";
+        if (slides.length) return "busy"; if (P.stuck(i)) return "frozen";
         const h = env.hero(), hi = (h.y | 0) * W + (h.x | 0), keys = new Set(env.keys()); let body = false;
         const spots = P._spots(i, dx, dy, hi, (t, hop) => { if (keys.has(t)) return true; if (hop) return !(env.canClear ? env.canClear(t, dx, dy) : true); if (!P.free(t)) { body = body || P.free(t, true); return true; } return false; });
-        const C = spots.length && P._plan0(hi); P._last = null;
+        const C = spots.length && P._plan0(hi), was = !!at.get(i).moved; P._last = null; at.get(i).moved = true;   // tried out as a wall that has been moved
         // second look, when no spot passes: it may take one more bump of this wall and then some of another
         const again = (w, nh) => { const R = P._ways(nh).R, gs = new Set(C.goats); for (const [ex, ey] of N4) { const f = w - ex - ey * W; if (!R[f] || at.has(f) || !env.heroPass(f)) continue; const o = P._spots(w, ex, ey, f, (t, hop) => keys.has(t) || (gs.has(t) && !hop))[0]; if (!o) continue;
           P._put(w, o.to); const ok = !!P.rescue(o.hop ? w : f, C); P._put(o.to, w); if (ok) return true; } return false; };
-        for (const deep of [false, true]) for (const o of spots) { const nh = o.hop ? i : hi; P._put(i, o.to); P._last = o.to; const ok = deep ? again(o.to, nh) : !!P.rescue(nh, C); P._put(o.to, i); if (!ok) continue;
-          const g = env.grid(), b = at.get(i); if (o.hop && env.clear) env.clear(o.to, dx, dy);
-          at.delete(i); at.set(o.to, { under: g[o.to] }); g[o.to] = "wall"; slides.push({ from: i, to: o.to, t: 0, under: b.under });
-          pushes++; P.how[o.hop ? "hop" : o.to === i + dy * W + dx ? "on" : "side"]++; if (o.hop && env.hop) env.hop(i % W + .5, ((i / W) | 0) + .5); if (env.moved) env.moved(i, o.to); return "moved"; }
-        P.how.stuck++; if (spots.length) { refused++; return "refused"; } return body ? "body" : "blocked";
+        const go = o => { const g = env.grid(), b = at.get(i); if (o.hop && env.clear) env.clear(o.to, dx, dy);
+          at.delete(i); at.set(o.to, { under: g[o.to], moved: true }); g[o.to] = "wall"; slides.push({ from: i, to: o.to, t: 0, under: b.under });
+          pushes++; P.how[o.hop ? "hop" : o.to === i + dy * W + dx ? "on" : "side"]++; if (o.hop && env.hop) env.hop(i % W + .5, ((i / W) | 0) + .5); if (env.moved) env.moved(i, o.to); return "moved"; };
+        for (const deep of [false, true]) for (const o of spots) { const nh = o.hop ? i : hi; P._put(i, o.to); P._last = o.to; const ok = deep ? again(o.to, nh) : !!P.rescue(nh, C); P._put(o.to, i); if (ok) return go(o); }
+        // the thaw can leave him somewhere those looks never tried (put off the ice into a pocket with a wall in its mouth): then any bump that gives him more room is allowed
+        if (C) { at.get(i).moved = was; if (!P.plan()) { at.get(i).moved = true; const room = nh => P._ways(nh).R.reduce((a, b) => a + b, 0), r0 = room(hi); for (const o of spots) { const nh = o.hop ? i : hi; P._put(i, o.to); const ok = room(nh) > r0; P._put(o.to, i); if (ok) return go(o); } } }
+        at.get(i).moved = was; P.how.stuck++; if (spots.length) { refused++; return "refused"; } return body ? "body" : "blocked";
       },
       how: { on: 0, side: 0, hop: 0, stuck: 0 },
       // finish every slide at once (tests, and engines that rebuild the map)
@@ -308,25 +314,28 @@
         const res = env.bump ? P.tryBump(i, dx, dy) : P.tryPush(i, dx, dy);
         if (res === "moved") { hold = 0; holdI = -1; if (env.pop) env.pop(h.x + dx * .6, h.y + dy * .6, "push!"); return; }
         if (res === "busy") { hold = K.hold * .5; return; }   // still sliding from the last push: lean on
+        if (res === "frozen" && env.ice) env.ice(i);
         if (res === "body") { hold = K.hold * .4; }          // a goat or creature in the way: try again when it moves
         else { wait = i; shakeI = i; shakeT = .35; }       // refused, or a wall, fence or edge beyond: it won't move
         if (clock - saidT > 2.5) { saidT = clock;
-          if (env.say) env.say(res === "refused" ? "This wall won't slide that way: it would shut off a goat or the pen." : res === "body" ? "Something is in the way on the other side. Wait for it to move." : "This wall won't slide: something is on the other side."); }
+          if (env.say) env.say(res === "frozen" ? "This wall is frozen until summer." : res === "refused" ? "This wall won't slide that way: it would shut off a goat or the pen." : res === "body" ? "Something is in the way on the other side. Wait for it to move." : "This wall won't slide: something is on the other side."); }
       },
       // draw every pushable wall (call after the floor tiles; under tiles are drawn by the engine as floor)
       draw(ctx, T, img) {
         const lean = holdI >= 0 && hold > 0 && wait !== holdI ? Math.min(1, hold / K.hold) * .06 : 0;
-        const one = (x, y) => {
+        const pick = typeof img === "function" ? img : null;   // a picture for each wall, drawn square on its tile
+        const one = (x, y, i) => {
+          if (pick) { const im = pick(i); if (im) { ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(x * T + T * .05, y * T + T * .5, T * .93, T * .52); ctx.drawImage(im, x * T, y * T, T, T); return; } }
           ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(x * T + T * .06, y * T + T * .12, T * .92, T * .9);
-          if (img && img.ok !== false && img.width) ctx.drawImage(img, x * T - T * .02, y * T - T * .02, T * 1.04, T * 1.04);
+          if (!pick && img && img.ok !== false && img.width) ctx.drawImage(img, x * T - T * .02, y * T - T * .02, T * 1.04, T * 1.04);
           else { ctx.fillStyle = "#ffd75e"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(2, T / 14); ctx.fillRect(x * T + T * .08, y * T + T * .08, T * .84, T * .84); ctx.strokeRect(x * T + T * .08, y * T + T * .08, T * .84, T * .84); }
         };
         const moving = new Set(slides.map(s => s.to));
         for (const i of at.keys()) if (!moving.has(i)) { let x = i % W, y = (i / W) | 0; if (i === holdI && holdD) { x += holdD[0] * lean; y += holdD[1] * lean; }
           if (i === shakeI && shakeT > 0 && holdD) { const w = Math.sin(shakeT * 55) * .05 * (shakeT / .35); x += holdD[1] * w; y += holdD[0] * w; }   // won't budge: one short shake
           if (P.nudge && i === P.nudge.i) { x += P.nudge.d[0] * P.nudge.k * .12; y += P.nudge.d[1] * P.nudge.k * .12; }   // Dec 28: a goat butting the wall (terrain/treats.js); unset everywhere else
-          one(x, y); }
-        for (const s of slides) { const e = 1 - Math.pow(1 - Math.min(1, s.t), 2), fx = s.from % W, fy = (s.from / W) | 0, tx = s.to % W, ty = (s.to / W) | 0; one(fx + (tx - fx) * e, fy + (ty - fy) * e); }
+          one(x, y, i); }
+        for (const s of slides) { const e = 1 - Math.pow(1 - Math.min(1, s.t), 2), fx = s.from % W, fy = (s.from / W) | 0, tx = s.to % W, ty = (s.to / W) | 0; one(fx + (tx - fx) * e, fy + (ty - fy) * e, s.to); }
       },
       miniColor: "#ffd75e"
     };

@@ -101,9 +101,9 @@ window.TERRAIN.treats = function (env) {
         const c = mid(i), k = Math.min(1, it.age / .35), up = it.age < .6 ? Math.sin(Math.min(1, it.age / .6) * Math.PI) * .55 : 0, bob = Math.sin(time * 3 + i) * .04, x = c.x * T, y = (c.y - up + bob) * T;
         ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(x, (c.y + .3) * T, T * .22, T * .08, 0, 0, 7); ctx.fill();
         const power = isPower(it.kind);
-        if (power) {   // a power-up glows, and carries its name: a stand-in until Kelly draws it (lavender dashes, as on the pieces pages)
+        if (power) {   // a power-up glows, and carries its name; lavender dashes mark a stand-in picture (none once the god's set says drawn: true)
           ctx.save(); ctx.fillStyle = "rgba(255,250,220,.75)"; ctx.strokeStyle = "#8b5fc7"; ctx.lineWidth = Math.max(1.5, T / 28); ctx.setLineDash([T * .12, T * .08]); ctx.lineDashOffset = -time * T * .3;
-          ctx.beginPath(); ctx.arc(x, y, T * .46 * k, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+          ctx.beginPath(); ctx.arc(x, y, T * .46 * k, 0, 7); ctx.fill(); if (!G.drawn) ctx.stroke(); ctx.restore();
           TR.icon(ctx, it.kind, x, y, T * .72 * k);
           const fs = Math.max(9, T * .2); ctx.save(); ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const n = G.powers[it.kind].name, w = ctx.measureText(n).width + fs, ty = (c.y + .62) * T;
           ctx.fillStyle = "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - w / 2, ty - fs * .75, w, fs * 1.5, fs * .75); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#1d1b18"; ctx.fillText(n, x, ty); ctx.restore();

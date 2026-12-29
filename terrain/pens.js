@@ -10,7 +10,7 @@
 // ============================================================
 (() => {
   const GATE = "flat";   // "flat": it drops to the ground and you walk over it. "slide": it moves one block along, in front of the fence
-  const DIR = "../terrain/art/pens/";
+  let DIR = "../terrain/art/pens/";   // a god with its own set calls PENS.use(folder) before the level loads (Persephone, Dec 29)
   const pic = (season, n) => DIR + (season === "winter" ? "winter/" : "summer/") + n + ".png";
   // the block a piece fills; flip mirrors it left to right
   function piece(ctx, im, x, y, T, flip, n = 1) {
@@ -54,6 +54,6 @@
     return to;
   }
   const NAMES = ["01-fence-straight", "02-fence-along", "03-fence-corner-top", "04-fence-corner-bottom", "05-gate-side-shut", "06-gate-side-open", "07-pen-floor", "08-shrine", "10-gate-side-opening", "14-whole-pen-shut"];
-  const files = ["summer", "winter"].flatMap(s => NAMES.map(n => pic(s, n)));   // the level loads these with its own art
-  window.PENS = { GATE, files, pic, piece, gateAt, onRing, drawPen, drawFence, drawShrine, viaGate };
+  const filesOf = names => ["summer", "winter"].flatMap(s => names.map(n => pic(s, n)));   // the level loads these with its own art
+  window.PENS = { GATE, files: filesOf(NAMES), use(dir) { DIR = dir; this.files = filesOf(NAMES.filter(n => n !== "08-shrine")); }, pic, piece, gateAt, onRing, drawPen, drawFence, drawShrine, viaGate };
 })();

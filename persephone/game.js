@@ -46,7 +46,7 @@ for (const v of Object.values(SPEECH.voices)) for (const f of Object.values(v.fa
 const SHEP_FACE = ["art/clean/shep-front.png", .25, 0, .5, .5];   // the shepherd's face on the bar (AI assumption: the top middle of his front pose)
 // a steady per-tile pick, so a tile keeps the same hedge art every frame
 // pushable walls (Dec 25): one shared placeholder symbol for every realm (Kelly: "just make them all a unified symbol")
-const PUSH_ART = TERRAIN.kitArt(TERRAIN.kit.push.art); load(PUSH_ART);
+Object.values(WALLS).forEach(load);
 // treats and power-ups (Dec 28): the shared rules live in ../terrain/treats.js; this god's own set in levels.js (window.TREATS)
 if (window.TREATS) { load(TREATS.art); for (const p of Object.values(TREATS.powers)) load(p.art); }
 let TR = null;
@@ -65,7 +65,7 @@ let usedShrines = new Set();   // version 2 (AI assumption): a shrine turns gold
 const keys = new Set();
 const input = { kx: 0, ky: 0, tx: 0, ty: 0, sx: 0, sy: 0, ex: 0, ey: 0 };
 const KIND = { "I": "wall", "#": "wall", ".": "floor", "m": "mud", "F": "fence", "O": "pond", "S": "shrine", "P": "pen", "M": "floor", "E": "floor", "@": "floor", "g": "floor", "X": "wall" };   // maze kit (Dec 23): X obstacle, F fence, S shrine, m mud
-let penBox = null, pondBox = null;
+let penBox = null;
 
 function box(ch) {
   let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
@@ -98,6 +98,8 @@ function makePush() {
     goatTiles: () => live().map(g => idx(g.x, g.y)),
     homes: () => { const o = []; for (let i = 0; i < W * H; i++) if (grid[i] === "pen" || grid[i] === "shrine") o.push(i); return o; },
     // Dec 29 (Kelly: "They should move every time you bump into them so you can reposition them"): terrain.js, tryBump
+    // Kelly, Dec 29: in winter "ones you already moved stay movable, ones you haven't moved yet freeze." AI assumption: moved once is moved for the whole round
+    icy: () => season === "winter", ice: () => speak("ice", null),
     bump: true, link: () => penToHer(), hop: (x, y) => { hopT = { x0: hero.x, y0: hero.y, x, y, t: 0 }; hero.vx = hero.vy = 0; },
     lean: (dx, dy) => { const [ix, iy] = moveInput(); const v = dx ? iy : ix; return Math.abs(v) > .08 ? v : dx ? Math.floor(hero.y) + .5 - hero.y : Math.floor(hero.x) + .5 - hero.x; },   // which side first: the way you lean, or away from you
     canClear: (t, dx, dy) => onTile(t).every(g => g) && (!onTile(t).length || !!backOff(t, dx, dy)) && !pushBodies().some(o => idx(o.x, o.y) === t),
@@ -139,7 +141,7 @@ function loadLevel(i) {
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: id => speak(id, null) }) : null;
   if (TR && TR.sniff) { const g = goats.find(g => idx(g.x, g.y) === TR.sniff.goatAt); if (g) { g.sniffs = true; g.x += TR.sniff.push[0] * .16; g.y += TR.sniff.push[1] * .16; g.face = TR.sniff.push[0] || 1; } }
   poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false; hopT = null;
-  penBox = box("P"); makePush(); pondBox = box("O");
+  penBox = box("P"); makePush();
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   document.body.classList.remove("winter");
   if (siren) { mapSirenHome(); pickSirenStep(); }
@@ -1627,21 +1629,14 @@ function drawTiles() {
     const k = PUSHW.has(y * W + x) ? PUSHW.under(y * W + x) : grid[y * W + x], px = x * T, py = y * T;   // a pushable wall: its floor here, the wall after the tiles
     if (k === "wall") {
       if (PENS.onRing(penBox, x, y)) continue;   // the pen's fence stands here instead of a hedge
-      if (L.map[y][x] === "X") {   // maze kit obstacle (X): a prop that blocks everyone, on the path
-        const pr = [].concat(A.prop || []), nm = (L.rocks || {})[x + "," + y], at = pr.findIndex(p => nm && p.split("/").pop().replace("-winter", "") === nm + ".png"), i = at < 0 ? tileHash(x, y) % pr.length : at;
-        const im = art(pr[i]), size = art([].concat(window.ASSETS.summer.prop)[i]) || im;   // the summer picture sets the size, so snow never makes a rock grow
-        if (im) { const w = size.width * T * 1.1 / 184, h = w * im.height / im.width; shadow(px + T / 2, py + T * .93, w * .46); ctx.drawImage(im, px + (T - w) / 2, py + T * 1.02 - h, w, h); }   // one scale for the whole pack, standing on the ground
-        continue;
-      }
       ctx.fillStyle = A.hedgeBase; ctx.fillRect(px, py + T * .15, T + .5, T * .75);
       drawFit(art(hedges[tileHash(x, y) % hedges.length]), px - T * .04, py - T * .02, T * 1.08, T * 1.04);
     }
   }
   drawBloom();
-  // the pond is squared to the tiles: water in summer, ice in winter, inked on its outer edges
-  const big = pondBox && L.pond && art(ASSETS[season]["pond" + (L.pond === "large" ? "Large" : "Medium")]);
-  if (big) { drawPondWater(pondBox.x, pondBox.y, pondBox.w, pondBox.h, .12); drawFit(big, pondBox.x * T - T * .1, pondBox.y * T - T * .12, pondBox.w * T + T * .2, pondBox.h * T + T * .24); }
-  else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y * W + x] === "pond") drawPondTile(x, y);
+  // the ponds: tiles that join into any shape (terrain/ponds.js, Dec 29); they start to freeze 5 seconds before winter, when the clock turns gold (AI assumption)
+  const pondState = season === "winter" ? "frozen" : seasonT <= 5 && state === "play" ? "freezing" : "summer", isPond = (x, y) => tileAt(x, y) === "pond";
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isPond(x, y)) PONDS.draw(ctx, isPond, x, y, T, pondState);
   if (penBox) PENS.drawPen(ctx, art, season, penBox, T, gateK);   // the pen, its fence and its gate, all under the characters (terrain/pens.js, Dec 29)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = grid[y * W + x], px = x * T, py = y * T;
@@ -1656,35 +1651,9 @@ function drawTiles() {
     for (let k = 0; k < 3; k++) { const ph = (time * .4 + k / 3) % 1; ctx.globalAlpha = Math.sin(ph * Math.PI) * .8; ctx.beginPath(); for (let j = 0; j <= 6; j++) { const u = j / 6 * .35, xx = x + (k - 1) * T * .24 + Math.sin(u * 16 + time * 3 + k) * T * .05, yy = y - T * (.15 + ph * .35 + u); j ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }
     ctx.restore(); drawFit(art(POM_ART), x - T * .3, y - T * .32, T * .6, T * .64);
   }
-  PUSHW.draw(ctx, T, art(PUSH_ART));   // pushable walls (Dec 25)
+  PUSHW.draw(ctx, T, i => art(season === "summer" ? WALLS.summer : PUSHW.stuck(i) ? WALLS.frozen : WALLS.moved));   // pushable walls: marble, snowy once moved, in ice if not
 }
 
-// the new water, ice or in between, a square at a time under Kelly's stone edge (inset so nothing shows past the stones)
-function drawPondWater(bx, by, w, h, inset) {
-  const kind = season === "winter" ? "pond-frozen" : seasonT <= 5 && state === "play" ? "pond-freezing" : "deep-water";   // AI assumption: it starts to freeze 5 seconds before winter, when the clock turns gold
-  const land = (x, y) => tileAt(x, y) !== "pond", l = land(bx - 1, by) ? inset : 0, r = land(bx + w, by) ? inset : 0, t = land(bx, by - 1) ? inset : 0, b = land(bx, by + h) ? inset : 0;
-  ctx.save(); ctx.beginPath(); ctx.rect((bx + l) * T, (by + t) * T, (w - l - r) * T + .5, (h - t - b) * T + .5); ctx.clip();
-  for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++) if (!FLOORS.one(ctx, kind, x, y, T, .5)) { ctx.fillStyle = FLOORS.F[kind][1]; ctx.fillRect(x * T, y * T, T + .5, T + .5); }
-  ctx.restore();
-}
-function drawPondTile(x, y) {
-  drawPondWater(x, y, 1, 1, .05);
-  const im = art(ASSETS[season].pond), px = x * T, py = y * T;
-  if (!im) { ctx.fillStyle = season === "winter" ? "#cfe9f5" : "#58bfe6"; ctx.fillRect(px, py, T + .5, T + .5); return; }
-  // Kelly's pond art is one tile with a stone rim. Each quarter of a tile takes the rim
-  // from the art where it touches land, and plain water from the middle where it doesn't.
-  const iw = im.width, ih = im.height, h = T / 2;
-  const open = (dx, dy) => tileAt(x + dx, y + dy) === "pond";
-  for (const qy of [0, 1]) for (const qx of [0, 1]) {
-    const dx = qx ? 1 : -1, dy = qy ? 1 : -1;
-    const sx = open(dx, 0) ? iw * .3 : (qx ? iw / 2 : 0);
-    const sy = open(0, dy) ? ih * .3 : (qy ? ih / 2 : 0);
-    ctx.drawImage(im, sx, sy, iw / 2 - (open(dx, 0) ? iw * .1 : 0), ih / 2 - (open(0, dy) ? ih * .1 : 0), px + qx * h, py + qy * h, h + .5, h + .5);
-  }
-  // Kelly's lily pad and flower, on about one pond tile in three
-  const decor = art(ASSETS[season].pondDecor);
-  if (decor && tileHash(x, y) % 3 === 0) drawFit(decor, px + T * .18, py + T * .3, T * .64, T * .4);
-}
 function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y, r, r * .35, 0, 0, 7); ctx.fill(); }
 
 function drawGoat(g) {
