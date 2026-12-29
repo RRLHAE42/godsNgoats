@@ -269,6 +269,8 @@
         const go = o => { const g = env.grid(), b = at.get(i); if (o.hop && env.clear) env.clear(o.to, dx, dy);
           at.delete(i); at.set(o.to, { under: g[o.to], moved: true }); g[o.to] = "wall"; slides.push({ from: i, to: o.to, t: 0, under: b.under });
           pushes++; P.how[o.hop ? "hop" : o.to === i + dy * W + dx ? "on" : "side"]++; if (o.hop && env.hop) env.hop(i % W + .5, ((i / W) | 0) + .5); if (env.moved) env.moved(i, o.to); return "moved"; };
+        // something is shut off right now: of the squares it could go to, take the one that opens things up soonest, so bumping around never goes in circles (AI assumption)
+        if (C && !P._good(hi, C)) { let best = null; for (const o of spots) { P._put(i, o.to); P._last = o.to; const r = P.rescue(o.hop ? i : hi, C); P._put(o.to, i); if (r && (!best || r.length < best.n)) best = { o, n: r.length }; if (best && !best.n) break; } if (best) return go(best.o); }
         for (const deep of [false, true]) for (const o of spots) { const nh = o.hop ? i : hi; P._put(i, o.to); P._last = o.to; const ok = deep ? again(o.to, nh) : !!P.rescue(nh, C); P._put(o.to, i); if (ok) return go(o); }
         // the thaw can leave him somewhere those looks never tried (put off the ice into a pocket with a wall in its mouth): then any bump that gives him more room is allowed
         if (C) { at.get(i).moved = was; if (!P.plan()) { at.get(i).moved = true; const room = nh => P._ways(nh).R.reduce((a, b) => a + b, 0), r0 = room(hi); for (const o of spots) { const nh = o.hop ? i : hi; P._put(i, o.to); const ok = room(nh) > r0; P._put(o.to, i); if (ok) return go(o); } } }
