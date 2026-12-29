@@ -191,7 +191,7 @@ window.SPEECH = {
     // the intro, which plays by itself (Dec 29); the order, the pictures and the times are in window.INTRO below
     introLand: { who: "storyteller", text: ["Long ago, in Greece, there was", "a garden where it was always summer."], when: "the whole map slides by" },
     introGod: { who: "storyteller", text: ["It belongs to Persephone.", "Whatever she walks past, grows."], when: "she strolls; the walls and the floor bloom beside her" },
-    introGrow: { who: "persephone", face: "glad", text: ["Flowers! Carrots!", "Oops. More carrots."], when: "the bloom runs out from her over the whole garden (Dec 29: no goats out before they break out)" },
+    introGrow: { who: "persephone", face: "glad", text: ["Flowers! Carrots!", "Oops. More carrots."], when: "she strolls on, and it all goes plain again behind her (Dec 29: no goats out before they break out)" },
     introHades: { who: "storyteller", text: ["But every year her husband Hades", "takes her down to the underworld."], when: "Hades comes for her" },
     introWinter: { who: "storyteller", text: ["Her mother, Demeter, misses her", "so much that winter comes."], when: "she is gone and the garden turns to snow" },
     introSpring: { who: "persephone", face: "glad", text: ["I'm back! Mother,", "you can stop the snow."], when: "she comes back and it is summer again" },
@@ -219,6 +219,7 @@ window.SPEECH = {
     crown: { who: "storyteller", text: ["Persephone's flower crown.", "Goats follow you, no carrots needed."], when: "you find it" },
     narcissus: { who: "storyteller", text: ["A narcissus. The Siren", "can't look away from one."], when: "you find it" },
     warn: { who: "persephone", face: "plain", text: ["Not the pomegranates!", "Trust me on this one."], when: "you first come near a pomegranate, in summer" },
+    pom: { who: "storyteller", text: ["Watch out for pomegranates!", "Hades captures goats that eat them."], when: "you walk over one, in any season; again if you step on one 20 seconds later or more (Kelly's words)" },
     myth1: { who: "storyteller", text: ["Persephone once ate pomegranate seeds", "down in the underworld."], when: "the first goat that eats one (the game waits)" },
     myth2: { who: "storyteller", text: ["So part of every year she's Hades' queen.", "Now he gets your goat, too."], when: "right after" },
     short: { who: "storyteller", text: ["You're short on goats now.", "Persephone can make more."], when: "the first goat you lose, in summer" },
@@ -239,14 +240,14 @@ window.SPEECH = {
 //    line   the words (an id in SPEECH.lines)    wait   seconds before they start
 //    see    where the view goes: "map" the whole garden slides by, "god" on her, "pen" on the goats, "run" after the goats, "hero" on you
 //    title  a big name and a small one, over the picture
-//    act    what happens: "stroll" (walls and floor bloom beside her), "grow" (the bloom runs on), "taken", "swoon" (the goats faint in their
+//    act    what happens: "stroll" and "grow" (she walks; walls and floor bloom near her), "taken", "swoon" (the goats faint in their
 //           pen), "snow", "back" (everything blooms again), "smell", "bang"
 //    cut    true: the view jumps there instead of sliding
 //  replay: the beat a round starts from once the story has been told on this visit to the page.
 //  Kelly, Dec 29: "make it so that the walls bloom while she walks past it because you have the graphics for that." "the floor
 //  should bloom too, little flowers. So just little flowers everywhere." "when she leaves, the goats need to faint." "it's before
 //  they break out, so there shouldn't be goats next to her". The walls are her own magic hedge (assets.js, hedgeBloom).
-//  AI assumptions: how far and how fast the bloom goes, that it lasts until snow and is back for the rest, every word but the premise, the order inside her story, the times, the short version on a replay.
+//  AI assumptions: how far and how fast the bloom goes, every word but the premise, the order inside her story, the times, the short version on a replay.
 // ============================================================
 window.INTRO = {
   beats: [

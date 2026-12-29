@@ -69,5 +69,11 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 
 ## The opening, again (Dec 29)
 - Kelly: "make it so that the walls bloom while she walks past it because you have the graphics for that." "The floor should bloom too, little flowers. So just little flowers everywhere." "when she leaves, the goats need to faint." "it's before they break out, so there shouldn't be goats next to her."
-- The walls are her own magic hedge (persephone/art/hedge-magic.png) over the plain one; the floor flowers are drawn in code. AI assumptions: it blooms about two squares around her as she walks, runs on over the whole garden while she talks, goes with the snow, and comes back with her until you take over. In play the walls stay as they were.
+- The walls are her own magic hedge (persephone/art/hedge-magic.png) over the plain one; the floor flowers are drawn in code.
 - No goat is out before the break-out: her picture with the goats in it is not used in the opening, and her line is now "Flowers! Carrots! / Oops. More carrots." (AI assumption). When Hades takes her the view cuts to the pen, every goat faints (2.4 seconds, AI assumption), then snow. No line moved.
+
+## The bloom follows her, and the pomegranate speaks (Dec 29)
+- Kelly: "I meant the flower paths and bushes bloom near her, so as she wanders, they toggle on and off." In the opening and in play, in summer. When she comes back everything comes in bloom, then it is the patch again.
+- AI assumptions: the patch is her blessing ring plus half a square; .4 seconds to come out, .9 to go; on her return it runs out from her and each square keeps it 4 seconds. Movable walls and mud never bloom, and no flowers grow on a square with a treat, a power-up or a pomegranate, so none of those is hidden.
+- Kelly: "The pomegranate should still tell me what's up with it when I walk over it." "Hades captures goats that eat them." The line, in any season: "Watch out for pomegranates! / Hades captures goats that eat them." AI assumptions: the storyteller says it; again each time you step on one, but not within 20 seconds. Before, the only warning came from five squares away, once a game, and only with Persephone there.
+- Check: `node tools/checks/bloom.cjs`.

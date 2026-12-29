@@ -17,10 +17,10 @@ const H = require('./headless.cjs');
   ok('no other key does anything, even held', G.state === 'open'); g.key('keydown', 'Enter'); g.frames(6); g.key('keyup', 'Enter'); g.frames(60); ok('a short press of Enter does nothing', G.state === 'open');
   g.key('keydown', 'Enter'); g.frames(55); g.key('keyup', 'Enter'); ok('holding Enter skips', G.state === 'play');
   g = await open(false, 1); G = g.GAME; const seen = {}; let out = false;   // Dec 29: the bloom, the faint, and no goat out before the bang
-  while (G.state === 'open') { const b = G.openBeat, s = seen[b] = seen[b] || { bloom: [], f: 0, up: 0 }; s.bloom.push(G.blooming); s.f = Math.max(s.f, G.goats.filter(o => o.st === 'fainted').length); s.up = G.goats.filter(o => o.st === 'penned').length;
+  while (G.state === 'open') { const b = G.openBeat, s = seen[b] = seen[b] || { bloom: [], f: 0, up: 0 }; s.bloom.push(G.blooming.length); s.f = Math.max(s.f, G.goats.filter(o => o.st === 'fainted').length); s.up = G.goats.filter(o => o.st === 'penned').length;
     if (!['bang', 'home'].includes(b) && G.goats.some(o => o.x > G.penBox.x + G.penBox.w + .4)) out = true; g.frames(2); }
-  const last = a => a[a.length - 1]; ok('no goat is out before they break out', !out); ok('nothing blooms before she walks', Math.max(...seen.land.bloom) === 0);
-  ok('it blooms as she walks, then everywhere', last(seen.god.bloom) > 15 && last(seen.god.bloom) < 120 && last(seen.grow.bloom) > last(seen.god.bloom) * 1.5); ok('every goat faints when she goes, and is up again in time', seen.swoon.f === 6 && seen.pen.f === 0 && last(seen.winter.bloom) === 0);
+  const last = a => a[a.length - 1]; ok('no goat is out before they break out', !out); 
+  ok('only a patch near her blooms as she walks, and everything when she comes back', [...seen.god.bloom, ...seen.grow.bloom].every(n => n < 45) && last(seen.god.bloom) > 10 && Math.max(...seen.spring.bloom) > 150 && last(seen.smell.bloom) < 45); ok('every goat faints when she goes, and is up again in time', seen.swoon.f === 6 && seen.pen.f === 0 && last(seen.winter.bloom) === 0);
   g = await open(false, 60); G = g.GAME; while (G.season !== 'winter') g.frames(5); G.skip(); g.frames(3);
   ok('skipping in the middle of winter starts a clean summer game', G.season === 'summer' && !G.per.gone && !G.per.scene && G.goats.length === 6 && G.goats.every(o => o.st === 'idle') && G.poms.length === 2 && !g.els.body);
   ok('no errors, no missing pictures', !g.errors.length && !g.missing.length); console.log(bad ? bad + ' failed' : 'the intro holds'); process.exit(bad ? 1 : 0);

@@ -118,7 +118,7 @@ const pushMoved = (a, b) => {
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
-  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; petals = []; siren = null; per = null;
+  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; petals = []; siren = null; per = null; bloom = new Float32Array(W * H); bloomAll = null;
   L.map.forEach((row, y) => [...row].forEach((c, x) => {
     grid[y * W + x] = KIND[c] || "floor";
     if (c === "@") hero = { x: x + .5, y: y + .5, vx: 0, vy: 0, face: 1, walk: 0, lift: 0 };
@@ -130,7 +130,7 @@ function loadLevel(i) {
     burst: (x, y) => { for (let k = 0; k < 8; k++) puffs.push({ x, y, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.5 - .5, life: .6 }); },
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: id => speak(id, null) }) : null;
   if (TR && TR.sniff) { const g = goats.find(g => idx(g.x, g.y) === TR.sniff.goatAt); if (g) { g.sniffs = true; g.x += TR.sniff.push[0] * .16; g.y += TR.sniff.push[1] * .16; g.face = TR.sniff.push[0] || 1; } }
-  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; goal = goats.length; visit = null; wasShort = false; pullT = 0; sirenMet = false;
+  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; wasShort = false; pullT = 0; sirenMet = false;
   penBox = box("P"); makePush(); pondBox = box("O");
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   document.body.classList.remove("winter");
@@ -661,7 +661,12 @@ function tapLine() {   // a tap finishes the line (it isn't needed: lines leave 
 // hedge between, or her ring plus 1 square of a goat following you; a tap while words are still arriving shows them all;
 // once the rule and Keep going are showing, one tap goes on.
 let stop = null, stopShown = 0;
+let pomAt = -99, pomOn = false;   // Dec 29, Kelly: "The pomegranate should still tell me what's up with it when I walk over it." In any season, with or without
+// Persephone, at once and over whatever is being said. AI assumption: again each time you step on one, but not within 20 seconds of the last time
 function checkStop() {
+  const onPom = poms.some(p => dist(p, hero) < .8);
+  if (onPom && !pomOn && !myth && time - pomAt > 20) { pomAt = time; heard.add("warn"); const s = makeLine("pom", null); if (s) talk = s; }
+  pomOn = onPom;
   if (TR && TR.sniff && !TR.sniff.done && heard.has("goal") && !heard.has("wall") && (!talk || (talk.id === "goal" && talk.t > talk.done + .4))) { const g = goats.find(g => g.sniffs && g.st === "idle"); if (g && dist(g, hero) < 7) speakNow("wall", g); }
   if (per && !per.gone && !talk && heard.has("goal") && !heard.has("warn") && poms.some(p => dist(p, hero) < 5)) speak("warn", per);
   if (myth || heard.has("snacks") || !siren || spelled() || (per && per.scene)) return;
@@ -711,7 +716,7 @@ function beginOpen() {
   state = "open";
   let t = 0; const beats = INTRO.beats.map(b => { const ln = makeLine(b.line, null), n = ln ? ln.times.length : 0, need = (b.wait || 0) + (ln ? ln.done : 0) + .95 + n * .065, secs = Math.max(b.secs || 0, need), o = { ...b, t0: t, t1: t + secs }; t += secs; return o; });
   const at = id => beats.find(b => b.act === id) || beats[beats.length - 1], smell = at("smell"), bang = at("bang");
-  opn = { beats, len: t, i: -1, t: told ? (beats.find(b => b.id === INTRO.replay) || beats[0]).t0 : 0, on: 0, gate: 0, food: null, bloom: new Map(), enter: false, hold: 0, press: null, btn: null,
+  opn = { beats, len: t, i: -1, t: told ? (beats.find(b => b.id === INTRO.replay) || beats[0]).t0 : 0, on: 0, gate: 0, food: null, enter: false, hold: 0, press: null, btn: null,
     scent: [smell.t0 - .3, bang.t0], push: [smell.t0 + 1, bang.t0 - .1], bang: bang.t0, bolt: [bang.t0 + .3, bang.t1 - .1], faintFor: 1.6 };
   const gx = penBox.x + penBox.w, n = goats.length;
   goats.forEach((g, i) => {
@@ -737,15 +742,24 @@ function beginOpen() {
   const near = TR ? [...TR.items].filter(([, it]) => it.kind === "treat").map(([i]) => ({ x: i % W + .5, y: ((i / W) | 0) + .5 })).sort((a, b) => a.x - b.x)[0] : null;
   opn.food = near || (per ? { x: per.x, y: per.y } : null);
   opn.up = (beats.find(b => b.act === "back") || beats[0]).t0;   // the goats that fainted are up again by the time she is back
-  if (told) bloomFrom(per || hero, 99, 0, 0);
   stepBeat(0); Object.assign(cam, openView());
 }
-// Dec 29, Kelly: "make it so that the walls bloom while she walks past it", "the floor should bloom too... little flowers
-// everywhere". opn.bloom holds when each square comes out; a square nearer her comes out first
-function bloomFrom(o, reach, perSquare, wait) {
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x + .5 - o.x, y + .5 - o.y), i = y * W + x, at = opn.t + (wait || 0) + d * perSquare; if (d <= reach && !(opn.bloom.get(i) <= at)) opn.bloom.set(i, at); }
+// Dec 29, Kelly: "the flower paths and bushes bloom near her, so as she wanders, they toggle on and off." The patch follows her
+// in the opening and in play, in summer only; when she comes back "everything comes in bloom", then it is the patch again.
+// AI assumptions: the patch is her blessing ring plus half a square, .4 s to come out, .9 s to go; the full bloom runs out from
+// her at 9 squares a second and every square keeps it for 4 seconds.
+const BLOOM = { more: .5, on: .4, off: .9, speed: 9, keep: 4 };
+let bloom = new Float32Array(0), bloomAll = null;   // how far out each square is (0 to 1); the full bloom while it runs
+const bloomK = i => season === "summer" ? bloom[i] || 0 : 0;
+function stepBloom(dt) {
+  if (bloom.length !== W * H) bloom = new Float32Array(W * H);
+  if (season !== "summer" || !per) { bloom.fill(0); bloomAll = null; return; }
+  if (bloomAll && (bloomAll.t += dt) > Math.hypot(W, H) / BLOOM.speed + BLOOM.keep) bloomAll = null;
+  const r = L.persephone.radius + BLOOM.more, up = dt / BLOOM.on, down = dt / BLOOM.off;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let on = !per.gone && Math.hypot(x + .5 - per.x, y + .5 - per.y) <= r;
+    if (!on && bloomAll) { const t = bloomAll.t - Math.hypot(x + .5 - bloomAll.x, y + .5 - bloomAll.y) / BLOOM.speed; on = t >= 0 && t < BLOOM.keep; }
+    bloom[i] = on ? Math.min(1, bloom[i] + up) : Math.max(0, bloom[i] - down); }
 }
-const bloomK = i => { if (!opn || season !== "summer" || !opn.bloom.has(i)) return 0; const k = Math.min(1, (opn.t - opn.bloom.get(i)) / .45), out = (opn.len - opn.t) / .8; return k <= 0 ? 0 : Math.min(k, Math.max(0, out)); };   // it folds away just before you take over
 const popUp = k => k >= 1 ? 1 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);   // a little overshoot
 let flowerPics = null, flowerT = 0;   // three little flowers, drawn once and stamped, so a phone can keep up
 function flowerPic(c) {
@@ -755,12 +769,12 @@ function flowerPic(c) {
   return flowerPics[c];
 }
 function drawBloom() {   // over the plain hedges and the path: her blooming hedge, and little flowers on the floor
-  if (!opn || season !== "summer" || !opn.bloom.size) return; const im = art(ASSETS.summer.hedgeBloom), hw = VW / 2 / cam.z + T, hh = VH / 2 / cam.z + T;
+  if (season !== "summer") return; const im = art(ASSETS.summer.hedgeBloom), hw = VW / 2 / cam.z + T, hh = VH / 2 / cam.z + T;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const px = x * T, py = y * T; if (px + T < cam.x - hw || px > cam.x + hw || py + T < cam.y - hh || py > cam.y + hh) continue;
     const i = y * W + x, k = bloomK(i); if (k <= 0) continue; const t = grid[i], h = tileHash(x, y);
     if (t === "wall" && !PUSHW.has(i)) { if (PENS.onRing(penBox, x, y) || L.map[y][x] === "X") continue; const s = .8 + .2 * popUp(k); ctx.globalAlpha = Math.min(1, k * 1.4); drawFit(im, px + T / 2 - T * .54 * s, py + T * .5 - T * .52 * s, T * 1.08 * s, T * 1.04 * s); ctx.globalAlpha = 1; }
-    else if (t === "floor") for (let n = 0; n < 3; n++) { const q = (h >>> (n * 5)) & 1023, k2 = Math.min(1, Math.max(0, k * 1.6 - n * .3)); if (k2 <= 0) continue; const s = T * (.2 + (q % 4) * .025) * popUp(k2); ctx.drawImage(flowerPic((q + n) % 3), px + T * (.17 + .33 * n + (q % 7) * .018) - s / 2, py + T * (.2 + ((q >> 3) % 9) * .075) - s / 2, s, s); }
+    else if (t === "floor" && !PUSHW.has(i) && !(TR && TR.items.has(i) && !TR.hidden.has(i)) && !(!opn && poms.some(p => p.i === i))) for (let n = 0; n < 3; n++) { const q = (h >>> (n * 5)) & 1023, k2 = Math.min(1, Math.max(0, k * 1.6 - n * .3)); if (k2 <= 0) continue; const s = T * (.2 + (q % 4) * .025) * popUp(k2); ctx.drawImage(flowerPic((q + n) % 3), px + T * (.17 + .33 * n + (q % 7) * .018) - s / 2, py + T * (.2 + ((q >> 3) % 9) * .075) - s / 2, s, s); }
   }
 }
 const beat = () => opn.beats[opn.i];
@@ -769,10 +783,9 @@ function stepBeat(dt) {   // the beat we're in, and what starts with it
   if (i !== opn.i) {
     opn.i = i; opn.from = { ...cam }; opn.said = false; const b = opn.beats[i];
     if (b.see === "map" || b.cut) opn.from = null;
-    if (b.act === "grow" && per) bloomFrom(per, 99, .14);
     if (b.act === "snow") { if (per) { per.scene = null; per.gone = true; } opn.snow = b.t0 + .25; }
     if (b.act === "taken" && per) { per.poseT = 0; per.scene = { k: "leave", t: 0, hold: Math.max(.5, (b.t1 - b.t0 - 1.1) / 2) }; }   // Hades takes her: his two poses fill the beat, then the poof
-    if (b.act === "back" && per) { introSeason("summer"); opn.bloom.clear(); bloomFrom(per, 99, .12, .35); per.gone = false; per.scene = { k: "back", t: 0 }; }
+    if (b.act === "back" && per) { introSeason("summer"); bloomAll = { x: per.x, y: per.y, t: -.35 }; per.gone = false; per.scene = { k: "back", t: 0 }; }
   }
   const b = beat(); if (!opn.said && opn.t >= b.t0 + (b.wait || 0)) { opn.said = true; const s = SPEECH.lines[b.line]; speakNow(b.line, s && s.who === "goat" ? goats[0] : s && s.who === "persephone" ? per : null, b.t1 - opn.t - .25); }
 }
@@ -798,10 +811,9 @@ function stepOpen(dt) {
   // her story
   if (per) {
     const act = beat().act;
-    if (act === "stroll" || beat().see === "map") {   // she strolls, and the walls and the floor bloom beside her
+    if (act === "stroll" || act === "grow" || beat().see === "map") {   // she strolls, and the walls and the floor bloom beside her
       const gx = per.tx + .5, gy = per.ty + .5, dx = gx - per.x, dy = gy - per.y, d = Math.hypot(dx, dy), mv = 1.1 * dt;
       if (d <= mv) { per.x = gx; per.y = gy; strollOn(); } else { per.x += dx / d * mv; per.y += dy / d * mv; }
-      if (act === "stroll") bloomFrom(per, 2.3, .1);
     }
     per.poseT = Math.max(0, per.poseT - dt);
     const sc = per.scene; if (sc) {
@@ -992,7 +1004,7 @@ function flipSeason() {
     // she comes back up near the shepherd, so you see her arrive (AI assumption)
     const sp = spotNear(hero, 2, 4) || { x: per.sx, y: per.sy };
     Object.assign(per, { x: sp.x + .5, y: sp.y + .5, tx: sp.x, ty: sp.y, px: -1, py: -1, gone: false, scene: { k: "back", t: 0 }, spawnT: L.persephone.every });
-    perHome = homeAround(per, L.persephone.range);
+    perHome = homeAround(per, L.persephone.range); bloomAll = { x: per.x, y: per.y, t: -.35 };
     speak("spring", per); pickPerStep();
   }
   if (!thaw) speak("winter", null);
@@ -1738,7 +1750,7 @@ function frame(now) {
   else if (state === "play") { if (dt) { step(dt); if (state === "play") { if (!gateShut) checkStop(); if (!stop) stepTalk(dt); } } }
   else { time += dt; if (state === "open" && opn && dt) stepOpen(dt); else if (state === "end" && fin && dt) stepEnd(dt); }
   aimCamera(state === "open" || state === "end" ? 1 : Math.min(1, dt * ((per && per.scene) || myth ? 3 : 8)));
-  stepGate(dt);
+  stepGate(dt); if (dt && !stop) stepBloom(dt);
   shake = Math.max(0, shake - dt);
   for (const p of popups) p.life -= dt; popups = popups.filter(p => p.life > 0);
   for (const f of puffs) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; } puffs = puffs.filter(f => f.life > 0);
@@ -1755,6 +1767,6 @@ window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get sta
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },
-  get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get blooming() { return opn ? [...opn.bloom.keys()].filter(i => bloomK(i) > 0).length : 0; }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, pan: fin.pan, title: fin.title } : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
+  get openT() { return opn ? opn.t : null; }, get openBeat() { return opn ? beat().id : null; }, get blooming() { return [...bloom.keys()].filter(i => bloomK(i) > 0); }, get skipBtn() { return opn && opn.btn; }, get ending() { return fin && state === "end" ? { t: fin.t, ready: fin.t >= fin.ready, btn: fin.btn, pan: fin.pan, title: fin.title } : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
   get rects() { return { line: talk && talk.rect, siren: stop && stop.siren.rect, rule: stop && stop.rule.rect }; } };
 }
