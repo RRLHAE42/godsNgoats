@@ -33,7 +33,8 @@ while [ $SECONDS -lt $end ]; do
       "SELFTEST TVON") xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; xcrun simctl io "$SIM" screenConfig --display=2 power on; sleep 3;   # the size first: changing it later drops the TV again
         xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1; touch /tmp/shots/tvon.done ;;
       "SELFTEST TVOFF") xcrun simctl io "$SIM" screenConfig --display=2 power off; touch /tmp/shots/tvoff.done ;;
-      "SELFTEST DONE") end=0 ;;
+      "SELFTEST LINK http"*) pkill -f friend.py; python3 friend.py "${line#SELFTEST LINK }" > "$OUT/friend.log" 2>&1 & ;;      # the pretend second phone
+      "SELFTEST DONE") end=0; echo "== the second phone"; tail -20 "$OUT/friend.log" 2>/dev/null; pkill -f friend.py ;;
     esac
   done; sleep 0.5
 done

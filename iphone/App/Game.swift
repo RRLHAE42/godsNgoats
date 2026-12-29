@@ -13,6 +13,8 @@ struct Moment: Equatable {
     var season = ""
     /// An intro that only a button called "Skip intro" ends, and a round that can be finished with fewer goats.
     var intro = false, canFinish = false, ending = false
+    /// Battle mode: what the controller says, what the big button does, and which of the page's buttons it is on.
+    var status = "", act = "", at: Int?
 
     init() {}
     init(_ d: [String: Any]) {
@@ -24,6 +26,7 @@ struct Moment: Equatable {
         }
         saved = n("saved"); total = n("total"); follow = n("follow"); faint = n("faint"); lost = n("lost")
         season = d["season"] as? String ?? ""
+        status = d["status"] as? String ?? ""; act = d["act"] as? String ?? ""; at = (d["at"] as? NSNumber)?.intValue
         ending = (d["ending"] as? NSNumber)?.boolValue ?? false; intro = (d["intro"] as? NSNumber)?.boolValue ?? false; canFinish = (d["finish"] as? NSNumber)?.boolValue ?? false
     }
 }
@@ -35,6 +38,8 @@ struct God: Decodable, Equatable {
     var about: String?, tilt: Bool?, oneMap: Bool?
     /// Named in the list as Coming soon; its level isn't in the app.
     var soon: Bool { page.isEmpty }
+    /// Two players: the page has its own buttons, and the other player steers from a second phone (Friend.swift).
+    var battle: Bool { id.hasPrefix("battle-") }
     /// What the controller's second button is called while you play, for a god with a trick of its own (bridge.js, next()).
     var trick: String? { ["psyche": "Lamp", "aeolus": "Wind", "gaia": "Stamp", "heracles": "Call", "themis": "Park", "hecate": "Shout"][id] }
 
@@ -101,11 +106,12 @@ final class Game: NSObject {
         #if DEBUG
         web.isInspectable = true
         #endif
+        Friend.shared.tell = { [weak self] in self?.run("window.LINK&&" + $0) }
         load()
     }
 
     func load() {
-        moment = Moment(); leanIfNeeded()
+        moment = Moment(); leanIfNeeded(); Friend.shared.forget()
         web.isHidden = god == nil
         if let god { web.loadFileURL(God.folder.appendingPathComponent(god.page), allowingReadAccessTo: God.folder) }
         else { web.loadHTMLString("", baseURL: nil) }          // stops the last god's maze and its sounds
@@ -198,6 +204,9 @@ final class Game: NSObject {
         }
     }
     func press(_ i: Int) { run("GNG_APP.press(\(i))") }
+    /// Battle mode: the big button held (run, sing or howl), and one step to the next button on its page.
+    func act(_ on: Bool) { run("window.GNG_APP&&GNG_APP.act(\(on))") }
+    func step(_ x: Int, _ y: Int) { run("GNG_APP.step(\(x),\(y))") }
     func skipIntro() { run("GNG_APP.skipIntro()") }
     func finish() { run("GNG_APP.finish()") }
     func next() { run("GNG_APP.next()") }
@@ -221,6 +230,7 @@ extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
             run("window.GNG_APP&&GNG_APP.gods([" + God.all.map { "\"\($0.id)\"" }.joined(separator: ",") + "])")       // so a level only offers a next god that is here
             return
         }
+        if let link = body["link"] as? [String: Any] { if god?.battle == true { Friend.shared.ask(link) }; return }
         let old = moment; moment = Moment(body)
         leanIfNeeded()
         if moment != old { changed?(old, moment) }

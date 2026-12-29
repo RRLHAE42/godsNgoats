@@ -70,6 +70,15 @@ const GOATS = {
 
 window.GOAT = GOATS[(/[?&]goat=(new|first)\b/.exec(typeof location === "object" && location.search || "") || [])[1] || "first"];
 
+const recolor = name => ({
+    name: name,
+    swap: f => f.replace(/siren-(idle|wander-a|wander-b|sing|chomp|eat)\.png/, `siren-${name}/$1.png`)
+});
+
+window.SIRENS = [ {
+    name: "gold"
+}, recolor("violet"), recolor("blue") ];
+
 window.ASSETS = {
     summer: {
         land: "meadow",

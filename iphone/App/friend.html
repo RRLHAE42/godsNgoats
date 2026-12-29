@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Gods N Goats</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2c5424;color:#fbf6e6;font:17px/1.35 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;touch-action:none}
+#top{position:absolute;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));text-align:center;z-index:2;pointer-events:none}
+#top>*{pointer-events:auto}#say{font-weight:800;font-size:21px;white-space:pre-line}#more{margin:2px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+button{font:700 16px/1.2 system-ui,sans-serif;color:#1d1b18;background:#fff;border:3px solid #0b0805;border-radius:14px;padding:10px 14px;min-height:46px}
+button[aria-pressed=true]{background:#a259ff;color:#fff}#set button[aria-pressed=true]{background:#0b0805}
+#pads{position:absolute;inset:0}
+.pad{position:absolute;touch-action:none;-webkit-tap-highlight-color:transparent}.pad svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.pad.stick{border-radius:50%}
+.pad.button{border:4px solid #0b0805;border-radius:50%;display:grid;place-items:center;font:800 19px/1 system-ui,sans-serif;background:#a259ff;color:#fff}.pad.button.down{background:#fff;color:#1d1b18}
+</style></head><body>
+<div id="pads"></div>
+<div id="top"><div id="say" role="status">Joining the game</div><div id="more"></div><div class="row" id="roles"></div><div class="row" id="set"></div></div>
+<script>
+(() => {
+  const PORT = "%PORT%", CODE = "%CODE%", $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const keep = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* this visit only */ } } };
+  let kind = keep.get("kind", "joystick"), hand = keep.get("hand", "left"), now = {}, ws = null, bye = false, sent = "";
+  const out = { x: 0, y: 0, a: false };
+  // ---------- the link: joins again by itself ----------
+  function join() {
+    if (bye) return; ws = new WebSocket("ws://" + location.hostname + ":" + PORT, [CODE]);
+    ws.onopen = () => { sent = ""; push(); draw(); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if (m.bye) { bye = true; ws.close(); now = {}; } else now = m; draw(); };
+    ws.onclose = () => { ws = null; now = {}; letGo(); draw(); if (!bye) setTimeout(join, 1000); };
+  }
+  const tell = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  function push() { const s = JSON.stringify({ x: +out.x.toFixed(2), y: +out.y.toFixed(2), a: out.a }); if (s !== sent) { sent = s; tell(JSON.parse(s)); } }
+  setInterval(() => tell({ here: 1 }), 1000);
+  // ---------- the words and the choices ----------
+  function buttons(box, list) {
+    const key = JSON.stringify(list.map(l => l.slice(0, 2))); if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = "";
+    for (const [t, on, f] of list) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", String(on)); b.onclick = f; box.append(b); }
+  }
+  function draw() {
+    const on = ws && ws.readyState === 1, s = on ? now.state : "", names = now.names || {}, me = names[now.role] || "", playing = s === "play";
+    $("say").textContent = bye ? "Another phone took over." : !on ? "Joining the game" : s === "choose" ? "You're player 2" : playing ? `You: ${now.score[1]}\nThem: ${now.score[0]}` : s === "over" || s === "done" ? (now.winner === 1 ? "You win!" : now.winner === 0 ? "They win this one!" : "It's a draw!") : s === "paused" ? "Paused" : "You're in";
+    $("more").textContent = bye ? "Scan the code again to come back." : !on ? "Both phones need the same Wi-Fi, and the game open on the first one." : s === "choose" ? "Pick who you are, and how you steer. The first phone starts the round." : playing ? (now.role === "shepherd" ? `Carrots: ${now.bag}` : "") : now.goal && s ? now.goal : "Look at the big screen.";
+    $("roles").hidden = $("set").hidden = !(on && s === "choose"); $("pads").hidden = !on || s === "choose";
+    buttons($("roles"), Object.entries(names).map(([r, n]) => [n, r === now.role, () => tell({ role: r })]));
+    buttons($("set"), [["Joystick", kind === "joystick", () => set("kind", "joystick")], ["Arrows", kind === "arrows", () => set("kind", "arrows")], ["On the left", hand === "left", () => set("hand", "left")], ["On the right", hand === "right", () => set("hand", "right")]]);
+    if (btn.textContent !== (now.act || (me ? "Go" : ""))) btn.textContent = now.act || ""; btn.style.opacity = playing ? 1 : .35; stick.style.opacity = playing ? 1 : .35; place();
+  }
+  function set(k, v) { if (k === "kind") kind = v; else hand = v; keep.set(k, v); letGo(); draw(); place(); }
+  // ---------- the thumbs ----------
+  const mk = (t, a, up) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); up.append(e); return e; };
+  const stick = document.createElement("div"), btn = document.createElement("div"); stick.className = "pad stick"; btn.className = "pad button"; stick.setAttribute("role", "group"); stick.setAttribute("aria-label", "Move"); btn.setAttribute("role", "button"); $("pads").append(stick, btn);
+  let finger = null, thumb = null, R = 90, at = { x: 0, y: 0 };
+  function paint() {
+    stick.textContent = ""; const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "-100 -100 200 200"); stick.append(s); mk("circle", { r: 96, fill: "#1d3b18", stroke: "#0b0805", "stroke-width": 5 }, s);
+    if (kind === "arrows") [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([x, y], i) => mk("path", { d: "M30 0Q58 34 88 0Q58 -34 30 0Z", transform: `rotate(${i * 90})`, fill: (x && at.x === x) || (y && at.y === y) ? "#a259ff" : "#fbf6e6", stroke: "#0b0805", "stroke-width": 4, "stroke-linejoin": "round" }, s));
+    else mk("circle", { cx: at.x * 54, cy: at.y * 54, r: 42, fill: "#a259ff", stroke: "#0b0805", "stroke-width": 5 }, s);
+  }
+  function place() {
+    const w = innerWidth, h = innerHeight, side = Math.max(18, w > h ? 44 : 0); R = Math.min(w > h ? h * .3 : w * .27, 120); const r2 = R * .62, X = v => hand === "right" ? w - v : v, y = h - R - Math.max(22, h * .06);
+    for (const [e, x, yy, r] of [[stick, X(side + R), y, R], [btn, X(w - side - r2), y, r2]]) Object.assign(e.style, { left: x - r + "px", top: yy - r + "px", width: r * 2 + "px", height: r * 2 + "px" });
+  }
+  function move(e) {
+    const b = stick.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, d = Math.hypot(x, y), far = d / R;
+    if (kind === "arrows") { let v = [0, 0]; if (far > .2) { const ax = Math.abs(x), ay = Math.abs(y), slant = Math.min(ax, ay) > Math.max(ax, ay) * .6; v = [slant || ax >= ay ? Math.sign(x) : 0, slant || ay > ax ? Math.sign(y) : 0]; } at = { x: v[0], y: v[1] }; const n = Math.hypot(...v) || 1; out.x = v[0] / n; out.y = v[1] / n; }
+    else { const k = Math.min(1, far); at = d ? { x: x / d * k, y: y / d * k } : { x: 0, y: 0 }; const s = far < .14 ? 0 : .4 + .6 * Math.min(1, (far - .14) / .6); out.x = d ? x / d * s : 0; out.y = d ? y / d * s : 0; }
+    paint(); push();
+  }
+  function rest() { finger = null; at = { x: 0, y: 0 }; out.x = out.y = 0; paint(); push(); }
+  function press(on) { out.a = on; if (!on) thumb = null; btn.classList.toggle("down", on); push(); }
+  function letGo() { rest(); press(false); }
+  stick.addEventListener("pointerdown", e => { if (finger !== null) return; e.preventDefault(); finger = e.pointerId; try { stick.setPointerCapture(finger); } catch (_) { /* fine */ } move(e); });
+  stick.addEventListener("pointermove", e => { if (e.pointerId === finger) move(e); });
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); thumb = e.pointerId; try { btn.setPointerCapture(thumb); } catch (_) { /* fine */ } press(true); });
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) { stick.addEventListener(t, e => { if (e.pointerId === finger) rest(); }); btn.addEventListener(t, e => { if (e.pointerId === thumb) press(false); }); }
+  for (const t of ["contextmenu", "gesturestart", "dblclick"]) document.addEventListener(t, e => e.preventDefault());
+  document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) letGo(); });
+  addEventListener("resize", place); paint(); draw(); join();
+})();
+</script></body></html>
