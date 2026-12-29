@@ -127,17 +127,18 @@ body.phone.playing{overflow:hidden}
     </div>
   </div>
   <p id="msg" aria-live="polite"></p>
-  <p class="note" id="controlsNote">Test build of Hades' final level (Easy), built from Kelly's Figma page "Hades · Maze, final hifi". Medium and Hard come next.</p>
+  <p class="note" id="controlsNote">Test build of Hades' final level (Easy, Medium and Hard), built from Kelly's Figma page "+ Hades · Maze, final hifi", with the palace furnished.</p>
   <details>
     <summary>How this test level plays (AI assumptions marked)</summary>
     <ul>
-      <li>Kelly's rule: three maps, from her Figma page "Hades · Maze, final hifi". Easy is here; Medium and Hard come next.</li>
+      <li>Kelly's rule: three maps, from her Figma page "+ Hades · Maze, final hifi". All three are here.</li>
+      <li>Kelly's rule: Hades' palace is furnished, with rooms that make sense for a king who lives there, two thrones, a place for Cerberus (his bed in a room of its own on Medium and Hard) and no waiting room. AI assumption: which rooms and where, every piece and its place, what blocks (beds, tables, thrones) and what you walk over (rugs, mats, coins, the bone, what hangs on the wall), and that the fireplace, candles and lamp light with the torches.</li>
       <li>Kelly's rule: the level starts in faded darkness with every torch out, and Hades uses his power to light them. AI assumption: he does it once, in the opening, and they stay lit; the garden is dark too.</li>
       <li>Kelly's rule: the pen and your start are far right, Cerberus is in the middle, Hades is mostly alone in his palace and sometimes with Persephone, and the honey cake is in his house.</li>
       <li>Kelly's rule: in Hades' world the goats are teal skeletons; inside Persephone's circle they turn into the rust goat with the teal blanket, and turn back behind her. Columns, pomegranate niches and hedges grow and glow the same way. Only a couple of flowers grow at her feet. There is no winter down here.</li>
       <li>Kelly's rule: when Hades is alone his heart breaks and he goes in a puff of teal smoke. AI assumption: 35 seconds alone, 25 with Persephone, round and round; the game and the clock wait while they kiss goodbye or come back.</li>
       <li>Kelly's rule: Cerberus picks up loose goats one at a time and herds them away from the pen. He eats nobody. Feed him the honey cake and he passes out, and your goats come back. AI assumption: walk into his ring without the cake and he growls, barks (your goats near you scatter) and trots off.</li>
-      <li>AI assumption, Kelly hasn't said yet: when Cerberus wakes up (an eye opens, he stretches, shakes and sits happy) he leaves the goats alone for the rest of the round. One switch in levels.js turns that off.</li>
+      <li>Kelly's rule: he chases goats into his pen and guards them there until he falls asleep. AI assumption: when he wakes (an eye opens, he stretches, shakes and sits happy) the goats still in his pen are his again, and a new honey cake comes to Hades' house whenever he has goats and none is left.</li>
       <li>Kelly's rule: you can walk past Cerberus, but the goats can't.</li>
       <li>Kelly's rule: walls that move hide things and move every time you bump them. AI assumption: three carrots under each; a goat follows you for one carrot, for good.</li>
       <li>AI assumption: the lakes of souls block everyone, like ponds.</li>
