@@ -27,7 +27,7 @@
   // big: how many times larger than its own layout the page is drawn on the TV (pair/ scales it; the app zooms the web view instead)
   for (const side of ["innerWidth", "innerHeight"]) {
     const d = Object.getOwnPropertyDescriptor(window, side); if (!d || !d.get) continue;
-    Object.defineProperty(window, side, { configurable: true, get: () => d.get.call(window) / (tv ? big : 1) + (tv && side === "innerHeight" && v2() ? 70 : 0), set: d.set });   // version 2 keeps 70 dots free under the maze on a computer; on a TV it fills the picture
+    Object.defineProperty(window, side, { configurable: true, get: () => d.get.call(window) / (tv ? big : 1) + (tv && side === "innerHeight" ? 70 : 0), set: d.set });   // every level keeps 70 dots free under the maze on a computer; on a TV it fills the picture
   }
   document.addEventListener("DOMContentLoaded", () => {   // the maze fills the TV the way it fills a phone (app/app.js)
     const was = window.GNG_full || (() => false);
@@ -53,6 +53,15 @@
 .gng-tv .card img.who{width:220px}
 .gng-tv .card .brandmark,.gng-tv .card .icons{display:none}
 .gng-tv .card h2{font-size:36px}.gng-tv .card p{font-size:18px;line-height:1.4}.gng-tv .card button,.gng-tv .card a.next{background:#fff!important}.gng-tv .card button.gng-at,.gng-tv .card a.next.gng-at{background:#f2c230!important;outline:6px solid #e8335f;outline-offset:3px}
+.gng-tv:not(.gng-v2):not(.gng-raw) #stage{top:56px;height:calc(100% - 56px)}
+.gng-tv:not(.gng-v2):not(.gng-raw) .hud{top:8px;right:0}
+.gng-raw.gng-tv,.gng-raw.gng-tv body{background:#0a1c31}
+.gng-raw.gng-tv .meander{display:none}
+.gng-raw.gng-tv #stage{left:0;width:100%;background:#0a1c31;justify-content:flex-end}
+.gng-raw.gng-tv .hud{top:36px;left:20px;right:auto;width:200px;flex-direction:column;gap:14px}
+.gng-raw.gng-tv .chip{align-self:flex-start;font-size:19px}
+.gng-raw.gng-tv #msg{left:20px;bottom:36px;transform:none;width:200px;max-width:200px;padding:12px 14px;font-size:20px;text-align:left}
+.gng-raw.gng-tv .card button.gng-at{color:#1d1b18}
 .gng-tv.gng-card .hud,.gng-tv.gng-card #msg{display:none}
 #gngPause{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(12,26,10,.6);color:#fbf6e6;font:400 72px/1.1 Marcellus,Georgia,serif}
 #gngPause[hidden]{display:none}`;
@@ -61,7 +70,8 @@
   const $ = id => document.getElementById(id), G = () => window.GAME || {};
   const cardUp = () => { const o = $("overlay"); return !!o && !o.hidden; };
   const cardButtons = () => cardUp() ? [...document.querySelectorAll("#overlay button,#overlay a.next:not(.gng-out)")].filter(b => !b.disabled && b.getClientRects().length) : [];
-  const mode = () => cardUp() ? "card" : G().state === "open" ? "open" : paused ? "paused" : G().pauseCard ? "note" : G().state === "play" ? "play" : "wait";
+  const mode = () => cardUp() ? "card" : paused ? "paused" : G().state === "open" ? "open" : G().pauseCard ? "note" : G().state === "play" ? "play" : "wait";
+  const skippable = () => !!(v2() && v2().skipIntro && v2().intro);      // an intro that only a button called Skip intro may end
   const text = id => { const e = $(id); return e && !e.hidden ? e.textContent.trim() : ""; };
 
   // ---------- the stick ----------
@@ -75,6 +85,8 @@
   function stick(x, y) {
     const on = (x || y) && mode() === "play" && !window.levelPaused;
     if (!on) x = y = 0;
+    const raw = window.GNG_RAW;      // Goat Tilt: walking is held under the speed at which a bumped wall scares goats; Run is its full speed
+    if (raw) { const k = Math.hypot(x, y) > .96 ? 1 : .3; raw.stick(x * k, y * k); finger = !!on; return; }
     const g = v2(); if (g) { if (on) g.setStick(x, y); else g.releaseStick(); finger = !!on; return; }
     if (on && !finger) { finger = true; far("pointerdown", 0, 0); }
     if (on) far("pointermove", x, y); else if (finger) { finger = false; far("pointerup", 0, 0); }
@@ -101,7 +113,7 @@
     const goats = G().goats || [], n = s => goats.filter(g => g.st === s).length;
     const m = { mode: mode(), title: text("ovTitle"), text: text("ovText"), pick: text("pickLabel"),
       buttons: cardButtons().map(b => ({ label: b.textContent.trim(), on: b.classList.contains("on") })),
-      saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || "") };
+      saved: n("saved"), total: goats.length, follow: n("follow"), faint: n("fainted"), lost: n("dead"), season: String(G().season || ""), intro: skippable(), finish: !!(v2() && v2().canFinish) };
     root.classList.toggle("gng-card", m.mode === "card"); mark();
     if (m.mode !== "card") { m.title = m.text = m.pick = ""; }
     if (m.mode !== "play" && finger) stick(0, 0);
@@ -112,6 +124,7 @@
   window.GNG_APP = {
     stick, pause, // in play it is also the god's own trick: Heracles comes when called, Gaia's hill rises, Hecate's monster is shouted off, and a tap does the others'
     next() { const g = v2(), on = mode() === "play"; if (!g) key("Enter"); else if (on && g.stamp) g.stamp(); else { g.tap(); if (on && g.call) g.call(); if (on && g.shout) g.shout(); } report(); }, restart() { pause(false); key("r"); report(); },
+    skipIntro() { if (skippable()) v2().skipIntro(); report(); }, finish() { if (v2() && v2().canFinish) v2().finish(); report(); },      // finish: every goat left is home, but fewer than you started with
     press(i) { const b = cardButtons()[i]; if (b) b.click(); report(); },
     point(i) { at = i; mark(); },
     // which gods the app has: the card's "Next" link is offered only if it leads to one of them (or to the list)
@@ -121,11 +134,17 @@
     maps: () => [...document.querySelectorAll("[data-level]")].map(b => b.textContent.trim()),
     map(i) { const b = document.querySelectorAll("[data-level]")[i]; if (!b) return; pause(false); b.click(); report(); },
     tv(on, dots, times) {
-      tv = !!on; sharp = dots || 0; big = times || 1; root.style.setProperty("--big", tv ? big : 1); root.classList.toggle("gng-tv", tv); loud(); if (v2()) v2().showStick(!tv); root.classList.toggle("gng-v2", !!v2());
+      tv = !!on; sharp = dots || 0; big = times || 1; root.style.setProperty("--big", tv ? big : 1); root.classList.toggle("gng-tv", tv); loud(); if (v2()) v2().showStick(!tv); root.classList.toggle("gng-v2", !!v2()); root.classList.toggle("gng-raw", !!window.GNG_RAW); window.dispatchEvent(new Event("gng-moved"));
       if (sign) sign.hidden = !paused || !tv || inApp;
       if (document.readyState !== "loading") relayout();
       setTimeout(relayout, 250);
     },
+    // the two older games are steered by leaning the phone: the app reads the lean and hands it over as the event they listen for
+    tiltOn() {
+      window.DeviceOrientationEvent = class extends Event { constructor(b, g) { super("deviceorientation"); this.beta = b; this.gamma = g; this.alpha = 0; } };
+      for (const [o, k] of [[window.ScreenOrientation && ScreenOrientation.prototype, "angle"], [window, "orientation"]]) try { if (o) Object.defineProperty(o, k, { configurable: true, get: () => 0 }); } catch (_) { /* stays */ }      // the app's reading already follows the screen
+    },
+    tilt(b, g) { if (!tv) window.dispatchEvent(new DeviceOrientationEvent(b, g)); }, level() { window.dispatchEvent(new Event("gng-moved")); },
     peek() { const g = G(), c = $("game"); return { mode: mode(), tv, hero: g.hero && [g.hero.x, g.hero.y], canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], page: [innerWidth, innerHeight, devicePixelRatio], cls: document.body.className, secure: isSecureContext, clock: g.clock }; }
   };
   document.addEventListener("DOMContentLoaded", () => { const a = $("nextGod"); if (a) a.classList.add("gng-out"); send({ ready: true }); });

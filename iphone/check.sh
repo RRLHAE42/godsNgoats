@@ -11,7 +11,7 @@ echo "== build for the simulator (Debug)"
 xcodebuild $P -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd build > "$OUT/sim.log" 2>&1 || { grep -E "error:" "$OUT/sim.log" | head; exit 1; }
 echo "sim build ok"
 [ "${2:-}" = "build-only" ] && exit 0
-APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=$(sed -n 's/.*PRODUCT_BUNDLE_IDENTIFIER = "\([^"]*\)".*/\1/p' GodsNGoats.xcodeproj/project.pbxproj | head -1)
+APP=/tmp/dd/Build/Products/Debug-iphonesimulator/GodsNGoats.app; ID=$(sed -n 's/.*PRODUCT_BUNDLE_IDENTIFIER = "\([^"]*\)".*/\1/p' GodsNGoats.xcodeproj/project.pbxproj | head -1 | sed 's/\$(DEVELOPMENT_TEAM)//')
 SIM=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']; c=[(k,x['udid'],x['name']) for k in d for x in d[k] if 'iOS' in k and x['name'] in ('iPhone 17','iPhone 18 Pro')]

@@ -8,8 +8,8 @@ final class PhoneViewController: UIViewController {
     private let panel = UIStackView(), scroll = UIScrollView(), shade = UIView()
     private let bottom = UIStackView(), turn = UIStackView()
     private lazy var tvButton = Look.button("Play on a TV", main: true) { [weak self] in self?.explainTV() }
-    private lazy var godsButton = Look.button("Another god", main: false) { [weak self] in self?.game.choose(nil) }
-    private var justMoved = false, listAll = true
+    private lazy var godsButton = Look.button("Another game", main: false) { [weak self] in self?.game.choose(nil) }
+    private var justMoved = false, listAll = true, finishSince: Date?
     // what the controller can choose from right now: the gods, a card's buttons, or the pause menu
     private var rows: [(name: String, go: () -> Void)] = [], at = 0, rowsKey = "", rowsSince = Date.distantPast
     private var tvRegistration: AnyObject?
@@ -91,6 +91,7 @@ final class PhoneViewController: UIViewController {
 
     private func refresh() {
         let m = game.moment, tv = game.place == .tv, noGod = game.god == nil
+        finishSince = m.canFinish ? finishSince ?? Date() : nil
         mazeHome.isHidden = tv || noGod
         let ready = tv && sideways          // the controller only fits a phone held sideways; until then, a line says so
         if !ready && !pad.isHidden { pad.letGo() }
@@ -118,11 +119,12 @@ final class PhoneViewController: UIViewController {
         } else if tv && over == .menu {
             key = "menu"; title = "Menu"; text = God.version
             rows = [(name: "Close the menu", go: { [weak self] in self?.open(.nothing) }), (name: "Change controls", go: { [weak self] in self?.open(.controls) })]
-            if !noGod && God.all.count > 1 { rows.append((name: "Another god", go: { [weak self] in self?.over = .nothing; self?.game.choose(nil) })) }
+            if !noGod && God.all.count > 1 { rows.append((name: "Another game", go: { [weak self] in self?.over = .nothing; self?.game.choose(nil) })) }
         } else if tv && noGod {
             if let pack = God.packs.count > 1 ? pack : God.packs.first {
-                key = "gods" + pack.name; title = God.packs.count > 1 ? pack.name : "Gods N Goats"; text = God.packs.count > 1 ? "Pick a god. Back goes to the packs." : "Pick a god.   \(God.version)"
+                key = "gods" + pack.name; title = God.packs.count > 1 ? pack.name : "Gods N Goats"; text = God.packs.count > 1 ? "Pick a god. Back goes to the packs." : "Pick a game.   \(God.version)"
                 let gods = pack.gods.filter { !$0.soon }; start = gods.firstIndex { $0 == game.last } ?? 0
+                let on = key == rowsKey ? min(at, gods.count - 1) : start; if gods.indices.contains(on), let about = gods[on].about { text += "\n" + about }
                 rows = gods.map { g in (name: g.name, go: { [weak self] in self?.pack = nil; self?.lastPack = nil; self?.game.choose(g) }) }
             } else {
                 key = "packs"; title = "Gods N Goats"; text = "Pick a pack.   \(God.version)"
@@ -139,9 +141,9 @@ final class PhoneViewController: UIViewController {
             rows = [(name: "Keep playing", go: { [weak self] in self?.game.pause(false) })]
             if listAll {
                 rows.append((name: "Start this map over", go: { [weak self] in self?.game.restart() }))
-                rows.append((name: "Pick another map", go: { [weak self] in self?.game.load() }))
+                if game.god?.oneMap != true { rows.append((name: "Pick another map", go: { [weak self] in self?.game.load() })) }
                 rows.append((name: "Change controls", go: { [weak self] in self?.open(.controls) }))
-                if God.all.count > 1 { rows.append((name: "Another god", go: { [weak self] in self?.game.choose(nil) })) }
+                if God.all.count > 1 { rows.append((name: "Another game", go: { [weak self] in self?.game.choose(nil) })) }
             }
         }
         if key != rowsKey { rowsKey = key; at = start; rowsSince = Date() }
@@ -152,7 +154,9 @@ final class PhoneViewController: UIViewController {
         let choosing = !rows.isEmpty
         switch m.mode {
         case _ where choosing: pad.name(.main, "Choose"); pad.name(.second, over != .nothing || (m.mode == .paused && !noGod) || (noGod && pack != nil) ? "Back" : "")
-        case .play: pad.name(.main, "Run"); pad.name(.second, game.god?.trick ?? "Skip")
+        case .open where m.intro: pad.name(.main, ""); pad.name(.second, "Skip intro")
+        case .play where m.canFinish: pad.name(.main, "Run"); pad.name(.second, "Finish")
+        case .play: pad.name(.main, "Run"); pad.name(.second, game.god?.trick ?? (game.god?.oneMap == true ? "" : "Skip"))
         case .open, .note: pad.name(.main, "Keep going"); pad.name(.second, "Skip")
         default: pad.name(.main, ""); pad.name(.second, "")
         }
@@ -194,7 +198,9 @@ final class PhoneViewController: UIViewController {
         case .second where !rows.isEmpty:
             if over != .nothing { open(.nothing) } else if mode == .paused && !noGod { game.pause(false) } else if noGod && pack != nil { pack = nil; refresh() }
         case .main, .second:
-            if mode == .open || mode == .note || mode == .play { game.next() }
+            if mode == .open && game.moment.intro { if key == .second { game.skipIntro() } }
+            else if mode == .play && game.moment.canFinish { if finishSince.map({ Date().timeIntervalSince($0) > 1 }) == true { game.finish() } }      // not by a press meant for Skip
+            else if mode == .open || mode == .note || mode == .play { game.next() }
         case .menu, .pause:
             if over != .nothing { open(.nothing) }
             else if noGod || mode == .card { if key == .menu { open(.menu) } }
@@ -223,7 +229,7 @@ final class PhoneViewController: UIViewController {
             return
         }
         if noGod {
-            add("Gods N Goats", 32, .bold); add(God.all.isEmpty ? "The levels are missing from this copy of the app." : "Pick a god.", 18)
+            add("Gods N Goats", 32, .bold); add(God.all.isEmpty ? "The levels are missing from this copy of the app." : "Pick a game.", 18)
             panel.addArrangedSubview(Look.button("TV controls: " + Controls.now.name.lowercased(), main: false) { [weak self] in self?.open(.controls) })
             add(God.version, 14)
             let across = God.all.count > 6 ? 2 : 1       // a long list goes two by two
@@ -243,6 +249,7 @@ final class PhoneViewController: UIViewController {
                     line.addArrangedSubview(b)
                 }
                 while line.arrangedSubviews.count < across { line.addArrangedSubview(UIView()) }
+                if across == 1, let about = gods[from].about { panel.setCustomSpacing(6, after: line); add(about, 16); panel.setCustomSpacing(22, after: panel.arrangedSubviews.last ?? line) }
               }
             }
             if let mark {                       // the list opens at the pack you played last
@@ -255,8 +262,8 @@ final class PhoneViewController: UIViewController {
             if justMoved { add("You can carry on here, or connect the TV again.", 17) }
             panel.addArrangedSubview(Look.button("Keep playing", main: true) { [weak self] in self?.game.pause(false) })
             panel.addArrangedSubview(Look.button("Start this map over", main: false) { [weak self] in self?.game.restart() })
-            panel.addArrangedSubview(Look.button("Pick another map", main: false) { [weak self] in self?.game.load() })
-            if God.all.count > 1 { panel.addArrangedSubview(Look.button("Another god", main: false) { [weak self] in self?.game.choose(nil) }) }
+            if game.god?.oneMap != true { panel.addArrangedSubview(Look.button("Pick another map", main: false) { [weak self] in self?.game.load() }) }
+            if God.all.count > 1 { panel.addArrangedSubview(Look.button("Another game", main: false) { [weak self] in self?.game.choose(nil) }) }
         }
     }
 
@@ -298,7 +305,7 @@ final class PhoneViewController: UIViewController {
         let tv = game.place == .tv
         if tv, let help = presentedViewController as? UIAlertController { help.dismiss(animated: true) }
         // once it's sideways with the TV on, it stays sideways, so leaning the phone doesn't turn the controller
-        allow(tv && (sideways || allowed != .allButUpsideDown) ? .landscape : .allButUpsideDown)
+        allow(game.staysSideways || tv && (sideways || allowed != .allButUpsideDown) ? .landscape : .allButUpsideDown)
     }
     private func allow(_ new: UIInterfaceOrientationMask) {
         if new != allowed { allowed = new; setNeedsUpdateOfSupportedInterfaceOrientations() }

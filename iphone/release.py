@@ -8,7 +8,7 @@ full, date = sys.argv[1], sys.argv[2]; n = int(full); here = Path(__file__).reso
 def edit(path, find, new, times):
     s = path.read_text(); s, k = re.subn(find, new, s); assert k == times, (path.name, find, k); path.write_text(s)
 proj = here / "GodsNGoats.xcodeproj/project.pbxproj"
-edit(proj, r'(PRODUCT_BUNDLE_IDENTIFIER = )"[^"]*"', rf'\1"app.godsngoats.tvtest.v{n}"', 2)
+edit(proj, r'(PRODUCT_BUNDLE_IDENTIFIER = )"[^"]*"', rf'\1"app.godsngoats.tvtest.v{n}$(DEVELOPMENT_TEAM)"', 2)      # each person's own team goes on the end, so no two people ask Apple for the same name
 edit(proj, r"MARKETING_VERSION = [\d.]+", f"MARKETING_VERSION = 0.{full}", 2)
 edit(here / "Info.plist", r"(CFBundleDisplayName</key><string>)[^<]*", rf"\g<1>{n} Gods N Goats", 1)
 (here / "version.txt").write_text(f"Version {full}, {date}\n")

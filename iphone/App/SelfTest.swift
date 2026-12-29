@@ -1,4 +1,5 @@
 #if DEBUG
+import CoreMotion
 import UIKit
 
 /// The automatic check that runs on a simulated iPhone with a simulated TV (tools/check.sh starts it with -selftest).
@@ -68,8 +69,14 @@ enum SelfTest {
     }
     private static func start(_ pad: ControllerView) async -> Bool {
         await wait(0.6); await tap(pad, .main)
+        if Game.shared.god?.oneMap == true { return await until("playing", 10, { Game.shared.moment.mode == .play }) }
         guard await until("opening scene, picked with the controller", 10, { Game.shared.moment.mode == .open }) else { return false }
-        await wait(0.5); await tap(pad, .second)
+        await wait(0.5)
+        if Game.shared.moment.intro {        // it can be paused, the big button does nothing, and only Skip intro ends it
+            await tap(pad, .pause); let held = Game.shared.moment.mode == .paused; await tap(pad, .pause); await wait(0.3); await tap(pad, .main); await wait(0.3)
+            say(held && Game.shared.moment.mode == .open ? "ok the intro pauses, goes on, and isn't clicked through" : "FAIL the intro: \(held) \(Game.shared.moment.mode)"); await picture("intro-\(Game.shared.god?.id ?? "")")
+        }
+        await tap(pad, .second)
         return await until("playing", 15, { Game.shared.moment.mode == .play })
     }
 
@@ -89,7 +96,7 @@ enum SelfTest {
     private static func visit(_ pad: ControllerView, _ i: Int, all: Bool) async -> Bool {
         let game = Game.shared, god = God.all[i]
         await tap(pad, .menu); await wait(0.3)
-        guard let to = game.tvMenu?.rows.firstIndex(of: "Another god") else { say("FAIL no way to another god: \(game.tvMenu?.rows ?? [])"); return false }
+        guard let to = game.tvMenu?.rows.firstIndex(of: "Another game") else { say("FAIL no way to another god: \(game.tvMenu?.rows ?? [])"); return false }
         for _ in 0..<to { await tap(pad, 0, 1) }; await tap(pad, .main)
         guard await until("the god list", 10, { game.god == nil }) else { return false }
         await wait(0.6)
@@ -105,7 +112,7 @@ enum SelfTest {
         let mates = God.packs.first { $0.name == god.pack }?.gods.filter { !$0.soon } ?? []
         await pick(pad, mates.firstIndex(of: god) ?? 0, i == 1 || i == God.all.count - 1 ? (i == 1 ? "6-tv-gods" : "6-tv-gods-last") : nil)
         guard await until("\(god.name): card", 60, { game.god == god && game.moment.mode == .card }) else { return false }
-        await wait(all ? 1.5 : 0.8); if game.moment.choices.count < 3 { say("FAIL \(god.name): maps \(game.moment.choices.map(\.label))") }
+        await wait(all ? 1.5 : 0.8); if game.moment.choices.count < (god.oneMap == true ? 1 : 3) { say("FAIL \(god.name): maps \(game.moment.choices.map(\.label))") }
         if all { await shot("god-\(god.id)-card") }
         guard await start(pad) else { say("FAIL \(god.name) doesn't start"); return false }
         await wait(0.5); let walked = await walk(pad, run: false); await goOn(pad); let ran = await walk(pad, run: true); await goOn(pad)
@@ -118,7 +125,7 @@ enum SelfTest {
         guard all else { return true }
         await tap(pad, .pause); let paused = game.moment.mode == .paused; await tap(pad, .pause); await wait(0.3); await goOn(pad)
         say(paused && game.moment.mode == .play ? "ok \(god.name): pauses and goes on" : "FAIL \(god.name): pause, now \(game.moment.mode)")
-        await tap(pad, .menu); for _ in 0..<3 { await tap(pad, 0, 1) }; await tap(pad, .main); let four = game.tvMenu?.rows == Controls.all.map(\.name)
+        await tap(pad, .menu); for _ in 0..<(game.tvMenu?.rows.firstIndex(of: "Change controls") ?? 0) { await tap(pad, 0, 1) }; await tap(pad, .main); let four = game.tvMenu?.rows == Controls.all.map(\.name)
         await tap(pad, 0, 1); await tap(pad, .main); let changed = Controls.now == Controls.all[1]
         (pad.window?.rootViewController as? PhoneViewController)?.use(Controls()); await tap(pad, .second); await wait(0.3); await goOn(pad)
         say(four && changed && game.moment.mode == .play ? "ok \(god.name): controls change from its menu" : "FAIL \(god.name): controls \(four) \(changed) \(game.moment.mode)")
@@ -194,12 +201,23 @@ enum SelfTest {
         guard await until("maze back on the phone", 30, { game.place == .phone }) else { return done() }
         await wait(1); say(game.moment.mode == .paused ? "ok paused when the TV went" : "FAIL not paused when the TV went: \(game.moment.mode)")
         await wait(1.5); say(!upright() && !free() ? "ok nothing turns back while a panel is open" : "FAIL it turned back under an open panel")
-        phone.pretendCovered = false; await wait(2.5); say(free() ? "ok free to turn again" : "FAIL still held sideways")
+        phone.pretendCovered = false; await wait(2.5); say(free() != game.staysSideways ? "ok free to turn again, unless the game is steered by leaning" : "FAIL held sideways \(!free()), \(game.moment.mode)")
         await shot("7-tv-gone"); game.pause(false); await wait(1.5); say("phone page \(await peek())"); await shot("8-phone-playing")
         for god in God.all where mine(God.all.firstIndex(of: god) ?? 0) {              // and each one from the phone's own list, with no TV
             game.choose(nil); await wait(0.8); game.choose(god)
             guard await until("\(god.name): card on the phone alone", 60, { game.god == god && game.moment.mode == .card && game.place == .phone }) else { return done() }
-            if God.packs.contains(where: { $0.gods.first == god }) { await wait(1); await picture("phone-\(god.id)") }
+            await wait(1); await picture("phone-\(god.id)")
+            guard god.tilt == true else { continue }
+            game.press(0); await wait(1); if game.moment.mode == .open { game.next() }
+            guard await until("\(god.name): plays on the phone alone", 20, { game.moment.mode == .play }) else { return done() }
+            _ = await until("\(god.name): stays sideways", 10, { !upright() && phone.supportedInterfaceOrientations == .landscape }); await wait(1)
+            // a pretend lean: held still, then tipped to one side and back (landscape right: the ground pulls along -y)
+            let turned = view(phone) == .landscapeRight ? 1.0 : -1.0
+            func hold(_ right: Double, _ t: Double) async { for _ in 0..<Int(t * 60) { game.lean.feel(CMAcceleration(x: -0.5 * turned, y: -right * turned, z: -0.8)); await wait(1.0 / 60) } }
+            await hold(0, 1); let a = await hero(); await hold(0.3, 1.2); let b = await hero(); await hold(0, 0.5); await hold(-0.3, 1.6); let c = await hero()
+            say(String(format: "%@ \(god.name): leaning right moves %.2f, left %.2f", b.x - a.x > 0.3 || c.x - b.x < -0.3 ? "ok" : "FAIL", b.x - a.x, c.x - b.x))
+            await picture("phone-\(god.id)-playing")
+            game.pause(true); await wait(0.6); await picture("phone-\(god.id)-paused")
         }
         game.choose(nil); await wait(1); await picture("9-list-again")      // open at the pack played last
         done()
@@ -211,6 +229,7 @@ enum SelfTest {
         let p = args[at + 1].split(separator: "/").compactMap { Int($0) }, size = p.count == 2 ? (God.all.count + p[1] - 1) / p[1] : 0
         return size == 0 || i / size == p[0] - 1
     }
+    private static func view(_ v: UIViewController) -> UIInterfaceOrientation { v.view.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .unknown }
     private static func done() { say("DONE") }
 }
 #endif

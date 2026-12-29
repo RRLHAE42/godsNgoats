@@ -1,0 +1,38 @@
+# The friends' app (iphone/ on this branch): the project as it is packed must build, and the games are played on a simulated iPhone and TV.
+name: iPhone friends app
+on:
+  push:
+    branches: [iphone-app-friends]
+    paths: ["iphone/**", ".github/workflows/iphone-friends.yml"]
+permissions:
+  contents: read
+concurrency: { group: iphone-friends, cancel-in-progress: true }
+jobs:
+  packed:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, xcode-27] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          export DEVELOPER_DIR=$(ls -d /Applications/Xcode_2[67]*.app | grep -v -i "rc\|beta" | sort -V | tail -1); xcodebuild -version
+          iphone/pack-friends.sh "$RUNNER_TEMP/out" && mkdir "$RUNNER_TEMP/open" && cd "$RUNNER_TEMP/open" && unzip -q ../out/*.zip && cd */
+          for c in Release Debug; do xcodebuild -project GodsNGoats.xcodeproj -scheme GodsNGoats -configuration $c -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM=ABCDE12345 -derivedDataPath "$RUNNER_TEMP/dd" build > /tmp/b.log 2>&1 && a=0 || a=1
+          grep -E "error:|warning:|BUILD (SUCC|FAIL)" /tmp/b.log | sort -u | head -40; [ $a = 0 ] || exit 1; done
+          plutil -p "$RUNNER_TEMP"/dd/Build/Products/Release-iphoneos/GodsNGoats.app/Info.plist | grep -E "BundleIdentifier|DisplayName|MinimumOS"; strings "$RUNNER_TEMP"/dd/Build/Products/Release-iphoneos/GodsNGoats.app/GodsNGoats | grep -i selftest | head -3
+  played:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac:
+          - { os: xcode-27, xcode: /Applications/Xcode_27.2.app }
+          - { os: macos-26, xcode: /Applications/Xcode_26.6.app }
+    runs-on: ${{ matrix.mac.os }}
+    timeout-minutes: 60
+    env: { DEVELOPER_DIR: "${{ matrix.mac.xcode }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: iphone/get-levels.sh
+      - run: iphone/check.sh "$RUNNER_TEMP/out"

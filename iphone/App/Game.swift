@@ -1,3 +1,4 @@
+import CoreMotion
 import UIKit
 import WebKit
 
@@ -10,6 +11,8 @@ struct Moment: Equatable {
     var choices: [Choice] = []
     var saved = 0, total = 0, follow = 0, faint = 0, lost = 0
     var season = ""
+    /// An intro that only a button called "Skip intro" ends, and a round that can be finished with fewer goats.
+    var intro = false, canFinish = false
 
     init() {}
     init(_ d: [String: Any]) {
@@ -21,12 +24,15 @@ struct Moment: Equatable {
         }
         saved = n("saved"); total = n("total"); follow = n("follow"); faint = n("faint"); lost = n("lost")
         season = d["season"] as? String ?? ""
+        intro = (d["intro"] as? NSNumber)?.boolValue ?? false; canFinish = (d["finish"] as? NSNumber)?.boolValue ?? false
     }
 }
 
 /// One god's level inside the app. The list is Game/gods.json, which get-levels.sh writes from gods.txt.
 struct God: Decodable, Equatable {
     let id: String, name: String, page: String, pack: String
+    /// One line about it for the list, whether it is steered by leaning the phone when there's no TV, and whether it has just the one map.
+    var about: String?, tilt: Bool?, oneMap: Bool?
     /// Named in the list as Coming soon; its level isn't in the app.
     var soon: Bool { page.isEmpty }
     /// What the controller's second button is called while you play, for a god with a trick of its own (bridge.js, next()).
@@ -73,6 +79,8 @@ final class Game: NSObject {
     private weak var phoneHome: UIView?
     private var stick = CGVector.zero, sent = CGVector.zero, sending = false
 
+    private(set) lazy var lean = Lean(web)
+
     private override init() {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -97,13 +105,17 @@ final class Game: NSObject {
     }
 
     func load() {
-        moment = Moment()
+        moment = Moment(); leanIfNeeded()
         web.isHidden = god == nil
         if let god { web.loadFileURL(God.folder.appendingPathComponent(god.page), allowingReadAccessTo: God.folder) }
         else { web.loadHTMLString("", baseURL: nil) }          // stops the last god's maze and its sounds
     }
 
     /// Another god, or none to get the list back.
+    private func leanIfNeeded() { lean.on = god?.tilt == true && place == .phone && moment.mode == .play }
+    /// A game that is steered by leaning stays sideways while it is on the phone, so leaning never turns the picture.
+    var staysSideways: Bool { god?.tilt == true && place == .phone && [.play, .open, .note, .paused].contains(moment.mode) }
+
     func choose(_ new: God?) {
         if let old = god { last = old }
         god = new; stick = .zero; sent = .zero
@@ -117,7 +129,7 @@ final class Game: NSObject {
         let wasPlaying = moment.mode == .play
         if wasPlaying { pause(true) }
         self.place = place
-        watchTV()
+        watchTV(); leanIfNeeded()
         web.removeFromSuperview()
         web.frame = home.bounds
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -186,6 +198,8 @@ final class Game: NSObject {
         }
     }
     func press(_ i: Int) { run("GNG_APP.press(\(i))") }
+    func skipIntro() { run("GNG_APP.skipIntro()") }
+    func finish() { run("GNG_APP.finish()") }
     func next() { run("GNG_APP.next()") }
     func pause(_ on: Bool) { stick = .zero; run("window.GNG_APP&&GNG_APP.pause(\(on))") }
     func restart() { run("GNG_APP.restart()") }
@@ -203,10 +217,12 @@ extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
         guard let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil {
             sent = .zero; stick = .zero; tellPlace()
+            if god?.tilt == true { run("GNG_APP.tiltOn()") }
             run("window.GNG_APP&&GNG_APP.gods([" + God.all.map { "\"\($0.id)\"" }.joined(separator: ",") + "])")       // so a level only offers a next god that is here
             return
         }
         let old = moment; moment = Moment(body)
+        leanIfNeeded()
         if moment != old { changed?(old, moment) }
     }
 
@@ -225,6 +241,49 @@ extension Game: WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     // AI assumption: this app steers by thumb only, so the maze doesn't ask to read the phone's tilt.
     func webView(_ web: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
                  decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) { decisionHandler(.deny) }
+}
+
+/// Reads how the phone is held, for the games that are steered by leaning it. The way it's held when it first rests sideways is "stand still".
+@MainActor
+final class Lean {
+    private let motion = CMMotionManager()
+    private weak var web: WKWebView?
+    private var before: CMAcceleration?, way = UIInterfaceOrientation.unknown, still = 0, feeding = false, busy = false
+    init(_ web: WKWebView) { self.web = web }
+
+    var on = false {
+        didSet {
+            guard on != oldValue else { return }
+            rest()
+            guard on, motion.isDeviceMotionAvailable else { return motion.stopDeviceMotionUpdates() }
+            motion.deviceMotionUpdateInterval = 1 / 60
+            motion.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
+                guard let g = m?.gravity else { return }
+                MainActor.assumeIsolated { self?.feel(g) }
+            }
+        }
+    }
+    private func rest() {
+        still = 0; before = nil
+        if feeding { feeding = false; web?.evaluateJavaScript("GNG_APP.level();0") }
+    }
+
+    func feel(_ g: CMAcceleration) {
+        guard on, let now = web?.window?.windowScene?.effectiveGeometry.interfaceOrientation, now.isLandscape else { return rest() }
+        if now != way { way = now; rest() }
+        // the pull of the ground as the screen sees it: right, and up
+        let right = now == .landscapeRight ? -g.y : g.y, up = now == .landscapeRight ? g.x : -g.x
+        if !feeding {
+            let moved = before.map { abs($0.x - g.x) + abs($0.y - g.y) + abs($0.z - g.z) } ?? 1
+            before = g; still = moved < 0.04 && abs(right) < 0.6 ? still + 1 : 0
+            guard still > 20 else { return }
+            feeding = true
+        }
+        guard !busy else { return }
+        busy = true
+        let b = atan2(-up, -g.z) * 180 / .pi, r = asin(max(-1, min(1, right))) * 180 / .pi
+        web?.evaluateJavaScript(String(format: "GNG_APP.tilt(%.2f,%.2f);0", b, r)) { [weak self] _, _ in self?.busy = false }
+    }
 }
 
 /// The web view keeps its message handler forever; this keeps that from mattering.

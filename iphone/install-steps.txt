@@ -1,13 +1,38 @@
-Gods N Goats {n}: a separate app, beside your earlier ones
+Gods N Goats 7: how to put it on your iPhone
 
-1. Unzip the download. Leave your earlier Xcode projects as they are.
-2. In the new folder, double-click GodsNGoats.xcodeproj. If Xcode asks, click Trust and Open.
-3. Click the blue GodsNGoats icon at the top left, then GodsNGoats under Targets, then Signing & Capabilities.
-4. For Team, pick your name with (Personal Team).
-   If it says the bundle identifier is taken, add a few letters to the end of it.
-5. Plug in the iPhone, pick it at the top middle of Xcode, and click Run (the triangle).
+It isn't in the App Store. You install it once from a Mac with Xcode, Apple's free app for making apps. It costs nothing.
 
-The new icon has a yellow {n} on it, and its first screen says "{version}".
-If the iPhone says Untrusted Developer: Settings > General > VPN & Device Management > your Apple Account > Trust.
-With a free account each app stops opening after 7 days. Press Run again to renew it.
-A free account can have 3 apps like this on one iPhone at a time. To make room, delete the one with the lowest number from the phone; its Xcode project can put it back.
+What you need
+- A Mac with macOS Tahoe 26.6 or later for the newest Xcode. An older Mac on macOS Sequoia 15.6 or later can use Xcode 26.3 or 26.2, for an iPhone on iOS 26 or earlier.
+- An iPhone with iOS 17 or later, and its cable.
+- Your own Apple Account. The free kind is fine.
+- For the big screen: an Apple TV or a TV that works with AirPlay, on the same Wi-Fi as the iPhone.
+
+Get Xcode ready (once)
+1. On the Mac, get Xcode from the App Store and open it. If it offers extra parts to download, choose iOS.
+2. In the menu bar, choose Xcode, then Settings, then Apple Accounts. Add your Apple Account.
+
+Install the game
+3. Unzip gods-n-goats-7-friends.zip. In the folder, double-click GodsNGoats.xcodeproj. If Xcode asks, click Trust and Open.
+4. Click the blue GodsNGoats icon at the top left, then GodsNGoats under Targets, then Signing & Capabilities.
+5. Next to Team, pick your own name. It says Personal Team. If you see a Set Up Signing button, click it first.
+6. If Xcode says the bundle identifier isn't available, add a few letters of your own to the end of it.
+7. Plug the iPhone into the Mac and unlock it. If it asks, tap Trust.
+8. At the top middle of Xcode, pick your iPhone from the list.
+9. On the iPhone, open Settings, Privacy & Security, Developer Mode, and turn it on. Tap Restart. After it restarts, unlock it, tap Enable and type your passcode. (Developer Mode only shows up once the iPhone has been connected to Xcode.)
+10. In Xcode, click Run, the triangle at the top left. The first time takes a few minutes.
+11. If the iPhone says Untrusted Developer, open Settings, General, VPN & Device Management, tap your Apple Account, and tap Trust. Then open the game.
+
+Good to know
+- With a free account the game stops opening after 7 days. Plug the iPhone in, open the project and click Run again.
+- A free account can have 3 apps like this on one iPhone.
+- The icon has a yellow 7 on it.
+
+Play on the TV
+1. Open the game on the iPhone.
+2. Swipe down from the top right corner, tap Screen Mirroring, and pick your TV.
+3. Close that panel and turn the iPhone sideways. The maze is on the TV, and the iPhone is the controller.
+
+How to steer
+- On the TV, all the games work the same way: the arrows or the joystick walk, and holding Run makes you hurry. You don't tilt the phone.
+- On the iPhone alone, Goat Tilt and Persephone A: hold the phone sideways and tilt it, or drag a finger on the maze.
