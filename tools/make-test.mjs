@@ -1,9 +1,10 @@
 // Kelly's own test copy (Dec 29): Persephone, Hades and Hera, each on Easy, Medium and Hard, each with battle mode, behind one simple menu.
 // Kelly (Dec 29, 3:57 PM, by voice): "Make Persephone, Hades, and Hera all playable, including battle mode. Um, on web and on app. For me to test".
-//   node tools/make-test.mjs <list.json> <new folder> [--zip <new zip>] [--draft 1]
+//   node tools/make-test.mjs <list.json> <new folder> [--cloudflare 1] [--zip <new zip>] [--draft 1]
 // Not the live site (that is make-live.mjs). Every piece is a finished "for-web" copy from its own thread, laid in its own folder with its own ground, so none can upset another.
 // The list: { "pieces": [{ "key": "persephone", "god": "Persephone", "kind": "level" | "battle", "from": "<folder>", "page": "persephone/index.html", "art": "<picture in the piece>" }] }
 // A piece with no "from" shows as still being made. Without --draft the build stops while any piece is missing, or when a level doesn't open all three maps.
+// --cloudflare puts battle mode's mailbox (_worker.js, _routes.json) in the top folder, so a second phone can be the controller by QR code. A private page can't run it, and battle mode then hides that choice.
 // Only links change in a piece: its Menu, its Next button, and a way back to the menu from battle mode. Links name index.html, so the same folder works as a private page and on Cloudflare.
 import fs from "node:fs"; import path from "node:path"; import { execFileSync as run } from "node:child_process"; import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2), opt = {}, pos = []; for (let i = 0; i < args.length; i++) if (args[i].startsWith("--")) opt[args[i].slice(2)] = args[++i]; else pos.push(args[i]);
@@ -13,10 +14,12 @@ const files = d => fs.readdirSync(d, { withFileTypes: true, recursive: true }).f
 const { pieces, says = {} } = JSON.parse(rd(LIST)), have = pieces.filter(p => p.from), missing = pieces.filter(p => !p.from); if (missing.length && !opt.draft) stop("still missing: " + missing.map(p => p.key).join(", "));
 const word = p => p.kind === "battle" ? `${p.god} battle` : p.god, levels = have.filter(p => p.kind === "level"), notes = [];
 const one = (s, a, b, what) => { const n = s.split(a).length - 1; if (n !== 1) stop(`${what}: found ${n} times: ${a.slice(0, 80)}`); return s.replace(a, () => b); };
+let mailbox = null;
 for (const p of have) {
   const to = `${OUT}/${p.key}`, page = `${to}/${p.page}`; fs.cpSync(p.from, to, { recursive: true }); if (!fs.existsSync(page)) stop(`${p.key}: no ${p.page} in ${p.from}`);
   if (p.page !== "index.html") fs.rmSync(to + "/index.html", { force: true });   // the piece's own little front page
   for (const f of files(to)) if (/\.(md|cjs|py)$/.test(f)) fs.rmSync(`${to}/${f}`);
+  if (fs.existsSync(to + "/_worker.js")) { const w = rd(to + "/_worker.js"); if (mailbox && mailbox !== w) stop(p.key + ": its mailbox differs from the other battle's"); mailbox = w; } for (const f of ["_worker.js", "_routes.json", "_headers", "_redirects"]) fs.rmSync(`${to}/${f}`, { force: true });
   const up = "../".repeat(p.page.split("/").length); let s = rd(page);
   if (p.kind === "level") {
     const maps = [...s.matchAll(/data-level="(\d)"/g)].length; if (maps !== 3) opt.draft ? notes.push(`${p.key} opens ${maps} of 3 maps`) : stop(`${p.key} opens ${maps} of 3 maps`);
@@ -65,6 +68,7 @@ ${gods.map(card).join("\n")}
 </html>
 `);
 wr(OUT + "/_headers", "/*\n  X-Robots-Tag: noindex, nofollow\n");
+if (opt.cloudflare) { if (!mailbox) stop("no battle copy has the phone mailbox"); wr(OUT + "/_worker.js", mailbox); wr(OUT + "/_routes.json", JSON.stringify({ version: 1, include: have.filter(p => p.kind === "battle").map(p => `/${p.key}/${path.posix.dirname(p.page)}/api/*`), exclude: [] })); }
 // every link and picture the pages name is in the folder
 const all = files(OUT), set = new Set(all), lost = new Set(); for (const f of all.filter(f => f.endsWith(".html"))) for (const m of rd(`${OUT}/${f}`).matchAll(/(?:src|href)="([^"?#:]+)"/g)) { const t = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])); if (!set.has(t)) lost.add(`${f} -> ${m[1]}`); } if (lost.size) (opt.draft ? x => notes.push(x) : stop)("missing: " + [...lost].join(", "));
 const big = all.filter(f => fs.statSync(`${OUT}/${f}`).size > 24 * 1048576); if (all.length > 950 || big.length) stop(`${all.length} files; too big: ${big.join(", ")}`);
