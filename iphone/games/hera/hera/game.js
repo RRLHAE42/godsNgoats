@@ -26,20 +26,29 @@
         stickRun: .9
     };
     const HERA = {
+        PATIENCE: 6,
         WARN: 3,
-        RAGE: 6,
-        CALM: 30,
-        SEEN: 3,
-        GOLD: 2,
-        STAGGER: .35,
-        AFTER: 4
+        RAGE: 3.5,
+        RAGEMAX: 9,
+        LOOK: .9,
+        CHARGE: 1.4,
+        WAVE: 1.3,
+        AFTER: 3,
+        STAGGER: .3,
+        APPLE: {
+            FEATHERS: .6,
+            POWER: 1.2,
+            ZAP: 1.6,
+            END: 2.5
+        }
     };
     const BOLT = {
         PACE: 4.4,
         FAR: 9,
         NEAR: 5,
         DAZE: 1.3,
-        RUN: [ 3, 5 ]
+        RUN: [ 3, 5 ],
+        FLEE: [ 3, 9 ]
     };
     const BIRD = {
         EVERY: 20,
@@ -49,6 +58,7 @@
         NEAR: 9
     };
     const WATER = {
+        FILL: 1,
         REACH: .62,
         SPLASH: 1.05,
         CURE: .9
@@ -321,8 +331,12 @@
         vases = new Map;
         apples = new Map;
         rubble = new Map;
-        water = jug = false;
+        water = 0;
+        jug = false;
         golds = 0;
+        mad = 0;
+        appleQ = [];
+        cutin = null;
         fenceT = 0;
         const D = L.decor || {}, kinds = L.vases || [];
         doors = D.doors ? {
@@ -455,7 +469,6 @@
         mood = {
             k: "calm",
             t: 0,
-            cool: Math.max(HERA.CALM, L.hera.calm || 0),
             stay: 0
         };
         flameK = 0;
@@ -1474,6 +1487,7 @@
                 voiceNote("queen", 0);
             }
             if (b.act === "rage") startRage(false);
+            if (b.act === "gild") startGild();
         }
         const b = beat();
         if (!opn.said && opn.t >= b.t0 + (b.wait || 0)) {
@@ -1508,8 +1522,8 @@
         }
         if (mood.k !== "calm") {
             mood.t += dt;
-            const tall = mood.k === "rage" ? 1 : .22 + .2 * Math.abs(Math.sin(mood.t * 5));
-            flameK += Math.max(-dt / FLAME.down, Math.min(dt / FLAME.up, tall - flameK));
+            stepFlames(dt);
+            if (mood.k === "gild") stepGild();
             stepGoatsAlone(dt);
         }
         if (bird) bird.blink += dt;
@@ -1585,6 +1599,21 @@
             y: H / 2
         }) : null;
         const statue = goats.filter(g => g.st === "statue").sort((a, c) => c.x - a.x)[0] || hera;
+        if (b.see === "wave") {
+            const k = smooth((t - b.t0 - HERA.CHARGE + .2) / .7), u = Math.max(0, Math.min(1, (t - b.t0 - HERA.CHARGE) / HERA.WAVE)), f = godView(hera), g = clampView({
+                x: 2 + (palaceEnd - 2) * u,
+                y: H / 2
+            }), q = opn.from ? smooth((t - b.t0) / .6) : 1, v = {
+                x: f.x + (g.x - f.x) * k,
+                y: f.y + (g.y - f.y) * k,
+                z: f.z + (g.z - f.z) * k
+            };
+            return opn.from ? {
+                x: opn.from.x + (v.x - opn.from.x) * q,
+                y: opn.from.y + (v.y - opn.from.y) * q,
+                z: opn.from.z + (v.z - opn.from.z) * q
+            } : v;
+        }
         const to = b.see === "god" ? godView(hera) : b.see === "doors" ? clampView({
             x: palaceEnd - 2,
             y: H / 2
@@ -1678,7 +1707,7 @@
         };
         ctx.restore();
     }
-    let mood = null, flameK = 0, vases = new Map, apples = new Map, rubble = new Map, bird = null, spring = null, water = false, jug = false, golds = 0;
+    let mood = null, flameK = 0, vases = new Map, apples = new Map, rubble = new Map, bird = null, spring = null, water = 0, jug = false, golds = 0, mad = 0, appleQ = [], cutin = null;
     const live = g => g.st !== "saved" && g.st !== "statue" && g.st !== "cure" && !(g.st === "dazed" && g.gold);
     const guests = () => goats.filter(g => live(g) && inPalace(g.x) && !safeTile(tileAt(g.x, g.y)));
     const throneSpot = () => throne ? {
@@ -1750,14 +1779,14 @@
         g.fear = 0;
         g.wait = how.wait || 0;
         g.hit = t ? t.i : -1;
-        g.run = t ? t.path : runAway(g, how.from || g);
+        g.run = t ? t.path : runAway(g, how.from || g, how.flee ? BOLT.FLEE : BOLT.RUN);
         g.t = 0;
         if (!how.quiet) pop(g.x, g.y, "MEH!");
     }
-    function runAway(g, from) {
+    function runAway(g, from, RUN = BOLT.RUN) {
         const d = bfs(at(g), i => roams(i) && !apples.has(i));
         let best = at(g), bd = -1;
-        for (let i = 0; i < W * H; i++) if (d[i] >= BOLT.RUN[0] && d[i] <= BOLT.RUN[1]) {
+        for (let i = 0; i < W * H; i++) if (d[i] >= RUN[0] && d[i] <= RUN[1]) {
             const v = Math.hypot(i % W + .5 - from.x, (i / W | 0) + .5 - from.y);
             if (v > bd) {
                 bd = v;
@@ -1767,13 +1796,14 @@
         return pathTo(d, best);
     }
     function scareAll(list, quiet) {
-        let gold = (L.hera && L.hera.gold) ?? HERA.GOLD, wall = 1, n = 0;
+        let n = 0;
         const f = throneSpot(), todo = list.slice().sort((a, b) => a.x - b.x || a.id - b.id);
         const go = (g, t) => {
             bolt(g, {
                 target: t,
                 only: t ? null : "none",
                 from: f,
+                flee: true,
                 wait: n++ * HERA.STAGGER,
                 quiet: quiet
             });
@@ -1787,14 +1817,10 @@
                 t: t
             };
         }
-        if (bw && todo.length > 1 && wall) go(bw.g, bw.t);
+        if (bw && todo.length > 1) go(bw.g, bw.t);
         for (const g of todo.slice().reverse()) {
-            if (!gold) break;
             const t = targetsFor(g, BOLT.FAR).find(o => o.vase);
-            if (t) {
-                gold--;
-                go(g, t);
-            }
+            if (t) go(g, t);
         }
         for (const g of todo.slice()) go(g, null);
     }
@@ -1828,13 +1854,12 @@
             g.y = y;
             shards(x, y, "#2f6fd0");
             g.st = "dazed";
-            g.t = BOLT.DAZE;
-            g.gold = "vase";
+            g.t = mood.k === "rage" ? 99 : BOLT.DAZE;
+            g.gold = null;
             popBig(x, y - .3, "CRASH!");
-            if (state === "play") {
-                say("A goat smashed one of Hera's vases!");
-                speak("vase", hera);
-            }
+            mood.broke = (mood.broke || 0) + 1;
+            if (mood.k === "calm") mad = 1;
+            if (state === "play") say("A goat smashed one of Hera's vases!");
         } else {
             PUSHW.drop(i);
             grid[i] = "floor";
@@ -1894,13 +1919,13 @@
         const k = flock.indexOf(g);
         if (k >= 0) flock.splice(k, 1);
         g.st = "dazed";
-        g.t = 1;
+        g.t = 99;
         g.gold = "apple";
         g.x += (i % W + .5 - g.x) * .5;
         pop(g.x, g.y, "crunch!");
         voiceNote("bleat", 1);
+        appleQ.push(g);
         say("A goat ate one of Hera's golden apples!");
-        speak("apple", hera);
     }
     function toGold(g) {
         g.st = "statue";
@@ -1923,8 +1948,9 @@
     function stepWater() {
         if (!spring) return;
         const dx = Math.max(spring.x - hero.x, 0, hero.x - spring.x - 2), dy = Math.max(spring.y - hero.y, 0, hero.y - spring.y - 2);
-        if (!water && Math.hypot(dx, dy) < WATER.REACH) {
-            water = jug = true;
+        if (water < WATER.FILL && Math.hypot(dx, dy) < WATER.REACH) {
+            water = WATER.FILL;
+            jug = true;
             pop(hero.x, hero.y - .5, "splash!");
             voiceNote("water", 0);
             say("The jug is full. Splash a golden goat with it.");
@@ -1933,7 +1959,7 @@
         if (water) {
             const g = goats.find(g => g.st === "statue" && dist(g, hero) < WATER.SPLASH);
             if (g) {
-                water = false;
+                water--;
                 g.st = "cure";
                 g.t = WATER.CURE;
                 g.won = true;
@@ -1964,77 +1990,196 @@
         hera.y = p.y;
         hera.face = 1;
     }
+    function showCut(face, big, small, c, bg, o) {
+        if (state === "play") {
+            cutin = {
+                t: 0,
+                face: face,
+                big: big,
+                small: small,
+                c: c,
+                bg: bg,
+                life: 1.9,
+                ...o
+            };
+            talk = null;
+        }
+    }
     function startRage(quiet) {
         mood = {
             k: "rage",
-            t: 0
+            t: 0,
+            broke: 0,
+            done: 0
         };
         if (!quiet) {
-            popBig(hera.x, hera.y - .6, "MY VASES!");
+            if (state === "play") popBig(hera.x, hera.y - .6, "OUT OF MY HOUSE!");
             shake = .4;
             voiceNote("queen", 5);
+            showCut(2, "Jealous rage!", "It scares the goats. They smash things.", "#d9ff5a", "#14532d");
         }
         scareAll(guests(), quiet);
+    }
+    function startGild() {
+        const n = mood.broke;
+        mood = {
+            k: "gild",
+            t: 0,
+            broke: n
+        };
+        if (state === "play") popBig(hera.x, hera.y - .6, n ? "MY VASES!" : "MY FLOOR!");
+        shake = .3;
+        voiceNote("queen", 0);
+        showCut(3, n ? "You broke my vases!" : "Still in my house?", "Now you're ALL gold!", "#ffd34a", "#6b3f00");
+    }
+    const front = () => mood && mood.k === "gild" ? Math.max(0, (mood.t - HERA.CHARGE) / HERA.WAVE) * (palaceEnd + 1.5) : -1;
+    function stepGild() {
+        const f = front();
+        if (mood.t < HERA.CHARGE) return;
+        if (!mood.swept) {
+            mood.swept = true;
+            shake = Math.max(shake, .3);
+            voiceNote("harp", 0);
+        }
+        for (const g of guests()) if (g.x <= f) gild(g);
+    }
+    function gild(g) {
+        const k = flock.indexOf(g);
+        if (k >= 0) flock.splice(k, 1);
+        g.st = "dazed";
+        g.gold = "power";
+        g.t = .3;
+        g.run = [];
+        g.hit = -1;
+    }
+    function stepFlames(dt) {
+        const m = mood, tall = m.k === "rage" || m.k === "gild" ? 1 : m.k === "warn" ? .22 + .2 * Math.abs(Math.sin(m.t * 5)) : 0;
+        flameK += Math.max(-dt / FLAME.down, Math.min(dt / FLAME.up, tall - flameK));
+    }
+    const heraHome = () => {
+        heraGo({
+            x: hera.sx + .5,
+            y: hera.sy + .5
+        });
+        hera.tx = hera.sx;
+        hera.ty = hera.sy;
+        hera.px = hera.py = -1;
+    };
+    function besideGoat(g) {
+        let d = g.x >= hero.x ? 1 : -1;
+        if (g.x + d * 1.7 < 1.2 || g.x + d * 1.7 > W - 1.2) d = -d;
+        return {
+            x: g.x + d * 1.7,
+            y: g.y
+        };
+    }
+    function stepApple(m) {
+        const A = HERA.APPLE, g = m.g;
+        if (!m.zapped && m.t >= A.ZAP) {
+            m.zapped = true;
+            g.gold = "power";
+            g.t = .3;
+            shake = Math.max(shake, .2);
+            voiceNote("queen", 0);
+        }
+        if (cutin && m.t >= A.POWER) cutin.face = 3;
+        if (m.t >= A.END) {
+            heraHome();
+            mood = {
+                k: "calm",
+                t: 0,
+                stay: 0
+            };
+        }
     }
     function stepHera(dt) {
         if (!hera) return;
         const m = mood;
         m.t += dt;
-        const tall = m.k === "rage" ? 1 : m.k === "warn" ? .22 + .2 * Math.abs(Math.sin(m.t * 5)) : 0;
-        flameK += Math.max(-dt / FLAME.down, Math.min(dt / FLAME.up, tall - flameK));
+        if (cutin && (cutin.t += dt) > cutin.life) cutin = null;
+        stepFlames(dt);
         if (m.k === "calm") {
-            if (m.cool > 0) m.cool -= dt;
             if (m.stay > 0) {
-                if ((m.stay -= dt) <= 0) {
-                    const p = {
-                        x: hera.sx + .5,
-                        y: hera.sy + .5
-                    };
-                    heraGo(p);
-                    hera.tx = hera.sx;
-                    hera.ty = hera.sy;
-                    hera.px = hera.py = -1;
-                }
+                if ((m.stay -= dt) <= 0) heraHome();
                 hera.moving = false;
             } else {
                 const x0 = hera.x, y0 = hera.y;
                 stroll(hera, L.hera.speed || .5, dt, hera.home);
                 hera.moving = Math.hypot(hera.x - x0, hera.y - y0) > 1e-4;
             }
-            if (m.cool <= 0 && hero.x < palaceEnd + 1 + HERA.SEEN && guests().length) {
+            const in_ = guests().length;
+            if (in_) {
+                if (!mad) speak("notice", hera);
+                mad += dt / (L.hera.patience || HERA.PATIENCE);
+            } else mad = Math.max(0, mad - dt * 2 / HERA.PATIENCE);
+            if (appleQ.length) {
+                const g = appleQ.shift();
+                if (m.stay > 0) heraHome();
+                mood = {
+                    k: "apple",
+                    t: 0,
+                    g: g
+                };
+                heraGo(besideGoat(g));
+                hera.face = Math.sign(g.x - hera.x) || 1;
+                hera.moving = false;
+                voiceNote("queen", 0);
+                showCut(1, "My APPLE!", "You like gold? BE gold.", "#ffd34a", "#6b3f00", {
+                    low: g.y < 4,
+                    life: 2.5
+                });
+            } else if (mad >= 1 && in_) {
+                mad = 0;
                 mood = {
                     k: "warn",
                     t: 0
                 };
                 heraGo(throneSpot());
                 hera.moving = false;
-                say("Hera found goats in her house. Get them out, quick!");
-                if (!heard.has("warn")) speak("warn", hera); else if (!talk) talk = makeLine("warnAgain", hera);
+                say("Hera is mad: goats in her house. Get them out, quick!");
+                showCut(1, "Goats! In MY house!", "Quick, get them out!", "#fbf6e6", "#1f4f8a");
                 voiceNote("queen", 0);
-            }
+            } else if (mad >= 1) mad = .99;
         } else if (m.k === "warn") {
             if (!guests().length) {
                 mood = {
                     k: "calm",
                     t: 0,
-                    cool: 3,
                     stay: 1.5
                 };
+                mad = 0;
+                cutin = null;
                 speak("beaten", hera);
                 say("Nobody here. Hera calms down.");
             } else if (m.t >= HERA.WARN) startRage();
-        } else {
+        } else if (m.k === "rage") {
             for (const g of goats) if (g.st === "follow" && inPalace(g.x) && !safeTile(tileAt(g.x, g.y)) && m.t > .3) bolt(g, {
                 far: BOLT.NEAR,
-                from: hera
+                from: hera,
+                flee: true
             });
-            if (m.t >= HERA.RAGE) mood = {
-                k: "calm",
-                t: 0,
-                cool: Math.max(HERA.CALM, L.hera.calm || 0),
-                stay: HERA.AFTER
-            };
-        }
+            m.done = goats.some(g => g.st === "bolt" && inPalace(g.x)) ? 0 : m.done + dt;
+            if (m.t >= HERA.RAGE && m.done >= HERA.LOOK || m.t >= HERA.RAGEMAX) {
+                if (guests().length) startGild(); else {
+                    mood = {
+                        k: "calm",
+                        t: 0,
+                        stay: HERA.AFTER
+                    };
+                    speak("beaten", hera);
+                }
+            }
+        } else if (m.k === "gild") {
+            stepGild();
+            if (m.t >= HERA.CHARGE + HERA.WAVE + .5) {
+                mad = 0;
+                mood = {
+                    k: "calm",
+                    t: 0,
+                    stay: HERA.AFTER
+                };
+            }
+        } else if (m.k === "apple") stepApple(m);
     }
     function stepBird(dt) {
         if (!bird) return;
@@ -2071,14 +2216,20 @@
         }
     }
     function settleRage() {
+        mood = {
+            k: "rage",
+            t: 0,
+            broke: 0
+        };
         scareAll(guests(), true);
-        for (let k = 0; k < 2e3 && goats.some(g => g.st === "bolt" || g.st === "dazed"); k++) stepGoatsAlone(1 / 30);
+        for (let k = 0; k < 2e3 && goats.some(g => g.st === "bolt" || g.st === "dazed" && g.t < 50); k++) stepGoatsAlone(1 / 30);
+        for (const g of guests()) toGold(g);
         mood = {
             k: "calm",
             t: 0,
-            cool: Math.max(HERA.CALM, L.hera.calm || 0),
             stay: 0
         };
+        mad = 0;
         flameK = 0;
         puffs = [];
         popups = [];
@@ -2987,7 +3138,7 @@
     function drawBar() {
         const h = Math.round(BH * .72), y = (BH - h) / 2, fs = Math.max(10, Math.round(BH * .36)), menuW = Math.max(64, BH * 2.3);
         ctx.save();
-        ctx.fillStyle = mood && mood.k !== "calm" ? "#1f4a1c" : "#1c2a4a";
+        ctx.fillStyle = !mood || mood.k === "calm" ? "#1c2a4a" : mood.k === "gild" || mood.k === "apple" ? "#5a3c08" : "#1f4a1c";
         ctx.fillRect(0, 0, VW, BH);
         ctx.fillStyle = "#0b0805";
         ctx.fillRect(0, BH - 2, VW, 2);
@@ -3010,12 +3161,32 @@
             ctx.stroke();
             drawFit(art(water ? ASSETS.items.jugFull : ASSETS.items.jugEmpty), x + r * .2, y + h / 2 - r * .8, r * 1.6, r * 1.6);
             ctx.globalAlpha = 1;
-            x += r * 2 + 6;
+            x += r * 2 + (water && WATER.FILL > 1 ? 1 : 6);
+            if (water && WATER.FILL > 1) {
+                ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+                ctx.textAlign = "left";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#fbf6e6";
+                ctx.fillText("×" + water, x + 2, y + h / 2 + 1);
+                x += ctx.measureText("×" + water).width + 9;
+            }
         }
         const ng = goats.filter(g => g.st === "statue").length;
         if (ng) x += pill(x, y, h, `Gold ${ng}`, "#ffd34a", "#1d1b18", fs, "#0b0805") + 6;
-        const hot = mood && mood.k !== "calm", label = !hot ? "Hera calm" : mood.k === "warn" ? `Hera's fuming! ${Math.ceil(HERA.WARN - mood.t)}` : "Jealous rage!";
-        x += pill(x, y, h, label, hot ? "#b6f04a" : "#140f1f", hot ? "#1d1b18" : "#fbf6e6", fs, hot ? "#0b0805" : null) + 10;
+        const mk = mood ? mood.k : "calm", hot = mk !== "calm", gildy = mk === "gild" || mk === "apple", label = mk === "warn" ? `Get goats out! ${Math.ceil(HERA.WARN - mood.t)}` : mk === "rage" ? "Jealous rage!" : mk === "gild" ? "Turning them gold!" : mk === "apple" ? "Her apple!" : mad > 0 ? "Goats in her house" : "Hera calm";
+        const px = x, pw = pill(x, y, h, label, gildy ? "#ffd34a" : hot ? "#b6f04a" : "#140f1f", hot ? "#1d1b18" : "#fbf6e6", fs, hot ? "#0b0805" : null);
+        x += pw + 10;
+        if (!hot && mad > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(px, y, pw, h, h / 2);
+            ctx.clip();
+            ctx.beginPath();
+            ctx.rect(px, y, pw * Math.min(1, mad), h);
+            ctx.clip();
+            pill(px, y, h, label, "#b6f04a", "#1d1b18", fs, "#0b0805");
+            ctx.restore();
+        }
         ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
         const tt = mmss(levelT), tw = ctx.measureText(tt).width + h * .9, tx = VW - menuW - tw - 6;
         pill(tx, y, h, tt, levelT <= 15 ? "#e8335f" : "#140f1f", "#fbf6e6", fs);
@@ -3478,18 +3649,20 @@
     }
     function drawHera() {
         if (!hera) return;
-        const x = hera.x * T, foot = (hera.y + .42) * T, m = mood || {
+        const x = hera.x * T, m = mood || {
             k: "calm"
         };
-        let im, h = T * ASSETS.tall.hera, flip = false;
-        const jealous = m.k === "warn" ? m.t < .7 ? 0 : 1 : m.k === "rage" ? m.t < 1 ? 2 : Math.floor(m.t * 1.4) % 2 ? 3 : 2 : m.stay > HERA.AFTER - 1.6 ? 4 : -1;
-        if (m.k === "rage") {
-            const r = T * (1.7 + Math.sin(time * 9) * .08), g = ctx.createRadialGradient(x, foot - T * .8, 0, x, foot - T * .8, r);
-            g.addColorStop(0, "rgba(190,255,60,.5)");
-            g.addColorStop(1, "rgba(120,255,60,0)");
+        let foot = (hera.y + .42) * T, im, h = T * ASSETS.tall.hera, flip = false;
+        const A = HERA.APPLE, jealous = m.k === "warn" ? m.t < .7 ? 0 : 1 : m.k === "rage" ? 2 : m.k === "gild" ? 3 : m.k === "apple" ? m.t < A.FEATHERS ? 0 : m.t < A.POWER ? 1 : 3 : m.stay > HERA.AFTER - 1.8 ? 4 : -1;
+        const glow = (c1, c2, r) => {
+            const g = ctx.createRadialGradient(x, foot - T * .8, 0, x, foot - T * .8, r);
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
             ctx.fillStyle = g;
             ctx.fillRect(x - r, foot - T * .8 - r, r * 2, r * 2);
-        }
+        };
+        if (jealous === 2) glow("rgba(190,255,60,.55)", "rgba(120,255,60,0)", T * (1.8 + Math.sin(time * 9) * .1));
+        if (jealous === 3) glow("rgba(255,214,70,.75)", "rgba(255,200,40,0)", T * (1.4 + Math.min(1.2, (m.k === "apple" ? m.t - A.POWER : m.t) * .9) + Math.sin(time * 14) * .08));
         if (jealous >= 0) {
             im = frameOf("heraJealous", jealous);
             h = T * ASSETS.tall.heraJealous;
@@ -3498,7 +3671,85 @@
             flip = hera.face < 0;
         } else im = sprite("heraStand");
         shadow(x, foot - T * .04, T * .34);
+        if (jealous === 2 || jealous === 3) h *= 1.12;
+        if (m.k === "apple") foot = Math.max(foot, h + T * .1);
         drawFeet(im, x, foot + (jealous >= 0 ? T * .05 : 0), h, flip);
+        if (m.k === "apple" && m.t >= A.ZAP - .25 && m.t < A.ZAP + .3) {
+            const x0 = x + T * .42, y0 = foot - h * .86, x1 = m.g.x * T, y1 = m.g.y * T - T * .2, a = 1 - Math.abs(m.t - A.ZAP) / .3;
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.globalAlpha = Math.max(0, a);
+            for (const [w, c] of [ [ .26, "rgba(255,200,40,.6)" ], [ .1, "#fffbe0" ] ]) {
+                ctx.strokeStyle = c;
+                ctx.lineWidth = T * w;
+                ctx.beginPath();
+                ctx.moveTo(x0, y0);
+                for (let k = 1; k < 5; k++) ctx.lineTo(x0 + (x1 - x0) * k / 5 + Math.sin(k * 5 + time * 40) * T * .09, y0 + (y1 - y0) * k / 5 + Math.cos(k * 7 + time * 40) * T * .09);
+                ctx.lineTo(x1, y1);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+    function drawGild() {
+        const m = mood;
+        if (!m || m.k !== "gild") return;
+        const f = Math.min(front(), palaceEnd + 1) * T, out = m.t > HERA.CHARGE + HERA.WAVE ? Math.max(0, 1 - (m.t - HERA.CHARGE - HERA.WAVE) / .5) : 1, w = T * 2.2;
+        ctx.fillStyle = `rgba(255,205,50,${.1 * Math.min(1, m.t / .8) * out})`;
+        ctx.fillRect(0, 0, (palaceEnd + 1) * T, H * T);
+        if (m.t < HERA.CHARGE) return;
+        ctx.fillStyle = `rgba(255,205,50,${.22 * out})`;
+        ctx.fillRect(0, 0, f, H * T);
+        const g = ctx.createLinearGradient(f - w, 0, f, 0);
+        g.addColorStop(0, "rgba(255,215,70,0)");
+        g.addColorStop(.8, "rgba(255,226,110,.8)");
+        g.addColorStop(1, "rgba(255,252,225,.95)");
+        ctx.globalAlpha = out;
+        ctx.fillStyle = g;
+        ctx.fillRect(Math.max(0, f - w), 0, Math.min(w, f), H * T);
+        ctx.fillStyle = "#fffbe0";
+        for (let k = 0; k < 12; k++) {
+            const yy = (k * .37 + time * .6) % 1 * H * T, xx = f - k * .61 % 1 * w * 1.4;
+            if (xx > 0) {
+                ctx.beginPath();
+                ctx.arc(xx, yy, T * (.04 + k % 3 * .02), 0, 7);
+                ctx.fill();
+            }
+        }
+        ctx.globalAlpha = 1;
+    }
+    function drawCut() {
+        const c = cutin;
+        if (!c) return;
+        const a = smooth(c.t / .22) * smooth((c.life - c.t) / .25), h = Math.min(VH * .25, T * 1.75), y = c.low ? BH + VH - h : BH, im = frameOf("heraJealous", c.face), ih = h * (c.low ? 1.02 : 1.32), iw = im && im.width ? ih * im.width / im.height : ih, off = (1 - a) * -VW * .35;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.rect(0, y, VW, h * 1.4);
+        ctx.clip();
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, y, VW, h);
+        ctx.fillStyle = c.c;
+        ctx.fillRect(0, c.low ? y : y + h - 4, VW, 4);
+        const fs = Math.min(h * .4, VW * .05), f2 = Math.max(13, fs * .55);
+        ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+        const tw = Math.max(ctx.measureText(c.big).width, (ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`, 
+        ctx.measureText(c.small).width)), x = Math.max(8, (VW - tw - iw * .8) / 2) + off;
+        if (im) ctx.drawImage(im, x, y + h * .04, iw, ih);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const tx = x + iw * .98;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#0b0805";
+        ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+        ctx.lineWidth = fs * .16;
+        ctx.fillStyle = c.c;
+        ctx.strokeText(c.big, tx, y + h * .37);
+        ctx.fillText(c.big, tx, y + h * .37);
+        ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`;
+        ctx.fillStyle = "#fff";
+        ctx.fillText(c.small, tx, y + h * .74);
+        ctx.restore();
     }
     function drawBird() {
         const b = bird;
@@ -3558,7 +3809,7 @@
             d: drawHero
         });
         if (hera) things.push({
-            y: hera.y,
+            y: hera.y + (mood.k === "apple" ? 1 : 0),
             d: drawHera
         });
         if (bird) things.push({
@@ -3595,10 +3846,11 @@
             });
         }
         things.sort((a, b) => a.y - b.y).forEach(t => t.d());
-        if (flameK > .05) {
+        if (flameK > .05 && mood.k !== "gild") {
             ctx.fillStyle = `rgba(150,255,60,${.07 * flameK})`;
             ctx.fillRect(0, 0, (palaceEnd + 1) * T, H * T);
         }
+        drawGild();
         ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`;
         ctx.textAlign = "center";
         for (const f of puffs) {
@@ -3648,7 +3900,7 @@
         drawBar();
         if (state === "open" && opn) drawTitle();
         if (state === "end" && fin) drawEnd();
-        drawTalk();
+        if (cutin && state === "play") drawCut(); else drawTalk();
         if (state === "open" && opn) drawSkip();
         drawStick();
         ctx.restore();
@@ -3665,7 +3917,7 @@
                 step(dt);
                 if (state === "play") {
                     if (!gateShut) checkStop();
-                    if (!stop) stepTalk(dt);
+                    if (!stop && !cutin) stepTalk(dt);
                 }
             }
         } else {
@@ -3778,7 +4030,20 @@
             return water;
         },
         set water(v) {
-            water = jug = v;
+            water = v === true ? WATER.FILL : +v;
+            jug = !!v;
+        },
+        get mad() {
+            return mad;
+        },
+        set mad(v) {
+            mad = v;
+        },
+        get cutin() {
+            return cutin;
+        },
+        get front() {
+            return front();
         },
         get palaceEnd() {
             return palaceEnd;

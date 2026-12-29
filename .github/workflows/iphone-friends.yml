@@ -26,12 +26,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        part: ["1/2", "2/2"]      # half the games each, so a run fits
         mac:
           - { os: xcode-27, xcode: /Applications/Xcode_27.2.app }
           - { os: macos-26, xcode: /Applications/Xcode_26.6.app }
     runs-on: ${{ matrix.mac.os }}
     timeout-minutes: 60
-    env: { DEVELOPER_DIR: "${{ matrix.mac.xcode }}" }
+    env: { DEVELOPER_DIR: "${{ matrix.mac.xcode }}", PART: "${{ matrix.part }}" }
     steps:
       - uses: actions/checkout@v4
       - run: iphone/get-levels.sh

@@ -5,9 +5,7 @@ window.LEVELS = [ {
     hera: {
         at: [ 22, 3 ],
         range: 1,
-        speed: .4,
-        calm: 30,
-        gold: 2
+        speed: .4
     },
     treats: {
         open: [ [ 37, 3 ] ],
@@ -40,9 +38,7 @@ window.LEVELS = [ {
     hera: {
         at: [ 29, 4 ],
         range: 1,
-        speed: .4,
-        calm: 30,
-        gold: 2
+        speed: .4
     },
     treats: {
         open: [ [ 59, 3 ] ],
@@ -76,9 +72,7 @@ window.LEVELS = [ {
     hera: {
         at: [ 37, 4 ],
         range: 1,
-        speed: .4,
-        calm: 30,
-        gold: 2
+        speed: .4
     },
     treats: {
         open: [ [ 78, 4 ] ],
@@ -141,6 +135,7 @@ window.SPEECH = {
             faces: {
                 plain: [ "art/hera/stand.png", .2, .01, .66, .36 ],
                 cross: [ "art/hera/jealous-1.png", .33, .02, .36, .36 ],
+                gild: [ "art/hera/jealous-4.png", .33, .06, .4, .4 ],
                 rage: [ "art/hera/jealous-3.png", .29, .08, .42, .42 ]
             }
         },
@@ -178,15 +173,20 @@ window.SPEECH = {
         introWarn: {
             who: "hera",
             face: "cross",
-            text: [ "Goats? In MY house?" ]
+            text: [ "Goats? In MY house?", "Out! OUT!" ]
         },
         introRage: {
             who: "storyteller",
             text: [ "Scared goats run through things." ]
         },
+        introGild: {
+            who: "hera",
+            face: "gild",
+            text: [ "You broke my vases!", "Now you're ALL gold!" ]
+        },
         introGold: {
             who: "storyteller",
-            text: [ "Break her vase, turn to gold.", "Spring water turns you back." ]
+            text: [ "Only water from her spring", "turns them back." ]
         },
         premise: {
             who: "storyteller",
@@ -214,29 +214,24 @@ window.SPEECH = {
         curse: {
             who: "hera",
             face: "cross",
-            text: [ "It broke my things.", "Now it's one of my things." ]
+            text: [ "You broke my things.", "Now you ARE my things." ]
         },
         rule: {
             who: "storyteller",
-            text: [ "Vases and apples turn goats to gold.", "Water from her spring turns them back." ]
+            text: [ "Goats in her house make her mad.", "Splash the gold ones with spring water." ]
         },
         gold: {
             who: "storyteller",
-            text: [ "That one's solid gold now.", "Fetch water from the spring." ]
+            text: [ "Solid gold.", "Fetch water from the spring." ]
         },
-        vase: {
+        notice: {
             who: "hera",
             face: "cross",
-            text: [ "That was my FAVORITE one!" ]
+            text: [ "Do I hear a goat?", "In MY house?" ]
         },
         smash: {
             who: "storyteller",
             text: [ "Walls that move can break too." ]
-        },
-        apple: {
-            who: "hera",
-            face: "cross",
-            text: [ "My apple! Fine.", "Be gold, then." ]
         },
         fill: {
             who: "storyteller",
@@ -246,16 +241,6 @@ window.SPEECH = {
             who: "goat",
             face: "blank",
             text: [ "I was so shiny.", "What did I miss?" ]
-        },
-        warn: {
-            who: "hera",
-            face: "rage",
-            text: [ "Goats! In my house! AGAIN!" ]
-        },
-        warnAgain: {
-            who: "hera",
-            face: "rage",
-            text: [ "OUT! Out of my house!" ]
         },
         beaten: {
             who: "hera",
@@ -336,6 +321,13 @@ window.INTRO = {
         wait: .6,
         act: "rage",
         secs: 5.4
+    }, {
+        id: "gild",
+        see: "wave",
+        line: "introGild",
+        wait: .1,
+        act: "gild",
+        secs: 4
     }, {
         id: "gold",
         see: "gold",
