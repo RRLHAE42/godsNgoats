@@ -1,0 +1,22 @@
+// The intro's rule: only "Skip intro" gets past it. node tools/checks/intro.cjs
+const H = require('./headless.cjs');
+(async () => {
+  let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n); };
+  const open = async (touch, wait) => { const g = H.load(touch ? { touch, dpr: 1, w: 640, h: 300, store: { gngPad: 'arrows-left' } } : { touch, w: 900, h: 500, dpr: 1 }); await g.ready(); g.frames(3); await g.ready(); g.GAME.go(0); g.frames(wait); return g; };
+  const at = g => g.GAME.skipBtn, mid = b => [b.x + b.w / 2, b.y + b.h / 2];
+  let g = await open(true, 90), G = g.GAME, [bx, by] = mid(at(g)), t0;
+  t0 = G.openT; for (const [x, y] of [[300, 150], [20, 280], [600, 280], [bx - 120, by], [bx, by + 60]]) { g.touch('pointerdown', x, y); g.frames(2); g.touch('pointerup', x, y); g.frames(2); }
+  ok('taps anywhere else do nothing', G.state === 'open' && G.openT > t0);
+  for (let i = 0; i < 4; i++) { g.GNG.tap(); g.GNG.setStick(1, 0); g.frames(3); } g.GNG.releaseStick(); ok('GNG.tap and the joystick do nothing', G.state === 'open' && g.GNG.intro);
+  g.touch('pointerdown', bx, by); g.frames(2); g.touch('pointerup', 300, 150); g.frames(2); ok('sliding off the button does nothing', G.state === 'open');
+  g.touch('pointerdown', 300, 150); g.touch('pointerup', bx, by); g.frames(2); ok('sliding onto it does nothing', G.state === 'open');
+  g.touch('pointerdown', bx, by); g.frames(4); ok('not until the finger comes up', G.state === 'open'); g.touch('pointerup', bx, by); g.frames(2); ok('the button skips', G.state === 'play');
+  g = await open(true, 14); G = g.GAME; g.touch('pointerdown', bx, by); g.touch('pointerup', bx, by); g.frames(2); ok('a second tap right after Play does not', G.state === 'open');
+  g.GNG.skipIntro(); g.frames(1); ok('GNG.skipIntro skips', G.state === 'play');
+  g = await open(false, 90); G = g.GAME; for (const k of [' ', 'Escape', 'ArrowRight', 'a', 'r', '1', 'f', 'Shift']) { g.key('keydown', k); g.frames(70); g.key('keyup', k); }
+  ok('no other key does anything, even held', G.state === 'open'); g.key('keydown', 'Enter'); g.frames(6); g.key('keyup', 'Enter'); g.frames(60); ok('a short press of Enter does nothing', G.state === 'open');
+  g.key('keydown', 'Enter'); g.frames(55); g.key('keyup', 'Enter'); ok('holding Enter skips', G.state === 'play');
+  g = await open(false, 60); G = g.GAME; while (G.season !== 'winter') g.frames(5); G.skip(); g.frames(3);
+  ok('skipping in the middle of winter starts a clean summer game', G.season === 'summer' && !G.per.gone && !G.per.scene && G.goats.length === 6 && G.goats.every(o => o.st === 'idle') && G.poms.length === 2 && !g.els.body);
+  ok('no errors, no missing pictures', !g.errors.length && !g.missing.length); console.log(bad ? bad + ' failed' : 'the intro holds'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

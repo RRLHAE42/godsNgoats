@@ -260,7 +260,8 @@ addEventListener("keydown", e => {
   wakeSound();
   if (KEYMAP[k]) { keys.add(k); e.preventDefault(); }
   if (window.levelPaused) return;   // the Menu (nav.js) is open
-  if (state === "open") { if (!e.repeat) { e.preventDefault(); skipOpen(); } return; }   // any key skips the opening
+  if (state === "open") { if (k === "Enter" && !e.repeat && opn) opn.enter = true; if (k === "Enter" || k === " ") e.preventDefault(); return; }   // Dec 29: keys do nothing in the intro, but holding Enter presses "Skip intro"
+  if (e.repeat && k === "Enter") { e.preventDefault(); return; }
   if (stop) { if (!e.repeat) { e.preventDefault(); tapStop(); } return; }   // the Siren's stop: any key finishes the lines, then goes on
   if (state === "play" && (k === "Enter" || k === " ")) { e.preventDefault(); tapLine(); return; }
   if (state !== "play" && (k === "Enter" || k === " ")) { e.preventDefault(); go(level); }
@@ -268,6 +269,7 @@ addEventListener("keydown", e => {
   if (k === "r" && state === "play") start();
   if (k === "f" && canStop()) gateShut = .001;   // finish with fewer goats than you started with
 });
+addEventListener("keyup", e => { if (opn && e.key === "Enter") opn.enter = false; });
 addEventListener("keyup", e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
 
 // ---------- how you steer on a phone (version 2, Current B) ----------
@@ -412,10 +414,14 @@ const stickR = () => Math.max(44, Math.min(70, T * 1.1));
 cv.addEventListener("pointerdown", e => {
   wakeSound();
   if (window.levelPaused) return;
-  if (state === "open") { skipOpen(); e.stopImmediatePropagation(); return; }   // a tap skips the opening
+  if (state === "open") { if (opn) opn.press = opn.on > .7 && onSkip(e) ? e.pointerId : null; e.stopImmediatePropagation(); return; }   // Dec 29: only the "Skip intro" button skips; a tap anywhere else does nothing
   if (myth) { tapLine(); e.stopImmediatePropagation(); return; }   // the myth: a tap moves it on
   if (stop) { tapStop(); e.stopImmediatePropagation(); return; }   // the Siren's stop: a tap finishes the lines, then goes on
 });
+// the button counts when the finger goes down on it and comes up on it (not in the first moment, so a second tap on a map's name can't hit it)
+const onSkip = e => { const p = toLocal(e.clientX, e.clientY), b = opn && opn.btn; return !!b && p.x >= b.x - 6 && p.x <= b.x + b.w + 8 && p.y >= b.y - 6 && p.y <= b.y + b.h + 6; };
+cv.addEventListener("pointerup", e => { if (state !== "open" || !opn || opn.press == null || opn.press !== e.pointerId) return; opn.press = null; if (!window.levelPaused && onSkip(e)) skipOpen(); });
+cv.addEventListener("pointercancel", () => { if (opn) opn.press = null; });
 cv.addEventListener("pointerdown", e => {
   if (state !== "play") return;
   const p = toLocal(e.clientX, e.clientY);
@@ -471,7 +477,9 @@ const GNG = window.GNG = {
   setStick(dx, dy) { dx = +dx || 0; dy = +dy || 0; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } input.ex = dx; input.ey = dy; extStick = true; },
   releaseStick() { input.ex = input.ey = 0; extStick = false; },
   showStick(on) { stickShown = on !== false; if (!stickShown) { stick = null; input.sx = input.sy = 0; } },
-  tap() { if (state === "open") skipOpen(); else if (stop) tapStop(); else if (state === "play") tapLine(); },
+  tap() { if (state === "open") return; if (stop) tapStop(); else if (state === "play") tapLine(); },
+  get intro() { return state === "open"; },
+  skipIntro() { skipOpen(); },   // only from a button that says "Skip intro"
   finish() { if (canStop()) gateShut = .001; },   // finish with fewer goats (only when every goat left is home)
   get canFinish() { return canStop(); },
   get state() { return state; },
@@ -483,6 +491,7 @@ addEventListener("message", e => {
   else if (d.type === "gng-stick-release") GNG.releaseStick();
   else if (d.type === "gng-show-stick") GNG.showStick(d.on);
   else if (d.type === "gng-tap") GNG.tap();
+  else if (d.type === "gng-skip-intro") GNG.skipIntro();
 });
 
 // ---------- the Steer choice in the Menu (nav.js builds the Menu; this adds Thumb or Tilt to it on touch screens) ----------
@@ -684,26 +693,26 @@ function start(withIntro) {
   if (withIntro) { beginOpen(); layout(); zeroTilt(); return; }
   state = "play"; layout(); zeroTilt(); speak("goal", null);
 }
-// ---------- the opening (version 2, Current C screens 1 to 4): you watch, words arrive word by word, a tap skips ----------
-// 1 the pen is shut: the storyteller says Kelly's premise. 2 somebody smells something: a goat. 3 the gate loses: they shove
-// out and bolt down the garden; one faints at the bang; the storyteller says what fainting goats are. 4 the view runs ahead:
-// it follows the goats, meets Persephone, then slides back to you.
-// Kelly: "The goats get out because they want something dumb." "it's a kid's game. So they want to eat something." The
-// goats start it, not Persephone. AI assumptions: the timings (about 15 s), the pomegranates by Persephone, the scent drawn
-// in code, which goat faints at the bang (the one nearest the gate) and for how long (1.6 s).
+// ---------- the intro (Dec 29): the land, the god's story, then the goats break out ----------
+// The words, the order and the pictures live in levels.js (window.INTRO and SPEECH.lines), so another god can have its own.
+// It plays by itself. The one way past it is the "Skip intro" button (or holding Enter on a keyboard). Once it has been told,
+// later rounds on the same visit start at INTRO.replay (the goats smelling lunch); opening the page again tells it all again.
+// Kelly: "The goats get out because they want something dumb." The goats start it, not Persephone. The Siren and the
+// pomegranates stay out of the picture: "discover the monsters and the artifacts in the play". When it ends the map is laid
+// out fresh, so nothing in the story changes the game. AI assumptions: the times, the smell and the titles drawn in code,
+// which goat faints at the bang (the one nearest the gate) and for how long (1.6 s).
 const HEADLESS = typeof process === "object" && !!(process && process.versions && process.versions.node);
-const STORY = window.STORY || {};
-const OPEN = {
-  len: 15.2, scent: [3.2, 6.6], press: [4.3, 6.4], gate: [6.4, 6.9], bolt: [6.7, 10.2], faintFor: 1.6,
-  lines: [[0, "premise", 3.6], [3.7, "sniff", 6.5], [6.9, "fainting", 10.3], [10.5, "hello", 13.9]],
-  run: [6.6, 10.2], back: 13.9
-};
-let opn = null;
+const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+let opn = null, told = false;
 function beginOpen() {
-  state = "open"; opn = { t: 0, gate: 0, food: null, said: 0 };
+  state = "open";
+  let t = 0; const beats = INTRO.beats.map(b => { const ln = makeLine(b.line, null), n = ln ? ln.times.length : 0, need = (b.wait || 0) + (ln ? ln.done : 0) + .95 + n * .065, secs = Math.max(b.secs || 0, need), o = { ...b, t0: t, t1: t + secs }; t += secs; return o; });
+  const at = id => beats.find(b => b.act === id) || beats[beats.length - 1], smell = at("smell"), bang = at("bang");
+  opn = { beats, len: t, i: -1, t: told ? (beats.find(b => b.id === INTRO.replay) || beats[0]).t0 : 0, on: 0, gate: 0, food: null, kid: null, enter: false, hold: 0, press: null, btn: null,
+    scent: [smell.t0 - .3, bang.t0], push: [smell.t0 + 1, bang.t0 - .1], bang: bang.t0, bolt: [bang.t0 + .3, bang.t1 - .1], faintFor: 1.6 };
   const gx = penBox.x + penBox.w, n = goats.length;
   goats.forEach((g, i) => {
-    g.home = { x: g.x, y: g.y };
+    g.home = { x: g.x, y: g.y }; g.sniffs = false;
     g.x = penBox.x + .35 + (i % 4) * .43; g.y = penBox.y + .5 + ((i / 4) | 0) * .5; g.face = 1;
     g.rest = { x: g.x, y: g.y }; g.press = { x: gx + .12 - (i % 4) * .2, y: PENS.gateAt(penBox).y + .36 + ((i / 4) | 0) * .2 };   // where it shoves against the gate
     // the goat's way out: through the gate, then along goat paths to where it hides (BFS from its spot back to the pen)
@@ -716,16 +725,30 @@ function beginOpen() {
     if (end >= 0) for (let c = end; c !== -1; c = prev.get(c)) if (grid[c] !== "pen") pts.push({ x: c % W + .5, y: ((c / W) | 0) + .5 });
     pts.push({ x: g.home.x, y: g.home.y });
     let len = 0; const cum = [0]; for (let k = 1; k < pts.length; k++) { len += dist(pts[k], pts[k - 1]); cum.push(len); }
-    const d0 = OPEN.bolt[0] + i * Math.min(.14, 1.2 / n);
-    g.bolt = { pts, cum, len, t0: d0, t1: OPEN.bolt[1] }; g.st = "penned";
+    g.bolt = { pts, cum, len, t0: opn.bolt[0] + i * Math.min(.14, 1.2 / n), t1: opn.bolt[1] }; g.st = "penned";
   });
   // the goat nearest the gate faints at the bang, then gets up and runs after the others
   const first = goats.slice().sort((a, b) => b.press.x - a.press.x)[0];
-  if (first) { first.bang = true; first.bolt.t0 = OPEN.gate[0] + OPEN.faintFor; first.bolt.t1 = Math.max(first.bolt.t1, first.bolt.t0 + 2.4); }
-  if (poms.length) opn.food = poms.slice().sort((a, b) => dist(a, per) - dist(b, per))[0];   // Dec 28: the real one near her; it stays there when play starts
-  else if (per) opn.food = { x: per.x + .42, y: per.y + .28 };   // her pomegranates, which the goats smell from the pen
-  const v = openView(); cam.x = v.x; cam.y = v.y; cam.z = v.z;
+  if (first) { first.bang = true; first.bolt.t0 = opn.bang + opn.faintFor; first.bolt.t1 = Math.max(first.bolt.t1, first.bolt.t0 + 2.4); }
+  // what they smell: the nearest treat that lies in the open
+  const near = TR ? [...TR.items].filter(([, it]) => it.kind === "treat").map(([i]) => ({ x: i % W + .5, y: ((i / W) | 0) + .5 })).sort((a, b) => a.x - b.x)[0] : null;
+  opn.food = near || (per ? { x: per.x, y: per.y } : null);
+  stepBeat(0); Object.assign(cam, openView());
 }
+const beat = () => opn.beats[opn.i];
+function stepBeat(dt) {   // the beat we're in, and what starts with it
+  let i = opn.beats.findIndex(b => opn.t < b.t1); if (i < 0) i = opn.beats.length - 1;
+  if (i !== opn.i) {
+    opn.i = i; opn.from = { ...cam }; opn.said = false; const b = opn.beats[i];
+    if (b.see === "map") opn.from = null;
+    if (b.act === "grow" && per) { per.poseT = 2.2; const far = 1.5, side = !goatBlocks(tileAt(per.x + far, per.y)) && !goatBlocks(tileAt(per.x + .8, per.y)) ? 1 : !goatBlocks(tileAt(per.x - far, per.y)) && !goatBlocks(tileAt(per.x - .8, per.y)) ? -1 : 0; opn.kid = { x: per.x + side * far, y: per.y + (side ? .12 : .5), fear: 0, st: "penned", face: -side || 1, won: true, born: true }; pop(opn.kid.x, opn.kid.y, "+1 goat"); for (let k = 0; k < 8; k++) puffs.push({ x: opn.kid.x, y: opn.kid.y, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.5 - .5, life: .6 }); }
+    if (b.act === "taken" && per) { per.poseT = 0; per.scene = { k: "leave", t: 0, hold: Math.max(.5, (b.t1 - b.t0 - 1.1) / 2) }; }   // Hades takes her: his two poses fill the beat, then the poof
+    if (b.act === "back" && per) { introSeason("summer"); per.gone = false; per.scene = { k: "back", t: 0 }; }
+  }
+  const b = beat(); if (!opn.said && opn.t >= b.t0 + (b.wait || 0)) { opn.said = true; const s = SPEECH.lines[b.line]; speakNow(b.line, s && s.who === "goat" ? goats[0] : s && s.who === "persephone" ? per : null, b.t1 - opn.t - .25); }
+}
+function introSeason(s) { if (season === s) return; season = s; flipFx = 1.4; if (s === "winter") for (const p of petals) p.life = Math.min(p.life, .5);   // her flowers go with her
+  document.body.classList.toggle("winter", s === "winter"); }
 function boltAt(g, t) {
   const b = g.bolt, k = Math.max(0, Math.min(1, (t - b.t0) / (b.t1 - b.t0))), e = 1 - Math.pow(1 - k, 2), want = e * b.len;
   let j = 1; while (j < b.cum.length - 1 && b.cum[j] < want) j++;
@@ -733,55 +756,84 @@ function boltAt(g, t) {
   return { x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f };
 }
 function stepOpen(dt) {
-  const t0 = opn.t; opn.t += dt; const t = opn.t, at = k => t0 < k && t >= k;
-  opn.gate = Math.max(0, Math.min(1, (t - OPEN.gate[0]) / (OPEN.gate[1] - OPEN.gate[0])));
-  for (const [s, id, end] of OPEN.lines) if (at(s) || (s === 0 && t0 === 0)) speakNow(id, id === "sniff" ? goats[0] : id === "hello" ? per : null, end - s);
-  if (at(OPEN.gate[0])) { shake = .25; pop(penBox.x + penBox.w, penBox.y + .6, "BANG!"); }   // the goats shove the gate open themselves
-  const k = Math.max(0, Math.min(1, (t - OPEN.press[0]) / (OPEN.press[1] - OPEN.press[0]))), e = k * k * (3 - 2 * k);
+  flipFx = Math.max(0, flipFx - dt); opn.on += dt; opn.hold = opn.enter && opn.on > .7 ? opn.hold + dt / .8 : 0; if (opn.hold >= 1) { skipOpen(); return; }
+  const t0 = opn.t; opn.t += dt; const t = opn.t;
+  if (t >= opn.len) { endOpen(); return; }
+  stepBeat(dt);
+  // her story
+  if (per) {
+    const act = beat().act;
+    if (act === "stroll" || beat().see === "map") {   // she strolls; flowers come up behind her
+      const gx = per.tx + .5, gy = per.ty + .5, dx = gx - per.x, dy = gy - per.y, d = Math.hypot(dx, dy), mv = 1.1 * dt;
+      if (d <= mv) { per.x = gx; per.y = gy; pickPerStep(); } else { per.x += dx / d * mv; per.y += dy / d * mv; }
+      if (act === "stroll" && Math.random() < dt * 8) petals.push({ x: per.x + (Math.random() - .5) * .8, y: per.y + .3 + (Math.random() - .5) * .4, life: 9, c: (Math.random() * 3) | 0 });
+    }
+    per.poseT = Math.max(0, per.poseT - dt);
+    const sc = per.scene; if (sc) {
+      if (sc.k === "leave" && sc.t < 2) { sc.t = Math.min(2, sc.t + dt / sc.hold); if (sc.t >= 2) introSeason("winter"); } else sc.t += dt;
+      if (sc.k === "leave" && sc.t > 2.9) { per.scene = null; per.gone = true; } else if (sc.k === "back" && sc.t > 2) per.scene = null;
+    }
+  }
+  // the goats
+  opn.gate = Math.max(0, Math.min(1, (t - opn.bang) / .5));
+  if (t0 < opn.bang && t >= opn.bang) { shake = .25; pop(penBox.x + penBox.w, penBox.y + .6, "BANG!"); }   // the goats shove the gate open themselves
+  const k = (t - opn.push[0]) / (opn.push[1] - opn.push[0]), e = smooth(k);
   for (const g of goats) if (g.bolt) {
-    if (g.bang && t >= OPEN.gate[0] && t < g.bolt.t0) { if (g.st !== "fainted") { g.st = "fainted"; g.t = OPEN.faintFor; g.tMax = OPEN.faintFor; pop(g.x, g.y, "faint!"); } g.t = g.bolt.t0 - t; continue; }
+    if (g.bang && t >= opn.bang && t < g.bolt.t0) { if (g.st !== "fainted") { g.st = "fainted"; g.t = opn.faintFor; g.tMax = opn.faintFor; pop(g.x, g.y, "faint!"); } g.t = g.bolt.t0 - t; continue; }
     if (t >= g.bolt.t0) { g.st = "bolt"; const p = boltAt(g, t); if (Math.abs(p.x - g.x) > .01) g.face = Math.sign(p.x - g.x); g.x = p.x; g.y = p.y; }
-    else { const w = k > 0 && k < 1 ? Math.sin(t * 22 + g.rest.y * 7) * .03 : t >= OPEN.press[1] ? Math.sin(t * 30 + g.rest.y * 5) * .04 : 0;   // nosing toward the smell, then shoving
+    else { const w = k > 0 && k < 1 ? Math.sin(t * 22 + g.rest.y * 7) * .03 : k >= 1 ? Math.sin(t * 30 + g.rest.y * 5) * .04 : 0;   // nosing toward the smell, then shoving
       g.x = g.rest.x + (g.press.x - g.rest.x) * e + w; g.y = g.rest.y + (g.press.y - g.rest.y) * e; g.face = 1; }
   }
   if (talk) stepTalk(dt);
-  if (t >= OPEN.len) endOpen();
 }
 function endOpen() {
   if (state !== "open") return;
-  for (const g of goats) { if (g.home) { g.x = g.home.x; g.y = g.home.y; } g.st = "idle"; g.fear = 0; delete g.bolt; delete g.home; delete g.rest; delete g.press; delete g.bang; }
-  if (per) { per.px = -1; per.py = -1; pickPerStep(); }
-  opn = null; state = "play"; talk = null; talkQ = []; layout(); zeroTilt(); input.tx = input.ty = 0;   // hold the phone the way you like: that's "stand still"
+  opn = null; told = true; loadLevel(level); state = "play"; talk = null; talkQ = []; keys.clear(); layout(); zeroTilt(); input.tx = input.ty = 0;   // hold the phone the way you like: that's "stand still"
   speak("goal", null);
 }
 function skipOpen() { if (state === "open") endOpen(); }
 const clampView = (o) => { const cl = (v, view, world) => world <= view ? world / 2 : Math.max(view / 2, Math.min(world - view / 2, v)); const E = window.GNG_edge, wide = v => Math.max(VW / 2 - E.l, Math.min(W * T - VW / 2 + E.r, v));   // Dec 28, web: with thumb controls over the maze (v2/pad.js) the view may slide past its two ends
   return { x: E && W * T > VW ? wide(o.x * T) : cl(o.x * T, VW, W * T), y: cl(o.y * T, VH, H * T), z: 1 }; };
+const GODZ = 1.6;   // how close the view comes to her
+const godView = o => { const half = VW / 2 / GODZ; return { x: Math.max(half, Math.min(W * T - half, o.x * T)), y: o.y * T - VH * .03, z: GODZ }; };   // she stands in the middle, under her name
 const openView = () => {
-  const t = opn ? opn.t : 0, pen = { x: penBox.x + penBox.w * .5 + .5, y: penBox.y + penBox.h * .5 };
-  if (t < OPEN.run[0]) return clampView(pen);
-  if (t < OPEN.run[1]) { const k = (t - OPEN.run[0]) / (OPEN.run[1] - OPEN.run[0]), e = k * k * (3 - 2 * k), to = per || hero; return clampView({ x: pen.x + (to.x - pen.x) * e, y: pen.y }); }
-  if (t < OPEN.back && per) return clampView(per);
-  return clampView(hero);
+  const b = beat(), t = opn.t, god = per || hero, pen = { x: penBox.x + penBox.w * .5 + .5, y: penBox.y + penBox.h * .5 };
+  if (b.see === "map") {   // from the far end of the garden, small enough to see how long it is, down to her
+    const k = smooth((t - b.t0) / (b.t1 - b.t0)), z = .5 + (GODZ - .5) * smooth(((t - b.t0) / (b.t1 - b.t0) - .6) / .4), half = VW / 2 / z, end = godView(god).x;
+    return { x: Math.max(half, W * T - VW / 2 / .5) * (1 - k) + end * k, y: H * T / 2 + (godView(god).y - H * T / 2) * smooth(((t - b.t0) / (b.t1 - b.t0) - .6) / .4), z };
+  }
+  let to = b.see === "god" ? godView(god) : b.see === "pen" ? clampView(pen) : clampView(hero), over = b.see === "god" ? .8 : 1.8;
+  if (b.see === "run") { const e = smooth((t - b.t0) / (b.t1 - b.t0)); return clampView({ x: pen.x + (Math.min(god.x, pen.x + 16) - pen.x) * e, y: pen.y }); }
+  const f = opn.from, k = f ? smooth((t - b.t0) / over) : 1;
+  return f ? { x: f.x + (to.x - f.x) * k, y: f.y + (to.y - f.y) * k, z: f.z + (to.z - f.z) * k } : to;
 };
-function drawFood() {   // Persephone's pomegranates, and their smell drifting from down the garden into the pen (AI assumption: drawn in code until Kelly draws them)
-  const f = opn.food, t = opn.t; if (!f) return;
-  if (t >= OPEN.scent[0] && t < OPEN.scent[1]) {
-    ctx.save(); ctx.strokeStyle = "rgba(200,40,70,.55)"; ctx.lineWidth = Math.max(1.5, T / 18); ctx.lineCap = "round";
-    const x0 = Math.min(f.x * T, cam.x + VW / 2 / cam.z), x1 = (penBox.x + penBox.w * .5) * T;
-    for (let k = 0; k < 3; k++) { const ph = ((t * .45 + k / 3) % 1), y0 = (penBox.y + .4 + k * .45) * T;
-      ctx.globalAlpha = Math.sin(ph * Math.PI) * .9; ctx.beginPath();
-      for (let j = 0; j <= 14; j++) { const u = j / 14, x = x0 + (x1 - x0) * Math.min(1, ph * 1.3) * u, y = y0 + Math.sin(u * 11 + t * 4 + k) * T * .12; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke(); }
-    ctx.restore();
-  }
-  if (!poms.includes(f)) for (const [dx, dy] of [[-.14, .04], [.14, .04], [0, -.1]]) {
-    const x = (f.x + dx) * T, y = (f.y + dy) * T, r = T * .13;
-    const pom = art(POM_ART); if (pom) { drawFit(pom, x - r * 1.5, y - r * 1.8, r * 3, r * 3.4); continue; }   // Kelly's pomegranate, cut from the Hades walls
-    ctx.fillStyle = "#c62839"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = Math.max(1.2, T / 30);
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#7a1424"; ctx.beginPath(); ctx.moveTo(x - r * .35, y - r * .85); ctx.lineTo(x, y - r * 1.35); ctx.lineTo(x + r * .35, y - r * .85); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
+// a big name and a small one, over the top of the picture
+function drawTitle() {
+  const b = beat(); if (!b.title) return; const t = opn.t - b.t0, left = b.see === "map" ? b.t0 + (b.t1 - b.t0) * .66 - opn.t : b.t1 - opn.t, a = Math.min(1, t / .4, left / .4); if (a <= 0) return;
+  const fs = Math.min(VH * .13, VW * .07), y = BH + fs * .95; ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  ctx.font = `800 ${fs}px Fredoka, Inter, system-ui, sans-serif`; ctx.lineWidth = fs * .2; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#f2c230"; ctx.strokeText(b.title[0], VW / 2, y); ctx.fillText(b.title[0], VW / 2, y);
+  const f2 = fs * .42; ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .28; ctx.fillStyle = "#fbf6e6"; ctx.strokeText(b.title[1], VW / 2, y + fs * .86); ctx.fillText(b.title[1], VW / 2, y + fs * .86); ctx.restore();
+}
+// the one way past the intro. A finger or a mouse presses it; on a keyboard or a TV remote, hold Enter until it fills
+function drawSkip() {
+  const h = Math.max(40, Math.min(54, BH * 1.2)), fs = h * .4, touch = isPhone(), label = "Skip intro"; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (opn.on - .3) / .4));
+  ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`; const tw = ctx.measureText(label).width, w = tw + h * 1.35, x = VW - w - 12, y = BH + 8;
+  ctx.fillStyle = opn.press != null ? "#f2c230" : "#fbf6e6"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  if (opn.hold > 0) { ctx.save(); ctx.clip(); ctx.fillStyle = "#f2c230"; ctx.fillRect(x, y, w * Math.min(1, opn.hold), h); ctx.restore(); ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); }
+  ctx.stroke(); ctx.fillStyle = "#1d1b18"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(label, x + h * .42, y + h / 2 + 1);
+  const ax = x + h * .42 + tw + h * .2, ay = y + h / 2, r = h * .15; ctx.beginPath(); for (const d of [0, r * 1.25]) { ctx.moveTo(ax + d, ay - r); ctx.lineTo(ax + d + r * 1.2, ay); ctx.lineTo(ax + d, ay + r); ctx.closePath(); } ctx.fill();
+  if (!touch) { const f2 = Math.max(11, fs * .72); ctx.font = `600 ${f2}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#fbf6e6"; ctx.strokeText("or hold Enter", x + w / 2, y + h + f2); ctx.fillText("or hold Enter", x + w / 2, y + h + f2); }
+  opn.btn = { x, y, w, h }; ctx.restore();
+}
+function drawFood() {   // the smell of lunch, drifting from the nearest carrot into the pen
+  const f = opn.food, t = opn.t; if (!f || t < opn.scent[0] || t >= opn.scent[1]) return;
+  ctx.save(); ctx.strokeStyle = (window.TREATS && TREATS.scent) || "#e8862a"; ctx.lineWidth = Math.max(2, T / 16); ctx.lineCap = "round";
+  const x0 = Math.min(f.x * T, cam.x + VW / 2 / cam.z), x1 = (penBox.x + penBox.w * .5) * T;
+  for (let k = 0; k < 3; k++) { const ph = ((t * .45 + k / 3) % 1), y0 = (penBox.y + .3 + k * .3) * T;
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * .8; ctx.beginPath();
+    for (let j = 0; j <= 14; j++) { const u = j / 14, x = x0 + (x1 - x0) * Math.min(1, ph * 1.3) * u, y = y0 + Math.sin(u * 11 + t * 4 + k) * T * .12; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke(); }
+  ctx.restore();
 }
 let gateShut = 0;   // the end: the gate swings shut when the last goat is in (AI assumption: drawn in code)
 let gateK = 0;   // the gate: 0 shut, 1 open. It opens by itself when you, or a goat with you, come within about a block, and shuts behind you
@@ -1208,7 +1260,7 @@ addEventListener("resize", window.TERRAIN && TERRAIN.steer && TERRAIN.steer.calm
 // ---------- the bar along the top (Current A "The bar at the top", AI assumption) ----------
 // "The pen is the left end. Your face moves right on the way out and left on the way back. Pink dots are goats still out.
 // The season has its own countdown beside it." Shrines sit on the line as white dots, gold once used. The Menu button
-// (nav.js) sits at its right end. In the opening it shows only "Tap to skip".
+// (nav.js) sits at its right end. In the intro it is empty.
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, "0")}`; };
 function pill(x, y, h, text, bg, fg, fs, border) {
   ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`; const w = ctx.measureText(text).width + h * .9;
@@ -1230,8 +1282,7 @@ function drawBar() {
   ctx.fillStyle = winter ? "#24405a" : "#1d3b18"; ctx.fillRect(0, 0, VW, BH);
   ctx.fillStyle = "#0b0805"; ctx.fillRect(0, BH - 2, VW, 2);
   if (state === "open") {
-    ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; const sk = isPhone() ? "Tap to skip" : "Any key skips", w = ctx.measureText(sk).width + h;
-    pill(VW - menuW - w - 8, y, h, sk, "rgba(11,8,5,.55)", "#fbf6e6", fs); ctx.restore(); return;
+    ctx.restore(); return;   // the intro: "Skip intro" is its own button, under the bar (drawSkip)
   }
   const saved = goats.filter(g => g.st === "saved").length;
   let x = 8;
@@ -1272,13 +1323,14 @@ function drawLine(ln, place) {
   const b = lineBox(ln), { fs, pad, lh, w, h, face, v } = b, t = ln.t;
   const alpha = Math.min(1, t / .12, place.fade != null ? place.fade : Math.max(0, (ln.life + .25 - t) / .25));
   if (alpha <= 0) return null;
-  const top = v.row !== "bottom", rowY = top ? toScreen(0, .5).y : toScreen(0, H - .5).y, y = rowY - h / 2;
+  const top = v.row !== "bottom", rowY = opn ? (top ? BH + T * .5 : BH + VH - T * .5) : top ? toScreen(0, .5).y : toScreen(0, H - .5).y,   // the intro may show the maze small: its words keep to the top and the bottom of the picture
+    y = rowY - h / 2;
   let x, side = 0, sx = null;
   if (top) {
     const who = ln.at && (ln.at.x != null) ? ln.at : null;
     sx = who ? toScreen(who.x, 0).x : VW / 2;
     if (who && sx < 4) side = -1; else if (who && sx > VW - 4) side = 1;   // off screen: the tail points the way
-    x = Math.max(8 + (side < 0 ? T * .25 : 0), Math.min(VW - w - 8 - (side > 0 ? T * .25 : 0), sx - w / 2));
+    x = Math.max(8 + (side < 0 ? T * .25 : 0), Math.min(VW - w - 8 - (side > 0 ? T * .25 : 0) - (opn && opn.btn ? opn.btn.w + 14 : 0), sx - w / 2));
   } else {
     const z0 = VW * .235;   // the storyteller's place: the bottom hedge, clear of the thumb's corner
     x = Math.max(z0, z0 + (VW - 8 - z0 - w) / 2);
@@ -1386,7 +1438,7 @@ function drawTiles() {
     if (k === "fence" && !PENS.onRing(penBox, x, y)) PENS.drawFence(ctx, art, season, x, y, T, TERRAIN.fenceAlong(tileAt, x, y));
   }
   if (TR) { if (TR.sniff) PUSHW.nudge = TR.sniff.done ? null : { i: TR.sniff.wall, d: TR.sniff.push, k: TR.butt() }; TR.draw(ctx, T, time); }
-  for (const p of poms) {   // pomegranates: Kelly's own, with a cold purple smoke (AI assumption) so they never read as a treat
+  if (!opn) for (const p of poms) {   // pomegranates (not in the intro): Kelly's own, with a cold purple smoke (AI assumption) so they never read as a treat
     const x = p.x * T, y = (p.y + Math.sin(time * 2 + p.i) * .03) * T, pulse = .5 + .5 * Math.sin(time * 2.4 + p.i);
     ctx.save(); ctx.fillStyle = `rgba(70,20,110,${.26 + pulse * .14})`; ctx.beginPath(); ctx.arc(x, y, T * (.44 + pulse * .05), 0, 7); ctx.fill();
     ctx.strokeStyle = "rgba(90,30,140,.75)"; ctx.lineWidth = Math.max(2, T / 20); ctx.lineCap = "round";
@@ -1544,9 +1596,9 @@ function draw() {
   ctx.fillStyle = ASSETS[season].tint; ctx.fillRect(0, 0, W * T, H * T);
   for (const p of petals) { ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = ["#ff7aa8", "#ffffff", "#b98cf0"][p.c]; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(p.x * T + Math.cos(k * 1.257) * T * .06, p.y * T + Math.sin(k * 1.257) * T * .06, T * .05, 0, 7); ctx.fill(); ctx.stroke(); } ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.arc(p.x * T, p.y * T, T * .04, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
-  const things = goats.filter(g => g.st !== "dead").map(g => ({ y: g.y, d: () => drawGoat(g) }));
+  const things = (opn && opn.kid ? [...goats, opn.kid] : goats).filter(g => g.st !== "dead").map(g => ({ y: g.y, d: () => drawGoat(g) }));
   things.push({ y: hero.y + .01, d: drawHero });
-  if (siren) things.push({ y: siren.y, d: drawSiren });
+  if (siren && !opn) things.push({ y: siren.y, d: drawSiren });   // not in the intro: you meet her in the game
   if (per && !per.hide && (!per.gone || per.scene)) things.push({ y: per.y, d: drawPersephone });
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
@@ -1564,7 +1616,7 @@ function draw() {
   drawPull();
   if (state === "open" && opn) drawFood(); drawFlip();
   ctx.restore();
-  ctx.save(); drawBar(); drawTalk(); drawStick(); ctx.restore();
+  ctx.save(); drawBar(); if (state === "open" && opn) drawTitle(); drawTalk(); if (state === "open" && opn) drawSkip(); drawStick(); ctx.restore();
 }
 
 // ---------- loop ----------
@@ -1574,7 +1626,7 @@ function frame(now) {
   if (stop) { if (dt) stepStop(dt); time += dt; }
   else if (state === "play") { if (dt) { step(dt); if (state === "play") { if (!gateShut) checkStop(); if (!stop) stepTalk(dt); } } }
   else { time += dt; if (state === "open" && opn && dt) stepOpen(dt); }
-  aimCamera(Math.min(1, dt * (state === "open" ? 2.4 : (per && per.scene) || myth ? 3 : 8)));
+  aimCamera(state === "open" ? 1 : Math.min(1, dt * ((per && per.scene) || myth ? 3 : 8)));
   stepGate(dt);
   shake = Math.max(0, shake - dt);
   for (const p of popups) p.life -= dt; popups = popups.filter(p => p.life > 0);
@@ -1592,6 +1644,6 @@ window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get sta
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },
-  get openT() { return opn ? opn.t : null; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
+  get openT() { return opn ? opn.t : null; }, get skipBtn() { return opn && opn.btn; }, get gate() { return opn ? opn.gate : null; }, skip: () => skipOpen(), tap: () => GNG.tap(), speak, step, go,
   get rects() { return { line: talk && talk.rect, siren: stop && stop.siren.rect, rule: stop && stop.rule.rect }; } };
 }

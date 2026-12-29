@@ -50,3 +50,11 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - AI assumption, Kelly hasn't picked: the open gate lies flat. To slide it instead, change `GATE` to "slide" in terrain/pens.js.
 - The shepherd can hop the fence beside the gate, as he hops any fence. Goats go round by the gate.
 - Hades keeps his own pen, fence and shrine for now; he has the new floors.
+
+## The intro (persephone/levels.js, window.INTRO, Dec 29)
+- Kelly: "We want to do the storytelling of the god's story a little bit more." "we want to make it so you can't click to go through it, but there is a skip buttons if you do want to skip... it'll say skip intro so that people know it's an intro." "the intro should really tell the story of like the land and map you're in, which god it is." "Then it pans to your goats being kept in the land of whatever and them smelling treats and breaking out."
+- Ten beats, about 42 seconds, playing by themselves: the garden slides by, Persephone and her flowers, a goat too many, Hades takes her, winter, she's back, the pen, the smell of carrots, the break-out, Kelly's premise.
+- The only way past it: press "Skip intro" (down and up on the button), or hold Enter for 0.8 seconds. Taps elsewhere, other keys, the joystick and `GNG.tap()` do nothing. An app's own button calls `GNG.skipIntro()` and must say "Skip intro"; `GNG.intro` is true while it plays.
+- AI assumptions: every word but the premise, the times, and that later rounds on the same visit start at the goats smelling carrots (12 seconds). Opening the page again tells it all.
+- The Siren and the pomegranates aren't shown in it. Check: `node tools/checks/intro.cjs`.
+- Another god's story: its own `INTRO` and lines. Only Persephone has one now.

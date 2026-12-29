@@ -188,13 +188,19 @@ window.SPEECH = {
       faces: { blank: ["art/clean/goat-idle.png", 0.292, 0.017, 0.721, 0.667], scared: ["art/clean/goat-scared.png", 0.308, 0.017, 0.687, 0.667] } }
   },
   lines: {
-    // the opening, which you watch (Current C, screens 1 to 4)
-    premise: { who: "storyteller", text: ["Goats are dumb. The world is dangerous.", "Get them home."], when: "the pen is shut (Kelly's words)" },
-    sniff: { who: "goat", face: "blank", text: ["Sniff. Sniff. Is that... fruit?"], when: "somebody smells something" },
+    // the intro, which plays by itself (Dec 29); the order, the pictures and the times are in window.INTRO below
+    introLand: { who: "storyteller", text: ["Long ago, in Greece, there was", "a garden where it was always summer."], when: "the whole map slides by" },
+    introGod: { who: "storyteller", text: ["It belongs to Persephone.", "Whatever she walks past, grows."], when: "she strolls and flowers come up behind her" },
+    introGrow: { who: "persephone", face: "glad", text: ["Flowers! Carrots!", "Oops. Another goat."], when: "a goat appears beside her: her blessing" },
+    introHades: { who: "storyteller", text: ["But every year her husband Hades", "takes her down to the underworld."], when: "Hades comes for her" },
+    introWinter: { who: "storyteller", text: ["Her mother, Demeter, misses her", "so much that winter comes."], when: "she is gone and the garden turns to snow" },
+    introSpring: { who: "persephone", face: "glad", text: ["I'm back! Mother,", "you can stop the snow."], when: "she comes back and it is summer again" },
+    introPen: { who: "storyteller", text: ["Your goats live here too,", "safe and sound in their pen."], when: "the view slides to the pen" },
+    sniff: { who: "goat", face: "blank", text: ["Sniff. Sniff.", "Is that... carrots?"], when: "the smell reaches the pen" },
     fainting: { who: "storyteller", text: ["These are fainting goats.", "One fright and over they go."], when: "the gate loses; one faints at the bang" },
-    hello: { who: "persephone", face: "glad", text: ["Oh! Goats! How many", "of you ARE there?"], when: "the view runs ahead and meets her" },
+    premise: { who: "storyteller", text: ["Goats are dumb. The world is dangerous.", "Get them home."], when: "the goats are gone and the view comes back to you (Kelly's words)" },
     // in play
-    goal: { who: "storyteller", text: ["Find your goats. Get them home."], when: "you take over" },
+    goal: { who: "storyteller", text: ["Find your goats. Bring carrots."], when: "you take over" },
     napping: { who: "persephone", face: "plain", text: ["Is he... napping?"], when: "the first goat that faints from a fright (running or a thud), in summer" },
     shrine: { who: "goat", face: "scared", text: ["Wheeeee!"], when: "the first goats a shrine sends home" },
     grow: { who: "persephone", face: "glad", text: ["Want another goat?", "Too late, I made one."], when: "the first goat she makes" },
@@ -224,16 +230,48 @@ window.SPEECH = {
 };
 
 // ============================================================
+//  THE INTRO (Dec 29). Kelly: "We want to do the storytelling of the god's story a little bit more." "you can't click to go
+//  through it, but there is a skip buttons if you do want to skip... it'll say skip intro so that people know it's an intro."
+//  "the intro should really tell the story of like the land and map you're in, which god it is." "Then it pans to your goats
+//  being kept in the land of whatever and them smelling treats and breaking out."
+//  Everything a god needs for its own story is here and in SPEECH.lines above. Beats play in order, each as long as its words
+//  need (or `secs`, if that is longer).
+//    line   the words (an id in SPEECH.lines)    wait   seconds before they start
+//    see    where the view goes: "map" the whole garden slides by, "god" on her, "pen" on the goats, "run" after the goats, "hero" on you
+//    title  a big name and a small one, over the picture
+//    act    what happens: "stroll", "grow", "taken", "back", "smell", "bang"
+//  replay: the beat a round starts from once the story has been told on this visit to the page.
+//  AI assumptions: every word but the premise, the order inside her story, the times, the short version on a replay.
+// ============================================================
+window.INTRO = {
+  beats: [
+    { id: "land", see: "map", line: "introLand", wait: .5, title: ["The Meadow", "Persephone's garden, in Greece"] },
+    { id: "god", see: "god", line: "introGod", wait: .3, act: "stroll", title: ["Persephone", "goddess of spring"] },
+    { id: "grow", see: "god", line: "introGrow", act: "grow" },
+    { id: "hades", see: "god", line: "introHades", act: "taken" },
+    { id: "winter", see: "god", line: "introWinter", wait: .5 },
+    { id: "spring", see: "god", line: "introSpring", wait: .8, act: "back" },
+    { id: "pen", see: "pen", line: "introPen", wait: 1.1 },
+    { id: "smell", see: "pen", line: "sniff", wait: .4, act: "smell" },
+    { id: "bang", see: "run", line: "fainting", wait: .5, act: "bang" },
+    { id: "home", see: "hero", line: "premise", wait: .4 }
+  ],
+  replay: "smell"
+};
+
+// ============================================================
 //  HOOKS FOR THE iPHONE TV APP (Dec 27, AI assumption: names and shapes). Another app can drive this level:
 //   window.GNG.setStick(dx, dy)   push the thumb stick: dx, dy from -1 to 1 along the maze's across and down. How far it is
 //                                 pushed (the length of dx, dy) is the speed: up to about 0.9 walks, 0.9 or more runs. It lines
 //                                 up with the paths like the on-screen stick. Keeps steering until the next call.
 //   window.GNG.releaseStick()     let go: the shepherd stops.
+//   window.GNG.intro              true while the intro plays (Dec 29). GNG.tap() does nothing then: Kelly, "you can't click to go through it".
+//   window.GNG.skipIntro()        ends the intro. Call it only from a button that says "Skip intro".
 //   window.GNG.showStick(false)   hide the on-screen stick (a touch on the maze no longer makes one); showStick(true) brings it back.
-//   window.GNG.tap()              the same as a tap on the screen: skips the opening, finishes a line, or ends the Siren's stop.
-//   window.GNG.state              "ready", "open" (the opening), "play", "won" or "lost".
+//   window.GNG.tap()              the same as a tap on the maze: finishes a line, or ends the Siren's stop. In the intro it does nothing.
+//   window.GNG.state              "ready", "open" (the intro), "play", "won" or "lost".
 //  The same from a parent page, for an <iframe>:  frame.contentWindow.postMessage({ type: "gng-stick", dx, dy }, "*"),
-//   { type: "gng-stick-release" }, { type: "gng-show-stick", on: false }, { type: "gng-tap" }.
+//   { type: "gng-stick-release" }, { type: "gng-show-stick", on: false }, { type: "gng-tap" }, { type: "gng-skip-intro" }.
 //  URL: ?stick=off  starts with the on-screen stick hidden (the map shows without it).
 //  The TV's tilt steering (Menu > Steer: Tilt, with "Playing on a TV?" on) keeps working as before.
 //  Dec 28: Tilt is kept only once tilt readings arrive (asked from the tap on Tilt, on "Playing on a TV?" or on a map).
