@@ -724,10 +724,15 @@ function start(withIntro) {
 // which goat faints at the bang (the one nearest the gate) and for how long (1.6 s).
 const HEADLESS = typeof process === "object" && !!(process && process.versions && process.versions.node);
 const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+// Dec 29, Kelly: "You need to [pan to] the goats. It turns to winter. They faint from the shock." AI assumptions: the goats stand there startled
+// for 1 s, go over one after the other, .13 s apart, and lie there for 1.9 s before the view goes back to her
+const SHOCK = { stand: 1, each: .13, lie: 1.9 };
 let opn = null, told = false;
 function beginOpen() {
   state = "open";
-  let t = 0; const beats = INTRO.beats.map(b => { const ln = makeLine(b.line, null), n = ln ? ln.times.length : 0, need = (b.wait || 0) + (ln ? ln.done : 0) + .95 + n * .065, secs = Math.max(b.secs || 0, need), o = { ...b, t0: t, t1: t + secs }; t += secs; return o; });
+  let t = 0; const beats = INTRO.beats.map(b => { const ln = makeLine(b.line, null), n = ln ? ln.times.length : 0, need = (b.wait || 0) + (ln ? ln.done : 0) + .95 + n * .065,
+    cue = b.act === "snow" ? (b.wait || 0) + (ln ? ln.times[Math.max(0, ln.rows.flat().findIndex(w => w.startsWith(b.cue)))] : 0) : b.after || 0,   // when what happens in this beat happens: winter lands on its own word
+    secs = Math.max(b.secs || 0, need, b.act === "snow" ? cue + SHOCK.stand + goats.length * SHOCK.each + SHOCK.lie : 0), o = { ...b, t0: t, t1: t + secs, cue: t + cue }; t += secs; return o; });
   const at = id => beats.find(b => b.act === id) || beats[beats.length - 1], smell = at("smell"), bang = at("bang");
   opn = { beats, len: t, i: -1, t: told ? (beats.find(b => b.id === INTRO.replay) || beats[0]).t0 : 0, on: 0, gate: 0, food: null, enter: false, hold: 0, press: null, btn: null,
     scent: [smell.t0 - .3, bang.t0], push: [smell.t0 + 1, bang.t0 - .1], bang: bang.t0, bolt: [bang.t0 + .3, bang.t1 - .1], faintFor: 1.6 };
@@ -754,7 +759,7 @@ function beginOpen() {
   // what they smell: the nearest treat that lies in the open
   const near = TR ? [...TR.items].filter(([, it]) => it.kind === "treat").map(([i]) => ({ x: i % W + .5, y: ((i / W) | 0) + .5 })).sort((a, b) => a.x - b.x)[0] : null;
   opn.food = near || (per ? { x: per.x, y: per.y } : null);
-  opn.up = (beats.find(b => b.act === "back") || beats[0]).t0;   // the goats that fainted are up again by the time she is back
+  opn.up = (beats.find(b => b.act === "back") || beats[0]).cue;   // the goats that fainted are up again by the time she is back
   stepBeat(0); Object.assign(cam, openView());
 }
 // Dec 29, Kelly: "the flower paths and bushes bloom near her, so as she wanders, they toggle on and off." The patch follows her
@@ -796,9 +801,11 @@ function stepBeat(dt) {   // the beat we're in, and what starts with it
   if (i !== opn.i) {
     opn.i = i; opn.from = { ...cam }; opn.said = false; const b = opn.beats[i];
     if (b.see === "map" || b.cut) opn.from = null;
-    if (b.act === "snow") { if (per) { per.scene = null; per.gone = true; } opn.snow = b.t0 + .25; }
+    if (b.act === "snow") { if (per) { per.scene = null; per.gone = true; } opn.snow = b.cue; }
     if (b.act === "taken" && per) { per.poseT = 0; per.scene = { k: "leave", t: 0, hold: Math.max(.5, (b.t1 - b.t0 - 1.1) / 2) }; }   // Hades takes her: his two poses fill the beat, then the poof
-    if (b.act === "back" && per) { introSeason("summer"); bloomAll = { x: per.x, y: per.y, t: -.35 }; per.gone = false; per.scene = { k: "back", t: 0 }; }
+  }
+  if (beat().act === "back" && !opn.back && opn.t >= opn.up) { opn.back = true;   // once the view is back on her spot, still in snow
+    if (per) { introSeason("summer"); bloomAll = { x: per.x, y: per.y, t: -.35 }; per.gone = false; per.scene = { k: "back", t: 0 }; }
   }
   const b = beat(); if (!opn.said && opn.t >= b.t0 + (b.wait || 0)) { opn.said = true; const s = SPEECH.lines[b.line]; speakNow(b.line, s && s.who === "goat" ? goats[0] : s && s.who === "persephone" ? per : null, b.t1 - opn.t - .25); }
 }
@@ -834,10 +841,9 @@ function stepOpen(dt) {
       if (sc.k === "leave" && sc.t > 2.9) { per.scene = null; per.gone = true; } else if (sc.k === "back" && sc.t > 2) per.scene = null;
     }
   }
-  if (opn.snow && t >= opn.snow && t < opn.up) introSeason("winter");
+  if (opn.snow && t >= opn.snow && t < opn.up && season !== "winter") { introSeason("winter"); shake = .3; goats.forEach(g => { g.shock = true; }); }   // winter comes in front of the goats
   // the goats
-  const sw = beat().act === "swoon" ? beat() : null;   // Dec 29, Kelly: "when she leaves, the goats need to faint"
-  if (sw) goats.forEach((g, i) => { if (g.st !== "fainted" && t >= sw.t0 + .4 + i * .13) { g.st = "fainted"; g.t = g.tMax = opn.up - t; if (i % 2 === 0) pop(g.x, g.y, "faint!"); } });
+  if (opn.snow && t < opn.up) goats.forEach((g, i) => { if (g.shock && t >= opn.snow + SHOCK.stand + i * SHOCK.each) { g.shock = false; g.st = "fainted"; g.t = g.tMax = opn.up - t; if (i % 2 === 0) pop(g.x, g.y, "faint!"); } });   // and they faint from the shock of it
   for (const g of goats) if (g.st === "fainted" && !(g.bang && t >= opn.bang)) { g.t = opn.up - t; if (g.t <= 0) g.st = "penned"; }
   opn.gate = Math.max(0, Math.min(1, (t - opn.bang) / .5));
   if (t0 < opn.bang && t >= opn.bang) { shake = .25; pop(penBox.x + penBox.w, penBox.y + .6, "BANG!"); }   // the goats shove the gate open themselves
@@ -868,7 +874,7 @@ const openView = () => {
   }
   let to = b.see === "god" ? godView(god) : b.see === "pen" ? clampView(pen) : clampView(hero), over = b.see === "god" ? .8 : 1.8;
   if (b.see === "run") { const e = smooth((t - b.t0) / (b.t1 - b.t0)); return clampView({ x: pen.x + (Math.min(god.x, pen.x + 16) - pen.x) * e, y: pen.y }); }
-  if (b.act === "swoon") to = { x: Math.max(VW / 2 / 1.6, pen.x * T), y: (pen.y - .1) * T, z: 1.6 };   // close on the goats, so the joke reads
+  if (b.act === "snow") to = { x: Math.max(VW / 2 / 1.6, pen.x * T), y: (pen.y - .1) * T, z: 1.6 };   // close on the goats, so the joke reads
   const f = opn.from, k = f ? smooth((t - b.t0) / over) : 1;
   return f ? { x: f.x + (to.x - f.x) * k, y: f.y + (to.y - f.y) * k, z: f.z + (to.z - f.z) * k } : to;
 };
@@ -1668,7 +1674,7 @@ function shadow(x, y, r) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); 
 
 function drawGoat(g) {
   const x = (g.x + (g.sniffs && g.st === "idle" ? (TR.butt() * .16 - (TR.butt() ? 0 : Math.max(0, Math.sin(time * 9)) * .02)) * TR.sniff.push[0] : 0)) * T, foot = (g.y + .3) * T, down = g.st === "fainted" || g.joy, stiff = down && window.GOAT.eats && (g.joy ? fin && fin.t < fin.title + 1.75 : (g.tMax || 9) - g.t < .45), h = T * (down && !stiff ? window.GOAT.lying : window.GOAT.tall);   // stiff for a moment, then over
-  const key = g.st === "dead" ? null : stiff ? "stiff" : down ? "faint" : (g.st === "lured" || g.fear > 55) ? "scared" : "calm";
+  const key = g.st === "dead" ? null : stiff ? "stiff" : down ? "faint" : (g.st === "lured" || g.fear > 55 || g.shock) ? "scared" : "calm";
   if (g.st === "dead") return;
   if (g.st === "bones") {   // Kelly's skeleton goat, off to Hades
     const hop = g.run ? Math.abs(Math.sin((g.hop || 0) * 7)) * T * .45 : Math.sin(time * 40) * T * .02 * (g.t < .9 ? 1 : .3);

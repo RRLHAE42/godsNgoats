@@ -117,3 +117,10 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - Hades, Kelly: "i gave you new chibis for hades" "and a few for him and persephone". When he comes for her, in the opening and in play: he stands beside her, they kiss, they hug in teal smoke, then her own purple puff (AI assumption: which one goes when). The power pose and the broken heart have no moment in her level.
 - Check: `node tools/checks/frozen.cjs 0` (1, 2).
 - Fixed: at the thaw, a goat standing half over the water's edge could be thrown off the map, and the round never ended. Whoever stands there is set back onto their own square now. Check: frozen.cjs tries every edge of every pond.
+
+## Winter comes in front of the goats, and a quicker Persephone (Dec 29)
+- Kelly: "the goats faint before winter comes doesn't make sense. You need to [pan to] the goats. It turns to winter. They faint from the shock."
+- In the opening, after Hades takes her, the view slides (no cut) to the goats standing in their pen. It turns to winter there, on the word "winter" of Demeter's line, and then they go over one after the other. The view slides back to her spot, still in snow, and she comes back. This replaces "faints (2.4 seconds), then snow" above.
+- AI assumptions: they stand startled for 1 second, topple .13 s apart and lie there for 1.9 s (`SHOCK` in persephone/game.js); she is back 1.2 s after the view leaves the pen. In window.INTRO, `cue` is the word winter lands on and `after` is that 1.2.
+- Kelly: "Persephone's a little slow to give you a goat." The wait in her circle is now 2 s on Easy, 2.5 on Medium and 3 on Hard; it was 4, 5 and 6 (`every`, persephone/levels.js; AI assumption). Still at most four a round, unless you are short.
+- Checks: `node tools/checks/intro.cjs`, `node tools/checks/standing.cjs 0|1|2` (one goat, in her circle all round: 5 of 6, 5 of 8, 5 of 10).

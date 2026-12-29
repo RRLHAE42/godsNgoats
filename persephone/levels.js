@@ -30,7 +30,7 @@
 //  siren: radius in tiles, speed in tiles a second, range = how many
 //  steps from her start she patrols. persephone: the same, plus every =
 //  seconds between new goats while goats stand in her circle, max = the
-//  most new goats she makes in a level (AI assumption).
+//  most new goats she makes in a level (AI assumption). Kelly, Dec 29: "Persephone's a little slow to give you a goat": 4, 5 and 6 s became 2, 2.5 and 3 (AI assumption).
 //  time: seconds on the level clock; save as many goats as you can before it
 //  runs out (Kelly's rule; the lengths are AI assumption).
 //  Ponds are the joining tiles in terrain/ponds.js (Dec 29): any shape of O squares makes one pond.
@@ -51,7 +51,7 @@ window.LEVELS = [
     name: "Persephone's garden", difficulty: "Easy",
     summer: 35, winter: 25, time: 210,
     siren: { radius: 1.6, speed: 0.5, range: 3 },
-    persephone: { radius: 2, speed: 0.7, range: 5, every: 4, max: 4 },
+    persephone: { radius: 2, speed: 0.7, range: 5, every: 2, max: 4 },
     poms: [[23, 1], [33, 5]],
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,4": "narcissus", "42,2": "treat" } },
@@ -69,7 +69,7 @@ window.LEVELS = [
     name: "Persephone's garden", difficulty: "Medium",
     summer: 35, winter: 25, time: 240,
     siren: { radius: 1.6, speed: 0.6, range: 5 },
-    persephone: { radius: 2, speed: 0.7, range: 5, every: 5, max: 4 },
+    persephone: { radius: 2, speed: 0.7, range: 5, every: 2.5, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1]],
     treats: { open: [[12, 1], [33, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat" } },
@@ -87,7 +87,7 @@ window.LEVELS = [
     name: "Persephone's garden", difficulty: "Hard",
     summer: 35, winter: 25, time: 270,
     siren: { radius: 1.6, speed: 0.75, range: 6 },
-    persephone: { radius: 2, speed: 0.75, range: 5, every: 6, max: 4 },
+    persephone: { radius: 2, speed: 0.75, range: 5, every: 3, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1], [56, 5]],
     treats: { open: [[12, 1], [33, 1], [70, 1]], regrow: 10, sniff: { goat: [8, 3], wall: [9, 3], push: [1, 0] },
       hide: { "9,3": "treat", "18,4": "treat", "25,4": "crown", "28,2": "treat2", "37,3": "narcissus", "47,4": "treat", "54,2": "wheat", "61,2": "treat", "65,3": "treat", "73,2": "crown", "78,3": "treat2" } },
@@ -193,7 +193,7 @@ window.SPEECH = {
     introGod: { who: "storyteller", text: ["It belongs to Persephone.", "Whatever she walks past, grows."], when: "she strolls; the walls and the floor bloom beside her" },
     introGrow: { who: "persephone", face: "glad", text: ["Flowers! Carrots!", "Oops. More carrots."], when: "she strolls on, and it all goes plain again behind her (Dec 29: no goats out before they break out)" },
     introHades: { who: "storyteller", text: ["But every year her husband Hades", "takes her down to the underworld."], when: "Hades comes for her" },
-    introWinter: { who: "storyteller", text: ["Her mother, Demeter, misses her", "so much that winter comes."], when: "she is gone and the garden turns to snow" },
+    introWinter: { who: "storyteller", text: ["Her mother, Demeter, misses her", "so much that winter comes."], when: "she is gone; the view slides to the goats standing in their pen, it turns to winter on the word winter, and they faint from the shock" },
     introSpring: { who: "persephone", face: "glad", text: ["I'm back! Mother,", "you can stop the snow."], when: "she comes back and it is summer again" },
     introPen: { who: "storyteller", text: ["Your goats live here too,", "safe and sound in their pen."], when: "the view slides to the pen" },
     sniff: { who: "goat", face: "blank", text: ["Sniff. Sniff.", "Is that... carrots?"], when: "the smell reaches the pen" },
@@ -250,12 +250,14 @@ window.SPEECH = {
 //    line   the words (an id in SPEECH.lines)    wait   seconds before they start
 //    see    where the view goes: "map" the whole garden slides by, "god" on her, "pen" on the goats, "run" after the goats, "hero" on you
 //    title  a big name and a small one, over the picture
-//    act    what happens: "stroll" and "grow" (she walks; walls and floor bloom near her), "taken", "swoon" (the goats faint in their
-//           pen), "snow", "back" (everything blooms again), "smell", "bang"
+//    act    what happens: "stroll" and "grow" (she walks; walls and floor bloom near her), "taken", "snow" (it turns to winter and
+//           the goats faint from the shock), "back" (everything blooms again), "smell", "bang"
+//    cue    for "snow": the word of the line that winter lands on       after  for "back": seconds before she is there
 //    cut    true: the view jumps there instead of sliding
 //  replay: the beat a round starts from once the story has been told on this visit to the page.
 //  Kelly, Dec 29: "make it so that the walls bloom while she walks past it because you have the graphics for that." "the floor
-//  should bloom too, little flowers. So just little flowers everywhere." "when she leaves, the goats need to faint." "it's before
+//  should bloom too, little flowers. So just little flowers everywhere." "when she leaves, the goats need to faint." "You need to [pan to] the goats. It turns to winter. They faint
+//  from the shock." "it's before
 //  they break out, so there shouldn't be goats next to her". The walls are her own magic hedge (assets.js, hedgeBloom).
 //  AI assumptions: how far and how fast the bloom goes, every word but the premise, the order inside her story, the times, the short version on a replay.
 // ============================================================
@@ -265,9 +267,8 @@ window.INTRO = {
     { id: "god", see: "god", line: "introGod", wait: .3, act: "stroll", title: ["Persephone", "goddess of spring"] },
     { id: "grow", see: "god", line: "introGrow", act: "grow" },
     { id: "hades", see: "god", line: "introHades", act: "taken" },
-    { id: "swoon", see: "pen", act: "swoon", cut: true, secs: 2.4 },
-    { id: "winter", see: "god", line: "introWinter", wait: .5, act: "snow", cut: true },
-    { id: "spring", see: "god", line: "introSpring", wait: .8, act: "back" },
+    { id: "winter", see: "pen", line: "introWinter", wait: 1.2, act: "snow", cue: "winter" },
+    { id: "spring", see: "god", line: "introSpring", wait: 2, act: "back", after: 1.2 },
     { id: "pen", see: "pen", line: "introPen", wait: 1.1 },
     { id: "smell", see: "pen", line: "sniff", wait: .4, act: "smell" },
     { id: "bang", see: "run", line: "fainting", wait: .5, act: "bang" },
