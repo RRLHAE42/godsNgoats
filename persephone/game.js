@@ -1176,7 +1176,7 @@ function step(dt) {
     if (g.st === "bones") { stepBones(g, dt); continue; }
     if (g.eatT > 0) g.eatT -= dt;
     if (g.shove) { const s = g.shove, k = Math.min(1, dt * 12); g.x += (s.x - g.x) * k; g.y += (s.y - g.y) * k; if ((s.t += dt) > .25) { g.x = s.x; g.y = s.y; g.shove = null; } continue; }
-    if (g.out && !inPen(g)) g.out = false;   // it is through the gate: from here on the pen saves it again
+    if (g.out && (!inPen(g) || !shortBy())) g.out = false;   // it is through the gate, or nobody is short any more (Dec 29: he could stand in the pen for good with the last goat): from here on the pen saves it again
     if (g.out && g.st !== "follow") { g.out = false; g.st = "idle"; if (inPen(g)) { g.st = "saved"; penSpot(g); } }
     if (g.st === "saved") { const dx = g.spot.x - g.x, dy = g.spot.y - g.y, d = Math.hypot(dx, dy); if (d > .02) { const mv = Math.min(d, 2.5 * dt); g.x += dx / d * mv; g.y += dy / d * mv; } continue; }
     g.grace = Math.max(0, g.grace - dt);

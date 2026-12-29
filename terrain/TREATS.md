@@ -102,3 +102,16 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - Kelly: "replace your wireframe rocks with the rocks I'm giving you there. And sprinkle them throughout Persephone's level appropriately. Know that they don't all fit there, but different rocks for different places." Then a winter pack, one for one.
 - Hers: round, slab, pebbles, mossy, sprout, stacked. Jagged, cracked and crystals are kept for Hades. AI assumptions: which are whose, the spots and the counts (9 on Easy, 12 on Medium, 16 on Hard): slabs by water, stacked by shrines, a sprout where Persephone walks, mossy in the damp. Each took the place of a hedge block, so no path closed.
 - `rocks` on each level in persephone/levels.js names the rock on each X square. In winter the same rock wears its snowy picture, at the same place and size.
+
+## The final maps and art (Dec 29, 1:19 PM)
+- Kelly: "Yeah, so Persephone gets original. Yeah, you can go ahead and build out her levels. With everything we have." Original = her gray goat with the orange collar.
+- The three maps are square for square the ones on her Figma page "Persephone · Maze, final". No rocks: "save rocks for another level" (the cut-outs stay in persephone-rocks-2026-12-29).
+- Ponds: terrain/ponds.js, squares that join into any shape; summer, freezing (last 5 seconds of summer), frozen.
+- Movable walls in winter, Kelly: "Ones you already moved stay movable, ones you haven't moved yet freeze." "they should stay where they are." Moved = snowy stone, slides. Never moved = in ice, stuck until summer; bumping one says "That one's frozen till summer. / Walls you've moved still slide." (AI words, once a game). AI assumption: moved once is moved for the whole round.
+- In code: terrain/terrain.js, `env.icy` and `stuck()`; only Persephone sets it. The check that a bump leaves a way out counts only on walls that can never freeze again, and never on ice.
+- After a thaw puts the shepherd off the ice, a bump that gives him more room is always allowed, so no wall can keep him in a pocket.
+- Fixed: standing in the pen with a goat you had just let out, once nobody was short any more, could keep a round from ending. That goat is home now.
+- Art: persephone/art/pens (fences, pen, gate; the open gate has no winter picture, the summer one is used), persephone/art/walls, persephone/art/treats, winter hedge = hedge-winter-2 only. The pomegranate stays Kelly's own.
+- Stand-ins left: the gray goat eating a carrot and a pomegranate, the path flowers, the puff of smoke when Hades comes, the smoke around a pomegranate. The kiss with Hades is Kelly's earlier picture.
+- Check: `node tools/checks/frozen.cjs 0` (1, 2).
+
