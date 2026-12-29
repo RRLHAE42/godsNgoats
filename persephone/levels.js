@@ -27,6 +27,8 @@
 //    @  shepherd start      g  goat
 //  Every path joins up, so you can walk the whole maze.
 //  Layouts, goat counts, timings and Siren settings are AI assumption.
+//  M: a Siren. Dec 29, Kelly: "one siren in easy... two sirens in medium... three sirens in hard." In order from the pen: hers, violet, blue (AI
+//  assumption: where the new ones stand). range: one number, or one for each of them.
 //  siren: radius in tiles, speed in tiles a second, range = how many
 //  steps from her start she patrols. persephone: the same, plus every =
 //  seconds between new goats while goats stand in her circle, max = the
@@ -70,8 +72,8 @@ window.LEVELS = [
   },
   {
     name: "Persephone's garden", difficulty: "Medium",
-    summer: 35, winter: 25, time: 240,
-    siren: { radius: 1.6, speed: 0.6, range: 5 },
+    summer: 35, winter: 25, time: 270,
+    siren: { radius: 1.6, speed: 0.6, range: [5, 4] },
     persephone: { radius: 2, speed: 0.7, range: 5, every: 2.5, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1]],
     first: { goat: [13, 5], from: [10, 1], pom: [8, 1] },
@@ -83,14 +85,14 @@ window.LEVELS = [
       "#PP.@..#.###.#.#SS#.#.###.#.I.#.#SS#.##OOO.#.###.#SS#.I.OOOO.I.#.#.#",
       "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#......O.....I.#",
       "####.#.#.###.#.O..I.###.#I#.#OO.#..#.#.###.#.#.I##..#.#..OOO#.##.O.#",
-      "####...#.....g....g...#...#...F........#...#..g.......#...#....#.g.#",
+      "####...#.....g....g...#...#...F........#...#..g.......#...#.M..#.g.#",
       "####################################################################"
     ]
   },
   {
     name: "Persephone's garden", difficulty: "Hard",
-    summer: 35, winter: 25, time: 270,
-    siren: { radius: 1.6, speed: 0.75, range: 6 },
+    summer: 35, winter: 25, time: 300,
+    siren: { radius: 1.6, speed: 0.75, range: [6, 4, 3] },
     persephone: { radius: 2, speed: 0.75, range: 5, every: 3, max: 4 },
     poms: [[23, 1], [34, 5], [46, 1], [56, 5]],
     first: { goat: [13, 5], from: [10, 1], pom: [8, 1] },
@@ -99,10 +101,10 @@ window.LEVELS = [
     map: [
       "####################################################################################",
       "####...#.....#....#...mmm.#...#........g...#.....#....#...mm...#.g.....#....#...mmm#",
-      "#PP.@..#.###.#.#SS#.#.###.#.I.#.#SS#.##OOO.#.###.#SS#.I..O...I.#.#.OOO.#.I..#.#.####",
+      "#PP.@..#.###.#.#SS#.#.###.#.I.#.#SS#.##OOO.#.###.#SS#.I..O...I.#.#.OOOM#.I..#.#.####",
       "#PPF.#..gI...#..SS..#..E....#..g#SS..I...M...#....SS#...OOOO.....I.O...#..F...I....#",
       "####.#.#.###.#.O..I.###.#I#.#OO.#..#.#.###.#.#.I##..#.#..O..#.##.#.OOO.#.#..#.#OO.##",
-      "####...#.....g....g...#...#...F........#...#..g.......#...#....#.g..g....#..g...O..#",
+      "####...#.....g....g...#...#...F........#...#..g.......#...#.M..#.g..g....#..g...O..#",
       "####################################################################################"
     ]
   }

@@ -132,3 +132,11 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - "Lunch is in the wall" waits until that goat is gone and the sums are said.
 - Kelly: "When you jump a fence, there should be a notification that says goats can't jump fences." The line is "Goats can't jump fences.", the pen's fence included. AI assumptions: the first hop of each round, then again when a goat that was following is left behind at a fence, at most every 8 seconds.
 - Checks: `node tools/checks/first-goat.cjs`, `node tools/checks/fences.cjs 0|1|2`. needs.cjs and bloom.cjs play without that goat (`first = null`).
+
+## One Siren, two Sirens, three (Dec 29)
+- Kelly: "there should be one siren in easy, there should be two sirens in medium, and there should be three sirens in hard." "Make the sirens different colors, please?"
+- Easy: Kelly's own at 40,5. Medium: hers at 41,3, violet (pink hair) at 60,5. Hard: hers at 41,3, violet at 60,5, blue (blond hair) at 70,2. Squares count from 0. Every `M` on a map is a Siren; they take their look in order from the pen (`SIRENS`, persephone/assets.js), and `siren.range` holds one patrol length each.
+- The recolors are made from her six pictures by tools/recolor-siren.cjs into persephone/art/clean/siren-violet and siren-blue; her files are only read.
+- AI assumptions: the colors, the squares, the patrols; the dashed ring is the same pink for all of them; one stop a round, at the first Siren you meet, spoken with her face; the narcissus holds the one Siren it goes off by and the others sing on; the "salad" line is said once a round; Medium and Hard get 30 more seconds (4:30 and 5:00).
+- Rings never come closer than 7 squares, center to center. With goats and every movable wall shut, there is a way past each new Siren more than half the time, and the longest wait is about 10 seconds.
+- Checks: `node tools/checks/sirens.cjs`; treats-play.cjs keeps clear of all of them.

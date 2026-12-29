@@ -26,6 +26,11 @@ const GOATS = {
     faces: { blank: ["art/goat-2/stand.png", 0.36, 0.05, 0.64, 0.585], scared: ["art/goat-2/scared.png", 0.36, 0.08, 0.62, 0.545] } }
 };
 window.GOAT = GOATS[(/[?&]goat=(new|first)\b/.exec(typeof location === "object" && location.search || "") || [])[1] || "first"];
+// ---------- the Sirens (Dec 29) ----------
+// Kelly: "can you make the sirens different colors, please?" The first is hers as she drew her; the others are recolors of the same six pictures
+// (tools/recolor-siren.cjs). AI assumption: the colors. In the order they stand on the map, from the pen.
+const recolor = name => ({ name, swap: f => f.replace(/siren-(idle|wander-a|wander-b|sing|chomp|eat)\.png/, `siren-${name}/$1.png`) });
+window.SIRENS = [{ name: "gold" }, recolor("violet"), recolor("blue")];
 window.ASSETS = {
   summer: {
     land: "meadow", ground: { path: "meadow-path", on: { mud: "mud" } }, hedge: ["art/hedge.png"], hedgeBloom: "art/hedge-magic.png",

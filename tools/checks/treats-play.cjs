@@ -7,7 +7,7 @@ const bot = ({ lv, mode, limit, seed, real }, g0) => {
   const clock0 = LEVELS[lv].time; LEVELS[lv].time = limit; GAME.go(lv); GAME.skip(); window.levelPaused = !real; let down = false, lastKeys = ''; let killed = false;
   const G = GAME, W = G.W, H = G.H, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], ti = o => (o.y | 0) * W + (o.x | 0), TR = G.treats; let plans = 0, t = 0, stall = 0, last = 0, maxStall = 0, log = [], pushT = 0, wastes = 0, bad = new Set(), target = null, power = [], toHer = false;
   const herd = () => G.flock.length;
-  const ring = i => { if (!G.siren || G.spelled() || !herd()) return false; if (TR && TR.has('narcissus') ) return false; return Math.hypot(i % W + .5 - G.siren.x, ((i / W) | 0) + .5 - G.siren.y) < LEVELS[lv].siren.radius + .7; };
+  const ring = i => { if (!G.sirens.length || !herd()) return false; if (TR && TR.has('narcissus') ) return false; return G.sirens.some(s => s !== G.spellOn && Math.hypot(i % W + .5 - s.x, ((i / W) | 0) + .5 - s.y) < LEVELS[lv].siren.radius + .7); };
   const bfs = (from, ok, avoid) => { const d = new Map([[from, -1]]), q = [from]; for (let k = 0; k < q.length; k++) { const c = q[k]; if (ok(c)) { const p = [c]; let x = c; while (d.get(x) !== -1) { x = d.get(x); p.push(x); } return p.reverse(); } for (const [dx, dy] of dirs) { const n = c + dy * W + dx; if (d.has(n) || G.heroBlocks(G.grid[n]) || (herd() && G.grid[n] === 'fence') || (avoid && ring(n)) || (herd() && G.poms.some(p => n === p.i || n === p.i + 1 || n === p.i - 1 || n === p.i + W || n === p.i - W)) || (toHer && G.grid[n] === 'shrine')) continue; d.set(n, c); q.push(n); } } return null; };
   const near = ok => bfs(ti(G.hero), ok, true);
   // "shuffle": before he starts, the shepherd bumps walls at random from wherever he can get to

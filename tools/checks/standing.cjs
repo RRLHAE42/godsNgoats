@@ -2,7 +2,7 @@
 const H = require('./headless.cjs');
 (async () => {
   let bad = 0; const lv = +process.argv[2] || 0, ok = (n, v) => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n); };
-  const g = H.load({ touch: true, dpr: 1, w: 320, h: 160, store: { gngPad: 'arrows-left' } }); await g.ready(); g.frames(3); await g.ready(); const G = g.GAME;
+  const g = H.load({ touch: true, dpr: 1, w: 320, h: 160, store: { gngPad: 'arrows-left' } }); await g.ready(); g.frames(3); await g.ready(); const G = g.GAME; g.win.LEVELS.forEach(l => { l.first = null; });
   G.go(lv); G.skip(); g.frames(12); G.poms.length = 0; const n = G.goats.length, one = G.goats[0], S = g.win.LEVELS[lv];
   one.sniffs = false; one.won = true; one.st = 'follow'; G.flock.push(one); let t = 0, was = 0; const at = [];
   while (G.state === 'play' && t < S.time + 60) {   // one goat with him, in her circle every moment of the round

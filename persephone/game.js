@@ -41,6 +41,7 @@ function load(src) {
 }
 for (const s of ["summer", "winter"]) for (const k in ASSETS[s]) [].concat(ASSETS[s][k]).forEach(v => { if (/\.(png|svg)$/.test(v)) load(v); });
 for (const k in ASSETS.sprites) ASSETS.sprites[k].frames.forEach(load);
+for (const o of window.SIRENS || []) if (o.swap) for (const k in ASSETS.sprites) if (/^siren/.test(k)) ASSETS.sprites[k].frames.map(o.swap).forEach(load);
 const SPEECH = window.SPEECH || { voices: {}, lines: {} };
 for (const v of Object.values(SPEECH.voices)) for (const f of Object.values(v.faces || {})) load(f[0]);
 const SHEP_FACE = ["art/clean/shep-front.png", .25, 0, .5, .5];   // the shepherd's face on the bar (AI assumption: the top middle of his front pose)
@@ -54,12 +55,12 @@ const POM_ART = "art/treats/pomegranate.png", BONES = { stand: "art/bones/skelet
 [...PENS.files, POM_ART, BONES.stand, ...BONES.walk].forEach(load);
 const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
 const art = src => { const im = IMG[src]; return im && im.ok ? im : null; };
-const sprite = (k, t = 0) => { const a = ASSETS.sprites[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(a.frames[f]); };
+const sprite = (k, t = 0, swap) => { const a = ASSETS.sprites[k], f = a.frames.length > 1 ? Math.floor(t * (a.fps || 6)) % a.frames.length : 0; return art(swap ? swap(a.frames[f]) : a.frames[f]); };
 
 // ---------- state ----------
-let level = 1, L, grid, W, H, T = 40, hero, goats, siren, trail, flock, state = "ready";
+let level = 1, L, grid, W, H, T = 40, hero, goats, siren, sirens = [], trail, flock, state = "ready";
 let levelT = 0, per = null, perHome = new Set(), puffs = [], season, seasonT, flipFx = 0, shake = 0, time = 0, popups = [], lastCause = "", heroTile = -1;
-let poms = [], myth = null, goal = 0, visit = null, sirenMet = false;   // pomegranates; the myth being told; the number to bring home; this visit to the pen
+let poms = [], myth = null, goal = 0, visit = null;   // pomegranates; the myth being told; the number to bring home; this visit to the pen
 let petals = [];   // flowers that spring up behind the shepherd while the flower crown is on
 let usedShrines = new Set();   // version 2 (AI assumption): a shrine turns gold once used, and works again as often as you like
 const keys = new Set();
@@ -119,34 +120,35 @@ const pushFloorOK = i => ["floor", "mud"].includes(grid[i]);
 const pushFieldGroup = i => null;
 const pushMoved = (a, b) => {
   if (TR) { if (TR.hidden.has(a)) shake = .12; TR.moved(a); }
-  if (!siren || (idx(siren.x, siren.y) !== b && siren.ty * W + siren.tx !== b)) return;
   const bx = b % W, by = (b / W) | 0, on = [bx - a % W, by - ((a / W) | 0)];   // straight on first, then to the sides, then back
-  for (const [dx, dy] of [on, [on[1], on[0]], [-on[1], -on[0]], [-on[0], -on[1]]]) if (sirenWalks(tileAt(bx + dx, by + dy)) || by * W + bx + dy * W + dx === a) {
-    siren.eatT = 0; siren.px = bx; siren.py = by; siren.tx = bx + dx; siren.ty = by + dy; return;
-  }
+  for (const siren of sirens) { if (idx(siren.x, siren.y) !== b && siren.ty * W + siren.tx !== b) continue;
+    for (const [dx, dy] of [on, [on[1], on[0]], [-on[1], -on[0]], [-on[0], -on[1]]]) if (sirenWalks(tileAt(bx + dx, by + dy)) || by * W + bx + dy * W + dx === a) {
+      siren.eatT = 0; siren.px = bx; siren.py = by; siren.tx = bx + dx; siren.ty = by + dy; break;
+    } }
 };
 function loadLevel(i) {
   L = LEVELS[i];
   H = L.map.length; W = L.map[0].length;
-  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; petals = []; siren = null; per = null; bloom = new Float32Array(W * H); bloomAll = null;
+  grid = []; goats = []; trail = []; flock = []; popups = []; puffs = []; petals = []; siren = null; sirens = []; per = null; bloom = new Float32Array(W * H); bloomAll = null;
   L.map.forEach((row, y) => [...row].forEach((c, x) => {
     grid[y * W + x] = KIND[c] || "floor";
     if (c === "@") hero = { x: x + .5, y: y + .5, vx: 0, vy: 0, face: 1, walk: 0, lift: 0 };
     if (c === "g") goats.push({ x: x + .5, y: y + .5, fear: 0, st: "idle", t: 0, face: Math.random() < .5 ? -1 : 1, grace: 0, stuck: 0, id: goats.length });
-    if (c === "M") siren = { x: x + .5, y: y + .5, mode: "sing", eatT: 0, tx: x, ty: y, px: -1, py: -1 };
+    if (c === "M") sirens.push({ x: x + .5, y: y + .5, mode: "sing", eatT: 0, tx: x, ty: y, px: -1, py: -1, met: false });
     if (c === "E") per = { x: x + .5, y: y + .5, sx: x, sy: y, tx: x, ty: y, px: -1, py: -1, gone: false, scene: null, poseT: 0, born: 0, spawnT: 0 };
   }));
   TR = TERRAIN.treats ? TERRAIN.treats({ cfg: L.treats, god: window.TREATS, W, hero: () => hero, goats: () => goats, art, pop, popBig,
     burst: (x, y) => { for (let k = 0; k < 8; k++) puffs.push({ x, y, vx: Math.cos(k * .785) * 1.5, vy: Math.sin(k * .785) * 1.5 - .5, life: .6 }); },
     sound: k => voiceNote("harp", ({ treat: 1, eat: 0, found: 2, power: 4 })[k] || 0), snub: g => speak("snub", g), gotPower: id => speak(id, null) }) : null;
   if (TR && TR.sniff) { const g = goats.find(g => idx(g.x, g.y) === TR.sniff.goatAt); if (g) { g.sniffs = true; g.x += TR.sniff.push[0] * .16; g.y += TR.sniff.push[1] * .16; g.face = TR.sniff.push[0] || 1; } }
-  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); firstPom(); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; sirenMet = false; hopT = null; fence = { on: false, told: false, at: -99, said: -99 };
+  poms = (L.poms || []).map(([x, y]) => ({ x: x + .5, y: y + .5, i: y * W + x })); firstPom(); myth = null; pomAt = -99; pomOn = false; goal = goats.length; visit = null; guide = null; hopT = null; fence = { on: false, told: false, at: -99, said: -99 };
   penBox = box("P"); makePush();
   season = "summer"; seasonT = L.summer; levelT = L.time; flipFx = 0; heroTile = -1; usedShrines = new Set();
   document.body.classList.remove("winter");
-  if (siren) { mapSirenHome(); pickSirenStep(); }
+  // Dec 29, Kelly: "one siren in easy... two sirens in medium... three sirens in hard", "different colors". The nearest to the pen is Kelly's own.
+  sirens.sort((a, b) => a.x - b.x).forEach((s, n) => { s.n = n; s.look = SIRENS[n % SIRENS.length]; s.home = sirenHome(s, [].concat(L.siren.range)[n] || 4); pickSirenStep(s); }); siren = sirens[0] || null; spellOn = null;
   if (per) { perHome = homeAround(per, L.persephone.range); per.spawnT = L.persephone.every; pickPerStep(); }
-  mapSiren();
+  mapSirens();
   $("levelName").textContent = `${L.name} · ${L.difficulty}`;
   resize(); updateHud();
 }
@@ -155,8 +157,12 @@ const tileAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? "wall" : grid[(y
 const idx = (x, y) => (y | 0) * W + (x | 0);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const safeTile = t => t === "pen" || t === "shrine";
-const spelled = () => !!(TR && TR.on("narcissus"));   // the Siren is staring at the narcissus
-const heroInSong = () => siren && dist(hero, siren) < L.siren.radius;   // while you stand in her circle you can't win goats back
+let spellOn = null;   // which Siren the narcissus went off by. Dec 29, with more than one (AI assumption): one flower holds one Siren, the others sing on
+const spelled = o => !!(TR && TR.on("narcissus") && (!o || o === spellOn));   // she is staring at the narcissus
+const SIRENS = window.SIRENS || [{}];   // assets.js: how each one looks
+const ringOf = (o, more = 0) => sirens.find(s => !spelled(s) && dist(o, s) < L.siren.radius + more) || null;   // the Siren whose song reaches here
+const nearSiren = o => sirens.reduce((a, s) => !a || dist(o, s) < dist(o, a) ? s : a, null);
+const heroInSong = () => ringOf(hero);   // while you stand in her circle you can't win goats back
 // Kelly's rule: mud slows everything down; in winter the mud turns to ice and speeds everything up.
 // The amounts (half speed, one and a half) are AI assumption.
 // shared terrain pack (../terrain/terrain.js): each tile is a lane with a speed, or an obstacle that blocks
@@ -168,34 +174,20 @@ function canHear(a, b) {
   for (let i = 1; i < n; i++) if (tileAt(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n) === "wall") return false;
   return true;
 }
-// how far each tile is from the Siren, walking as a goat (redone when the pond freezes or thaws)
-let sirenDist = [];
-function mapSiren() {
-  sirenDist = new Array(W * H).fill(1e9);
-  if (!siren) return;
-  const q = [idx(siren.x, siren.y)]; sirenDist[q[0]] = 0;
-  while (q.length) {
-    const c = q.shift(), cx = c % W, cy = (c / W) | 0;
+// how far each tile is from each Siren, walking as a goat (redone when the pond freezes or thaws)
+function mapSiren(siren) {
+  const far = siren.far = new Array(W * H).fill(1e9), q = [idx(siren.x, siren.y)]; far[q[0]] = 0;
+  for (let k = 0; k < q.length; k++) {
+    const c = q[k], cx = c % W, cy = (c / W) | 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = cx + dx, ny = cy + dy, n = ny * W + nx;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H || goatBlocks(grid[n]) || sirenDist[n] <= sirenDist[c] + 1) continue;
-      sirenDist[n] = sirenDist[c] + 1; q.push(n);
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || goatBlocks(grid[n]) || far[n] <= far[c] + 1) continue;
+      far[n] = far[c] + 1; q.push(n);
     }
   }
 }
-let sirenHome = new Set();   // the paths she patrols: up to L.siren.range steps from her start
-function mapSirenHome() {
-  sirenHome = new Set(); if (!siren) return;
-  const s0 = idx(siren.x, siren.y), d = { [s0]: 0 }, q = [s0]; sirenHome.add(s0);
-  while (q.length) {
-    const c = q.shift(), cx = c % W, cy = (c / W) | 0;
-    if (d[c] >= L.siren.range) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = (cy + dy) * W + cx + dx;
-      if (!(n in d) && sirenWalks(tileAt(cx + dx, cy + dy))) { d[n] = d[c] + 1; sirenHome.add(n); q.push(n); }
-    }
-  }
-}
+const mapSirens = () => sirens.forEach(mapSiren);
+const sirenHome = (s, range) => homeAround(s, range);   // the paths she patrols: up to `range` steps from her start
 const sirenWalks = t => t === "floor" || t === "mud";   // AI assumption: she keeps to paths (no pond, fences, shrines or pen)
 // the paths Persephone strolls: up to `range` steps from where she starts (same idea as the Siren's patrol)
 function homeAround(w, range) {
@@ -224,7 +216,7 @@ function spotNear(o, lo, hi) {
   const s0 = idx(o.x, o.y), d = { [s0]: 0 }, q = [s0]; let best = null;
   while (q.length) {
     const c = q.shift(), cx = c % W, cy = (c / W) | 0;
-    if (d[c] >= lo && sirenWalks(grid[c]) && (!siren || Math.hypot(cx + .5 - siren.x, cy + .5 - siren.y) > L.siren.radius + 1)) { best = { x: cx, y: cy }; if (d[c] >= hi - 1) break; }
+    if (d[c] >= lo && sirenWalks(grid[c]) && sirens.every(s => Math.hypot(cx + .5 - s.x, cy + .5 - s.y) > L.siren.radius + 1)) { best = { x: cx, y: cy }; if (d[c] >= hi - 1) break; }
     if (d[c] >= hi) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (cy + dy) * W + cx + dx; if (!(n in d) && sirenWalks(tileAt(cx + dx, cy + dy))) { d[n] = d[c] + 1; q.push(n); } }
   }
@@ -238,16 +230,17 @@ function stepScene(dt) {
   else if (sc.k === "back" && sc.t > 2.0) per.scene = null;
 }
 function popBig(x, y, t) { popups.push({ x, y, t, life: 1.8, big: true }); }
-function pickSirenStep() {
+function pickSirenStep(siren) {
   const cx = siren.tx, cy = siren.ty, opts = [];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const nx = cx + dx, ny = cy + dy;
-    if (sirenWalks(tileAt(nx, ny)) && sirenHome.has(ny * W + nx) && !(nx === siren.px && ny === siren.py)) opts.push([nx, ny]);
+    if (sirenWalks(tileAt(nx, ny)) && siren.home.has(ny * W + nx) && !(nx === siren.px && ny === siren.py)) opts.push([nx, ny]);
   }
   const pick = opts.length ? opts[(Math.random() * opts.length) | 0] : [siren.px, siren.py];
   siren.px = cx; siren.py = cy; siren.tx = pick[0]; siren.ty = pick[1];
 }
 function lureTarget(g) {
+  const siren = g.lure, sirenDist = siren.far;
   const c = idx(g.x, g.y), cx = c % W, cy = (c / W) | 0;
   if (sirenDist[c] <= 1) return siren;
   let best = null, bd = sirenDist[c];
@@ -643,8 +636,9 @@ function makeLine(id, at, vars) {
     if (n) t += (p.think && n === 1) ? p.think : (p.word || .2);
     times.push(t); n++; }); });
   const words = n, done = t, hold = Math.max(2.4, Math.min(4.5, 1.6 + words * .35));
-  return { id, who: L0.who, v, face: v.faces && (v.faces[L0.face] || Object.values(v.faces)[0]), rows, times, t: 0, done, life: done + hold, at, sounded: 0, close: null, waited: 0 };
+  return { id, who: L0.who, v, face: faceOf(v, L0, at), rows, times, t: 0, done, life: done + hold, at, sounded: 0, close: null, waited: 0 };
 }
+const faceOf = (v, L0, at) => { const f = v.faces && (v.faces[L0.face] || Object.values(v.faces)[0]), k = at && at.look && at.look.swap; return f && k ? [k(f[0]), ...f.slice(1)] : f; };   // each Siren speaks with her own face
 function speak(id, at) {   // once a game; waits its turn behind the line being spoken
   if (heard.has(id) || !SPEECH.lines[id]) return; heard.add(id);
   const s = makeLine(id, at); if (!s) return;
@@ -682,15 +676,15 @@ function checkStop() {
   pomOn = onPom;
   if (TR && TR.sniff && !TR.sniff.done && heard.has("goal") && !heard.has("wall") && !doomOn() && !(guide && (guide.owe || guide.say.length || shortBy() > guide.short0)) && (!talk || (talk.id === "goal" && talk.t > talk.done + .4))) { const g = goats.find(g => g.sniffs && g.st === "idle"); if (g && dist(g, hero) < 7) speakNow("wall", g); }
   if (per && !per.gone && !talk && heard.has("goal") && !heard.has("warn") && !doomOn() && poms.some(p => dist(p, hero) < 5)) speak("warn", per);
-  if (myth || heard.has("snacks") || !siren || spelled() || (per && per.scene)) return;
-  const R = L.siren.radius;
+  if (myth || heard.has("snacks") || !sirens.length || spelled() || (per && per.scene)) return;
+  const siren = nearSiren(hero), R = L.siren.radius;
   if (!heard.has("hungry") && dist(siren, hero) < 8) speak("hungry", siren);   // you hear her before you see her (version 1's "Danger speaks first")
-  const meet = (dist(siren, hero) < R + 2 && canHear(hero, siren)) || goats.some(g => g.st === "follow" && dist(g, siren) < R + 1);
+  const meet = dist(siren, hero) < R + 2 && canHear(hero, siren) ? siren : sirens.find(s => goats.some(g => g.st === "follow" && dist(g, s) < R + 1));   // the first of them you meet: one stop, however many there are
   if (!meet) return;
   heard.add("snacks"); heard.add("rule"); stopShown++;
   if (HEADLESS) return;   // the test autopilot has nobody to tap
   talk = null; talkQ = [];
-  stop = { t: 0, siren: makeLine("snacks", siren), rule: makeLine("rule", null), ruleAt: 0 };
+  stop = { t: 0, siren: makeLine("snacks", meet), rule: makeLine("rule", null), ruleAt: 0 };
   stop.ruleAt = stop.siren.done + .6;
 }
 function stepStop(dt) {
@@ -1060,7 +1054,7 @@ function flipSeason() {
   }
   if (thaw && tileAt(hero.x, hero.y) === "pond") pushOffPond();
   if (thaw) { offEdge(hero, TUNE.heroR); for (const g of goats) if (g.st !== "saved" && g.st !== "dead") offEdge(g, TUNE.goatR); }
-  mapSiren();
+  mapSirens();
   say(thaw ? `The thaw! ${fainted} goat${fainted === 1 ? "" : "s"} fainted. The pond is water again.` : `Winter! ${fainted} goat${fainted === 1 ? "" : "s"} fainted. The pond froze over.`);
 }
 // the edge of the water is solid again: whoever stood half over it is set back onto their own square
@@ -1150,24 +1144,24 @@ function step(dt) {
   }
 
   // Siren
-  if (siren) {
+  for (const siren of sirens) {
     siren.eatT = Math.max(0, siren.eatT - dt);
-    if (!sirenMet && ((dist(siren, hero) < L.siren.radius + 2 && canHear(hero, siren)) || flock.some(g => dist(g, siren) < L.siren.radius + 1))) sirenMet = true;
+    if (!siren.met && ((dist(siren, hero) < L.siren.radius + 2 && canHear(hero, siren)) || flock.some(g => dist(g, siren) < L.siren.radius + 1))) siren.met = true;
     // the narcissus (power-up): it goes off by itself when goats that are with you come near her ring; she can't look away from
     // it, so she stands still, doesn't sing, and any goat running to her stops where it is
-    if (TR && !spelled() && (flock.length && heroInSong() || flock.some(g => dist(g, siren) < L.siren.radius + .5))) TR.use("narcissus", siren.x, siren.y - .4);
-    if (spelled()) for (const g of goats) if (g.st === "lured") { g.st = "idle"; g.fear = 0; }
+    if (TR && !spelled() && (flock.length && dist(hero, siren) < L.siren.radius || flock.some(g => dist(g, siren) < L.siren.radius + .5)) && TR.has("narcissus")) { spellOn = siren; TR.use("narcissus", siren.x, siren.y - .4); }
+    if (spelled(siren)) for (const g of goats) if (g.st === "lured" && g.lure === siren) { g.st = "idle"; g.fear = 0; }
     // she wanders the paths, singing the whole time (she stops to eat)
-    if (siren.eatT <= 0 && !spelled()) {
+    if (siren.eatT <= 0 && !spelled(siren)) {
       const gx = siren.tx + .5, gy = siren.ty + .5, dx = gx - siren.x, dy = gy - siren.y, d = Math.hypot(dx, dy), mv = L.siren.speed * dt * groundPace(siren);
-      if (d <= mv) { siren.x = gx; siren.y = gy; pickSirenStep(); mapSiren(); }
+      if (d <= mv) { siren.x = gx; siren.y = gy; pickSirenStep(siren); mapSiren(siren); }
       else { siren.x += dx / d * mv; siren.y += dy / d * mv; }
     }
     // Kelly's rule: walk into her circle and every goat with you breaks away, runs to her and is eaten
-    if (flock.length && !spelled() && heroInSong() && !safeTile(tileAt(hero.x, hero.y))) {
+    if (flock.length && !spelled(siren) && dist(hero, siren) < L.siren.radius && !safeTile(tileAt(hero.x, hero.y))) {
       const n = flock.length;
-      if (n) { for (const g of [...flock]) { g.st = "lured"; g.grace = 0; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "♪"); }
-        say(`You walked into the Siren's song and ${n} goat${n === 1 ? "" : "s"} left you for her! Get out of her circle, then touch them to pull them back.`); }
+      for (const g of [...flock]) { g.st = "lured"; g.lure = siren; g.grace = 0; flock.splice(flock.indexOf(g), 1); pop(g.x, g.y, "♪"); }
+      say(`You walked into the Siren's song and ${n} goat${n === 1 ? "" : "s"} left you for her! Get out of her circle, then touch them to pull them back.`);
     }
     // Dec 28 (Kelly: "I should be able to walk past her, but the goats can't"): she no longer pushes the shepherd away
   }
@@ -1214,9 +1208,9 @@ function step(dt) {
       if (p) { if (!p.by) { p.by = g; pop(g.x, g.y, "ooh, fruit!"); } const d = dist(g, p); if (d < .22) { eatPom(g, p); continue; } const mv = Math.min(d, 2.6 * dt); goatMove(g, (p.x - g.x) / d * mv, (p.y - g.y) / d * mv); g.face = Math.sign(p.x - g.x) || g.face; continue; } }
     // the song: any goat her circle touches runs to her (only the pen and shrines keep them safe)
     // (AI assumption, as with Hades' dog) she leaves goats you haven't reached alone until you've met her, so none are gone before you get there
-    if (siren && !spelled() && (sirenMet || g.st === "follow") && (g.st === "follow" || g.st === "idle") && g.grace <= 0 && !safeTile(tile)
-        && dist(g, siren) < L.siren.radius) {
-      g.st = "lured"; const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
+    const song = (g.st === "follow" || g.st === "idle") && g.grace <= 0 && !safeTile(tile) && ringOf(g);
+    if (song && (song.met || g.st === "follow")) {
+      g.st = "lured"; g.lure = song; const i = flock.indexOf(g); if (i >= 0) flock.splice(i, 1);
       pop(g.x, g.y, "♪"); say("A goat is running to the Siren! Touch it to pull it back.");
     }
     if (g.st !== "lured" && g.st !== "fainted") g.fear = Math.max(0, Math.min(100, g.fear - (tile === "shrine" ? TUNE.shrineRate : TUNE.calmRate) * dt));
@@ -1231,7 +1225,7 @@ function step(dt) {
       const mv = Math.min(d, TUNE.lureSpeed * dt * groundPace(g));
       goatMove(g, dx / d * mv, dy / d * mv);
       g.face = Math.sign(dx) || g.face;
-      if (dist(g, siren) < TUNE.eatRange) {
+      const siren = g.lure; if (dist(g, siren) < TUNE.eatRange) {
         kill(g, "was eaten by the Siren", "siren"); siren.eatT = 1.4; shake = .5;
         popups.push({ x: siren.x, y: siren.y - .4, t: "CHOMP!", life: 1.4, big: true });
         for (let i = 0; i < 8; i++) puffs.push({ x: g.x, y: g.y, vx: Math.cos(i * .785) * 1.6, vy: Math.sin(i * .785) * 1.6 - .6, life: .8 });
@@ -1742,9 +1736,8 @@ function drawHero() {
   if (!drew) { ctx.fillStyle = "#2c55c9"; ctx.beginPath(); ctx.arc(x, foot - h / 2, h / 3, 0, 7); ctx.fill(); }
 }
 
-function drawSiren() {
-  if (!siren) return;
-  const x = siren.x * T, y = siren.y * T, R = L.siren.radius * T, singing = siren.mode === "sing" && !spelled();
+function drawSiren(siren) {
+  const x = siren.x * T, y = siren.y * T, R = L.siren.radius * T, singing = siren.mode === "sing" && !spelled(siren);
   // song radius
   ctx.save();
   ctx.fillStyle = singing ? "rgba(214,40,110,0.14)" : "rgba(120,40,80,0.05)"; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
@@ -1757,23 +1750,23 @@ function drawSiren() {
     ctx.globalAlpha = 1; ctx.textAlign = "start";
   }
   // the pull: a wavy ribbon of song from her to every goat she has hooked
-  for (const g of goats) if (g.st === "lured") {
+  for (const g of goats) if (g.st === "lured" && g.lure === siren) {
     const gx = g.x * T, gy = g.y * T, d = Math.hypot(gx - x, gy - y), n = Math.max(6, d / (T * .2));
     ctx.save(); ctx.strokeStyle = "rgba(194,24,91,0.8)"; ctx.lineWidth = Math.max(2, T / 12); ctx.setLineDash([T * .18, T * .12]); ctx.lineDashOffset = time * T * 2;
     ctx.beginPath();
     for (let i = 0; i <= n; i++) { const k = i / n, w = Math.sin(k * 9 - time * 10) * T * .12 * Math.sin(k * Math.PI); ctx[i ? "lineTo" : "moveTo"](x + (gx - x) * k - (gy - y) / d * w, y - T * .3 * (1 - k) + (gy - y) * k + (gx - x) / d * w); }
     ctx.stroke(); ctx.restore();
   }
-  const near = goats.some(g => g.st === "lured" && dist(g, siren) < TUNE.chompRange);
-  const pulling = goats.some(g => g.st === "lured");
+  const near = goats.some(g => g.st === "lured" && g.lure === siren && dist(g, siren) < TUNE.chompRange);
+  const pulling = goats.some(g => g.st === "lured" && g.lure === siren);
   const pose = state !== "play" ? "sirenIdle" : siren.eatT > 0 ? "sirenEat" : near ? "sirenChomp" : pulling ? "sirenSing" : singing ? "sirenWander" : "sirenIdle";
   shadow(x, y + T * .38, T * .4);
   const bob = singing ? Math.sin(time * 5) * T * .04 : 0;
   const big = siren.eatT > 0 ? 1 + .18 * Math.sin(Math.min(1, (1.4 - siren.eatT) * 3) * Math.PI) : 1;
   const flipH = pose === "sirenWander" && siren.x < (siren.lx ?? siren.x) - .001;   // her wander art faces right
   siren.lx = siren.x;
-  drawFeet(sprite(spelled() ? "sirenIdle" : pose, time), x, y + T * .45 + bob, T * 1.55 * big, flipH);
-  if (spelled()) {   // she can't look away from the narcissus at her feet
+  drawFeet(sprite(spelled(siren) ? "sirenIdle" : pose, time, siren.look.swap), x, y + T * .45 + bob, T * 1.55 * big, flipH);
+  if (spelled(siren)) {   // she can't look away from the narcissus at her feet
     TR.icon(ctx, "narcissus", x + T * .5, y + T * .2, T * .6);
     ctx.fillStyle = "#e8335f"; ctx.font = `700 ${T * .34}px Inter, sans-serif`; ctx.textAlign = "center"; for (let i = 0; i < 3; i++) { const p = (time * .6 + i / 3) % 1; ctx.globalAlpha = 1 - p; ctx.fillText("♥", x + Math.sin(i * 2 + time) * T * .3, y - T * (1 + p * .6)); } ctx.globalAlpha = 1; ctx.textAlign = "start";
   }
@@ -1822,7 +1815,7 @@ function draw() {
   ctx.globalAlpha = 1;
   const things = goats.filter(g => g.st !== "dead").map(g => ({ y: g.y, d: () => drawGoat(g) }));
   things.push({ y: hero.y + .01, d: drawHero });
-  if (siren && !opn) things.push({ y: siren.y, d: drawSiren });   // not in the intro: you meet her in the game
+  if (!opn) for (const s of sirens) things.push({ y: s.y, d: () => drawSiren(s) });   // not in the intro: you meet her in the game
   if (per && !per.hide && (!per.gone || per.scene)) things.push({ y: per.y, d: drawPersephone });
   things.sort((a, b) => a.y - b.y).forEach(t => t.d());
   ctx.font = `600 ${Math.max(11, T * .34)}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
@@ -1864,7 +1857,7 @@ loadLevel(level); markLevel(); steerNote();
 requestAnimationFrame(frame);
 // read-only peek for testing in the console
 const lineText = ln => { if (!ln) return null; let n = 0; while (n < ln.times.length && ln.t >= ln.times[n]) n++; let k = 0; return ln.rows.map(r => r.filter(() => k++ < n).join(" ")).filter(Boolean).join(" / "); };
-window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get seasonT() { return seasonT; }, get siren() { return siren; }, get per() { return per; }, get pauseShown() { return stopShown; }, get pauseCard() { return stop; }, get clock() { return levelT; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get poms() { return poms; }, get goal() { return goal; }, get doomed() { return doomed; }, shortBy, homeCount, canStop, get visit() { return visit; }, get myth() { return myth; }, penToHer: () => penToHer(), dist, tapMyth: () => { if (myth) { myth.k = 2; myth.t = Math.max(1, myth.t); talk = null; } }, get stopBtn() { return stopBtn; }, inPen: o => inPen(o), kill: g => kill(g, "was taken by a test", "test"), get bar() { return BH; }, spelled, flipSeason, updateHud,
+window.GAME = { tiltEvent: e => onTilt(e), get push() { return PUSHW; }, get state() { return state; }, get grid() { return grid; }, get W() { return W; }, get H() { return H; }, get T() { return T; }, get BH() { return BH; }, get VW() { return VW; }, get VH() { return VH; }, get cam() { return cam; }, get penBox() { return penBox; }, heroBlocks: t => heroBlocks(t), goatBlocks: t => goatBlocks(t), get hero() { return hero; }, get goats() { return goats; }, get flock() { return flock; }, get season() { return season; }, get seasonT() { return seasonT; }, get siren() { return siren; }, get sirens() { return sirens; }, get spellOn() { return spelled() ? spellOn : null; }, get per() { return per; }, get pauseShown() { return stopShown; }, get pauseCard() { return stop; }, get clock() { return levelT; }, get seen() { return [...heard]; }, get usedShrines() { return [...usedShrines]; }, get treats() { return TR; }, get poms() { return poms; }, get goal() { return goal; }, get doomed() { return doomed; }, shortBy, homeCount, canStop, get visit() { return visit; }, get myth() { return myth; }, penToHer: () => penToHer(), dist, tapMyth: () => { if (myth) { myth.k = 2; myth.t = Math.max(1, myth.t); talk = null; } }, get stopBtn() { return stopBtn; }, inPen: o => inPen(o), kill: g => kill(g, "was taken by a test", "test"), get bar() { return BH; }, spelled, flipSeason, updateHud,
   get line() { return talk ? { id: talk.id, who: talk.who, row: (talk.v || {}).row, shown: lineText(talk), full: talk.rows.map(r => r.join(" ")).join(" / "), t: talk.t, done: talk.done, box: (() => { const b = lineBox(talk); return { w: b.w, h: b.h }; })() } : null; },
   get stop() { return stop ? { t: stop.t, ready: stopReady(), siren: lineText(stop.siren), rule: stop.t >= stop.ruleAt ? lineText(stop.rule) : null } : null; },
   get stick() { return stick ? { x: stick.x, y: stick.y, cx: stick.cx, cy: stick.cy, r: stickR() } : null; }, get steer() { return steerMode(); }, setSteer, input, get tilt() { return { live: tiltLive(), seen: tiltSeen, why: tiltWhy, line: tiltWhy ? WHY[tiltWhy] : "", plat: platMotion, claude: onClaude, busy: tiltBusy }; },
