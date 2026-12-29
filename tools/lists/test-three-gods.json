@@ -3,9 +3,9 @@
  "pieces": [
   { "key": "persephone", "god": "Persephone", "kind": "level", "from": "/mnt/project-files/persephone-pomegranate-goat-2026-12-29/persephone-only-for-web", "page": "persephone/index.html", "art": "persephone/art/clean/persephone.png", "state": "d27433f, newest; for trying the tools; the final one comes from the coordinator" },
   { "key": "hades", "god": "Hades", "kind": "level", "from": "/mnt/project-files/hades-final-2026-12-29/for-web", "page": "hades-final/index.html", "art": "hades-final/art/clean/hades.png", "state": "a0a9332, Easy only, for trying the tools" },
-  { "key": "hera", "god": "Hera", "kind": "level", "from": "", "page": "hera-final/index.html" },
-  { "key": "battle-persephone", "god": "Persephone", "kind": "battle", "from": "/mnt/project-files/battle-mode-2026-12-29/persephone/for-web", "page": "battle/persephone.html", "art": "persephone/art/clean/persephone.png", "state": "c767c38" },
-  { "key": "battle-hades", "god": "Hades", "kind": "battle", "from": "/mnt/project-files/battle-mode-2026-12-29/hades/for-web", "page": "battle/hades.html", "art": "battle/hades/art/cerberus/sit.png", "state": "c767c38" },
-  { "key": "battle-hera", "god": "Hera", "kind": "battle", "from": "", "page": "battle/hera.html" }
+  { "key": "hera", "god": "Hera", "kind": "level", "from": "/mnt/project-files/hera-palace-2026-12-29/for-web", "page": "hera-palace/index.html", "art": "hera-palace/art/clean/hera.png", "state": "933ee50; she has not looked the maps over yet" },
+  { "key": "battle-persephone", "god": "Persephone", "kind": "battle", "from": "/mnt/project-files/battle-mode-2-computer-2026-12-29/persephone/for-web", "page": "battle/persephone.html", "art": "persephone/art/clean/persephone.png", "state": "c413e8d" },
+  { "key": "battle-hades", "god": "Hades", "kind": "battle", "from": "/mnt/project-files/battle-mode-2-computer-2026-12-29/hades/for-web", "page": "battle/hades.html", "art": "battle/hades/art/cerberus/sit.png", "state": "c413e8d" },
+  { "key": "battle-hera", "god": "Hera", "kind": "battle", "from": "/mnt/project-files/battle-mode-2-computer-2026-12-29/hera/for-web", "page": "battle/hera.html", "art": "battle/hera/art/hera/hera-stand.png", "state": "c413e8d" }
  ]
 }

@@ -42,14 +42,14 @@ wr(OUT + "/index.html", `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Gods N Goats: test copy</title>
-<meta name="claude:search" content="A private, playable test copy of a cartoon maze game about a shepherd and fainting goats in Greek myth worlds. A menu with ${gods.length} gods, each with an easy, medium and hard maze and a two-player battle mode, on a green ground with cream cards.">
+<meta name="claude:search" content="A private, playable test copy of a cartoon maze game about a shepherd and fainting goats in Greek myth worlds. A menu with ${gods.length} gods, each with an easy, medium and hard maze and a battle mode against a friend or the computer, on a green ground with cream cards.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="32x32" href="${brand}/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light}*{box-sizing:border-box}
+:root{color-scheme:light;background:#23401c}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#3d6a2c 0,#2c5424 45%,#23401c 100%) fixed;color:#fbf3dc;font:17px/1.45 Inter,system-ui,sans-serif;padding:20px max(3vw,14px) 36px}
 main{max-width:1040px;margin:0 auto}header{text-align:center;margin:0 0 20px}header img{display:block;height:clamp(96px,22vw,170px);width:auto;margin:0 auto 8px}h1{font:400 clamp(26px,5vw,36px)/1.1 Marcellus,Georgia,serif;margin:0 0 6px}header p{margin:0 auto;max-width:46ch}
 .gods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}.god{display:flex;flex-direction:column;background:#fbf6e6;color:#1d1b18;border:4px solid #0b0805;border-radius:20px;padding:16px}
@@ -59,7 +59,7 @@ main{max-width:1040px;margin:0 auto}header{text-align:center;margin:0 0 20px}hea
 </head>
 <body>
 <main>
-<header><img src="${brand}/${fs.existsSync(`${OUT}/${brand}/logo.png`) ? "logo.png" : "logo-small.png"}" alt="Gods N Goats"><h1>Pick a god</h1><p>Play goes to that god's maze: Easy, Medium or Hard. Battle mode is for two players.</p></header>
+<header><img src="${brand}/${fs.existsSync(`${OUT}/${brand}/logo.png`) ? "logo.png" : "logo-small.png"}" alt="Gods N Goats"><h1>Pick a god</h1><p>Play goes to that god's maze: Easy, Medium or Hard. In battle mode you play a friend or the computer.</p></header>
 <div class="gods">
 ${gods.map(card).join("\n")}
 </div>
