@@ -113,6 +113,7 @@ Power-ups for the other 19 gods, on paper: POWER-UPS-OTHER-GODS.md beside this f
 - While a wall shuts something off, a bump picks the square that opens things up soonest (straight on, sideways or over), so nobody goes round in circles in a tight corner (AI assumption). Otherwise straight on still comes first.
 - Fixed: standing in the pen with a goat you had just let out, once nobody was short any more, could keep a round from ending. That goat is home now.
 - Art: persephone/art/pens (fences, pen, gate; the open gate has no winter picture, the summer one is used), persephone/art/walls, persephone/art/treats, winter hedge = hedge-winter-2 only. The pomegranate stays Kelly's own.
-- Stand-ins left: the gray goat eating a carrot and a pomegranate, the path flowers, the puff of smoke when Hades comes, the smoke around a pomegranate. The kiss with Hades is Kelly's earlier picture.
+- Stand-ins left: the gray goat eating a carrot and a pomegranate, the path flowers, the puff of smoke when Hades comes, the smoke around a pomegranate.
+- Hades, Kelly: "i gave you new chibis for hades" "and a few for him and persephone". When he comes for her, in the opening and in play: he stands beside her, they kiss, they hug in teal smoke, then her own purple puff (AI assumption: which one goes when). The power pose and the broken heart have no moment in her level.
 - Check: `node tools/checks/frozen.cjs 0` (1, 2).
-
+- Fixed: at the thaw, a goat standing half over the water's edge could be thrown off the map, and the round never ended. Whoever stands there is set back onto their own square now. Check: frozen.cjs tries every edge of every pond.

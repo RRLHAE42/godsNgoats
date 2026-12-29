@@ -17,6 +17,13 @@ const H = require('./headless.cjs');
   turn('summer'); ok('summer: they all slide again', P.list().every(i => !P.stuck(i))); const m2 = P.list().filter(i => !all.includes(i)); turn('winter'); ok('moved once is moved for the round', m2.every(i => !P.stuck(i)));
   // a wall still sliding as the season turns
   G.go(lv); G.skip(); P = G.push; { const w = P.list()[0], f = face(w)[0]; stand(f[1]); P.tryBump(w, ...f[0]); const to = P.slides[0].to; P.step(.05); G.flipSeason(); P.step(.05); ok('the season turns mid-slide: it lands and still slides', P.slides.length === 1); for (let i = 0; i < 60; i++) P.step(1 / 60); ok('  and leaves an open path behind it', P.at.has(to) && !P.stuck(to) && G.grid[w] !== 'wall'); }
+  // the thaw with somebody half over the water's edge: they step back onto their square and stay on the map, whichever way they were going
+  { let off = 0, n = 0; const ps = []; G.go(lv); G.skip(); P = G.push; G.grid.forEach((k, i) => { if (k === 'pond') ps.push(i); });
+    for (const i of ps) for (const [dx, dy] of [...D, [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const j = i + dx + dy * W; if (G.grid[j] !== 'floor' || P.has(j)) continue;
+      while (G.season !== 'winter') G.flipSeason(); const o = G.goats.find(o => o.st !== 'dead') || G.goats[0]; o.st = 'idle'; o.won = true; o.shove = null; for (const q of [o, G.hero]) { q.x = i % W + .5 + dx * .56; q.y = (i / W | 0) + .5 + dy * .56; } G.flipSeason(); n++;
+      const half = q => { const r = .2; for (const a of [-r, r]) for (const b of [-r, r]) if (G.grid[(q.y + b | 0) * W + (q.x + a | 0)] === 'pond') return true; return q.x < 1 || q.y < 1 || q.x > W - 1 || q.y > G.H - 1; };
+      if (half(o) || half(G.hero)) off++; o.st = 'follow'; if (!G.flock.includes(o)) G.flock.push(o); for (let k = 0; k < 25; k++) { G.step(1 / 60); if (o.x < 0 || o.y < 0 || o.x > W || o.y > G.H) { off++; break; } } }
+    ok(`the thaw at every edge of the water (${n}): nobody is left half in it or thrown off the map`, !off); }
   // nobody shut in
   G.go(lv); G.skip(); P = G.push; const n = { bumps: 0, moved: 0, frozen: 0, refused: 0, turns: 0, ice: 0, limbo: 0, trapped: 0, inWall: 0 };
   for (let k = 0; k < N; k++) {

@@ -1046,8 +1046,16 @@ function flipSeason() {
     faint(g, TUNE.seasonFaint, true); fainted++;
   }
   if (thaw && tileAt(hero.x, hero.y) === "pond") pushOffPond();
+  if (thaw) { offEdge(hero, TUNE.heroR); for (const g of goats) if (g.st !== "saved" && g.st !== "dead") offEdge(g, TUNE.goatR); }
   mapSiren();
   say(thaw ? `The thaw! ${fainted} goat${fainted === 1 ? "" : "s"} fainted. The pond is water again.` : `Winter! ${fainted} goat${fainted === 1 ? "" : "s"} fainted. The pond froze over.`);
+}
+// the edge of the water is solid again: whoever stood half over it is set back onto their own square
+function offEdge(o, r) {
+  const tx = Math.floor(o.x), ty = Math.floor(o.y), wet = (a, b) => tileAt(tx + a, ty + b) === "pond", e = 1e-3; if (tileAt(o.x, o.y) === "pond") return;
+  if (wet(-1, 0)) o.x = Math.max(o.x, tx + r + e); if (wet(1, 0)) o.x = Math.min(o.x, tx + 1 - r - e);
+  if (wet(0, -1)) o.y = Math.max(o.y, ty + r + e); if (wet(0, 1)) o.y = Math.min(o.y, ty + 1 - r - e);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) if (wet(a, b)) { const dx = a > 0 ? o.x + r - tx - 1 : tx - o.x + r, dy = b > 0 ? o.y + r - ty - 1 : ty - o.y + r; if (dx > 0 && dy > 0) { if (dx < dy) o.x -= a * (dx + e); else o.y -= b * (dy + e); } }
 }
 function pushOffPond() {
   let best = null, bd = 1e9;
@@ -1251,10 +1259,12 @@ function step(dt) {
 }
 
 function moveAxis(o, ax, d, r, blocks, bounce) {
+  // squares it already overlaps can't stop it (the thaw can put water under somebody's edge): stopping there threw a goat clean off the map (Dec 29)
+  const px0 = Math.floor(o.x - r), px1 = Math.floor(o.x + r), py0 = Math.floor(o.y - r), py1 = Math.floor(o.y + r);
   o[ax] += d;
   const x0 = Math.floor(o.x - r), x1 = Math.floor(o.x + r), y0 = Math.floor(o.y - r), y1 = Math.floor(o.y + r);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    if (!blocks(tileAt(tx, ty))) continue;
+    if (!blocks(tileAt(tx, ty)) || (tx >= px0 && tx <= px1 && ty >= py0 && ty <= py1)) continue;
     const v = bounce ? (ax === "x" ? o.vx : o.vy) : 0;
     if (ax === "x") o.x = d > 0 ? tx - r - 1e-4 : tx + 1 + r + 1e-4; else o.y = d > 0 ? ty - r - 1e-4 : ty + 1 + r + 1e-4;
     if (bounce) { if (ax === "x") o.vx = 0; else o.vy = 0; }   // slide along the hedge instead of bouncing off it
@@ -1750,7 +1760,9 @@ function drawPersephone() {
     ctx.globalAlpha = 1; ctx.textAlign = "start";
   }
   let key = "persephone", h = T * 1.35, flip = false;
-  if (sc && sc.k === "leave" && sc.t < 2) { key = sc.t < 1 ? "hadesA" : "hadesB"; h = T * 1.75; }
+  // Hades comes for her: he stands there, they kiss, they hug as the smoke rises (Kelly's chibi pictures; which one goes when is an AI assumption)
+  if (sc && sc.k === "leave" && sc.t < .6) { shadow(x - T * .38, y + T * .38, T * .34); shadow(x + T * .52, y + T * .38, T * .38); drawFeet(sprite("persephone", time), x - T * .38, y + T * .45, T * 1.35, false, 1); drawFeet(sprite("hadesStand", time), x + T * .52, y + T * .45, T * 1.6, false, Math.min(1, sc.t * 6)); per.lx = per.x; per.ly = per.y; return; }
+  if (sc && sc.k === "leave" && sc.t < 2) { const hug = sc.t >= 1.3; key = hug ? "hadesHug" : "hadesKiss"; h = T * (hug ? 2 : 1.75); }
   else if (sc && sc.k === "leave") { key = "hadesPoof"; h = T * 1.7 * (1 + (sc.t - 2) * .3); }
   else if (sc && sc.k === "back") { const p = sc.t < .7; key = p ? "hadesPoof" : "comesBack"; h = T * (p ? 1.7 * (1.3 - sc.t * .4) : 1.7); }
   else if (per.poseT > 0) { key = "spawnGoats"; h = T * 1.6; }

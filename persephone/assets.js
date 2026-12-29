@@ -49,7 +49,8 @@ window.ASSETS = {
     sirenEat: { frames: ["art/clean/siren-eat.png"] },
     persephone: { frames: ["art/clean/persephone.png"] },
     persephoneWalk: { frames: ["art/clean/persephone-walk-a.png", "art/clean/persephone-walk-b.png"], fps: 4 },
-    hadesA: { frames: ["art/clean/hades-a.png"] }, hadesB: { frames: ["art/clean/hades-b.png"] }, hadesPoof: { frames: ["art/clean/hades-poof.png"] },
+    hadesStand: { frames: ["art/clean/hades-stand.png"] }, hadesKiss: { frames: ["art/clean/hades-kiss.png"] }, hadesHug: { frames: ["art/clean/hades-hug.png"] },   // Kelly's chibi Hades (Dec 29)
+    hadesPoof: { frames: ["art/clean/hades-poof.png"] },
     comesBack: { frames: ["art/clean/comes-back.png"] }, spawnGoats: { frames: ["art/clean/spawn-goats.png"] }
   }
 };
