@@ -1,6 +1,6 @@
 #!/bin/bash
 # The friends' release as one zip: a whole project to open in Xcode, with its games and its install steps, and nothing of how it was made.
-#   iphone/pack-friends.sh <a new or empty out folder>      LIST=list-friends.txt for the friends' four, or list-friends-all.txt with Hera and battle mode; without it, everything in
+#   iphone/pack-friends.sh <a new or empty out folder>      LIST=list-friends.txt for the friends' app; without it, everything in
 #   games/list.txt.   SHARE=1 for the smallest zip: a picture that several games use is packed once
 set -euo pipefail
 S="$(cd "$(dirname "$0")" && pwd)"; W="$(mktemp -d)"; mkdir -p "$1"; O="$(cd "$1" && pwd)"

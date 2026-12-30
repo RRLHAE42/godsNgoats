@@ -6,7 +6,7 @@ on:
     paths: ["iphone/**", ".github/workflows/iphone-friends.yml"]
 permissions:
   contents: read
-concurrency: { group: iphone-friends-7, cancel-in-progress: true }
+concurrency: { group: iphone-friends-8, cancel-in-progress: true }
 jobs:
   packed:
     strategy:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           export DEVELOPER_DIR=$(ls -d /Applications/Xcode_2[67]*.app | grep -v -i "rc\|beta" | sort -V | tail -1); xcodebuild -version
-          SHARE=1 LIST=list-friends-all.txt iphone/pack-friends.sh "$RUNNER_TEMP/out" && mkdir "$RUNNER_TEMP/open" && cd "$RUNNER_TEMP/open" && unzip -q ../out/*.zip && cd */
+          SHARE=1 LIST=list-friends.txt iphone/pack-friends.sh "$RUNNER_TEMP/out" && mkdir "$RUNNER_TEMP/open" && cd "$RUNNER_TEMP/open" && unzip -q ../out/*.zip && cd */
           for c in Release Debug; do xcodebuild -project GodsNGoats.xcodeproj -scheme GodsNGoats -configuration $c -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM=ABCDE12345 -derivedDataPath "$RUNNER_TEMP/dd" build > /tmp/b.log 2>&1 && a=0 || a=1
           grep -E "error:|warning:|BUILD (SUCC|FAIL)" /tmp/b.log | sort -u | head -40; [ $a = 0 ] || exit 1; done
           G="$RUNNER_TEMP"/dd/Build/Products/Release-iphoneos/GodsNGoats.app/Game; find "$G" -type f | wc -l; ls "$G"; [ ! -e "$G/same.txt" ] && [ -f "$G/battle-hera/battle-hera/hera/art/hera/hera-stand.png" ] && [ -f "$G/hera/hera/index.html" ] || exit 1
