@@ -917,18 +917,35 @@ function drawEnd() {
   if (t > 0) {
     const R0 = toScreen(penBox.x - 2.35, 0).x, right = Math.min(R0, VW * .56), cx = right / 2, room = right - 24;
     const words = endText(), big = words.big, small = words.small;
-    const bounce = t < .35 ? .6 + Math.sin(t / .35 * 2.1) * .52 : 1, font = s => `800 ${s}px Fredoka, Inter, system-ui, sans-serif`; let fs = VH * .15; ctx.font = font(fs); fs *= Math.min(1, room / ctx.measureText(big).width);
-    let rows = [big]; if (fs < VH * .1) { const ws = big.split(" "), h = Math.ceil(ws.length / 2); rows = [ws.slice(0, h).join(" "), ws.slice(h).join(" ")]; fs = VH * .15; ctx.font = font(fs); fs *= Math.min(1, room / Math.max(...rows.map(r => ctx.measureText(r).width))); }
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; const y0 = BH + VH * .32;
+    const bounce = t < .35 ? .6 + Math.sin(t / .35 * 2.1) * .52 : 1, font = s => `800 ${s}px Fredoka, Inter, system-ui, sans-serif`;
+    // End screen fix (Dec 30, a friend's Android test: on the lose screen Keep going sat on two lines). The words and the button are
+    // laid out top to bottom first; the button used to be pulled up to the bottom limit, over the last lines. Now, only when they don't
+    // fit above the limit, the block moves up (to just under the bar), then everything shrinks a step at a time (to half at most) until
+    // it fits; and "Better luck next time." shrinks to the column's width like the other lines (on a 740 px screen it ran off the left
+    // edge). Where it all fits, every size and place is as before. AI assumptions: 4 px under the bar, steps of 5%.
+    const fb = Math.max(16, Math.min(24, T * .34)), bh = Math.max(46, fb * 2.4), yMax = BH + VH - T * 1.15, yTop = BH + VH * .32;
+    const lay = k => {
+      let fs = VH * .15 * k; ctx.font = font(fs); fs *= Math.min(1, room / ctx.measureText(big).width);
+      let rows = [big]; if (fs < VH * .1 * k) { const ws = big.split(" "), h = Math.ceil(ws.length / 2); rows = [ws.slice(0, h).join(" "), ws.slice(h).join(" ")]; fs = VH * .15 * k; ctx.font = font(fs); fs *= Math.min(1, room / Math.max(...rows.map(r => ctx.measureText(r).width))); }
+      let f2 = Math.max(15 * k, Math.min(fs * .62, VH * .085 * k)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; f2 *= Math.min(1, room / ctx.measureText(small).width); let y = rows.length * fs * .55 + f2 * .8; const ys = y, lines = [], fm = Math.max(12 * k, Math.min(fs * .4, VH * .055 * k));
+      if (words.more) { ctx.font = `600 ${fm}px Inter, system-ui, sans-serif`; const line = [""]; for (const wd of words.more.split(" ")) { const c = (line[line.length - 1] + " " + wd).trim(); if (ctx.measureText(c).width > room) line.push(wd); else line[line.length - 1] = c; }
+        y += fm * .5; for (const r of line) { y += fm * 1.25; lines.push({ r, y }); } }
+      const by = y + (words.more ? fm : f2) * 1.3;
+      return { fs, rows, f2, fm, ys, lines, by, top: -((rows.length - 1) / 2 * fs * 1.02 + fs * .6), bottom: by + bh };
+    };
+    let L = lay(1), y0 = yTop;
+    if (y0 + L.bottom > yMax) for (let k = 1; k > .49; k -= .05) { L = lay(k); y0 = Math.max(BH + 4 - L.top, Math.min(yTop, yMax - L.bottom)); if (y0 + L.bottom <= yMax) break; }
+    const { fs, rows } = L;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.save(); ctx.translate(cx, y0); ctx.scale(bounce, bounce); ctx.font = font(fs); ctx.lineWidth = fs * .2; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#62f8d5";
     rows.forEach((r, i) => { const y = (i - (rows.length - 1) / 2) * fs * 1.02; ctx.strokeText(r, 0, y); ctx.fillText(r, 0, y); }); ctx.restore();
-    let f2 = Math.max(15, Math.min(fs * .62, VH * .085)), y1 = y0 + rows.length * fs * .55 + f2 * .8; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#fbf6e6"; ctx.strokeText(small, cx, y1); ctx.fillText(small, cx, y1);
+    let f2 = L.f2, y1 = y0 + L.ys; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3)); ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.strokeStyle = "#0b0805"; ctx.fillStyle = "#fbf6e6"; ctx.strokeText(small, cx, y1); ctx.fillText(small, cx, y1);
     if (words.more) {
-      f2 = Math.max(12, Math.min(fs * .4, VH * .055)); ctx.font = `600 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .9) / .3)); const line = [""]; for (const wd of words.more.split(" ")) { const c = (line[line.length - 1] + " " + wd).trim(); if (ctx.measureText(c).width > room) line.push(wd); else line[line.length - 1] = c; }
-      y1 += f2 * .5; for (const r of line) { y1 += f2 * 1.25; ctx.strokeText(r, cx, y1); ctx.fillText(r, cx, y1); }
+      f2 = L.fm; ctx.font = `600 ${f2}px Inter, system-ui, sans-serif`; ctx.lineWidth = f2 * .3; ctx.globalAlpha = Math.max(0, Math.min(1, (t - .9) / .3));
+      for (const { r, y } of L.lines) { y1 = y0 + y; ctx.strokeText(r, cx, y1); ctx.fillText(r, cx, y1); }
     }
     if (f.t >= f.ready) {
-      const fb = Math.max(16, Math.min(24, T * .34)), h = Math.max(46, fb * 2.4), k = Math.min(1, (f.t - f.ready) / .25); ctx.globalAlpha = k; ctx.font = `700 ${fb}px Inter, system-ui, sans-serif`; const w = ctx.measureText(ENDING.button).width + h * 1.1, y = Math.min(y1 + f2 * 1.3, BH + VH - T * 1.15 - h);
+      const h = bh, k = Math.min(1, (f.t - f.ready) / .25); ctx.globalAlpha = k; ctx.font = `700 ${fb}px Inter, system-ui, sans-serif`; const w = ctx.measureText(ENDING.button).width + h * 1.1, y = y0 + L.by;
       ctx.fillStyle = "#f2c230"; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, h, h / 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#1d1b18"; ctx.fillText(ENDING.button, cx, y + h / 2 + 1); f.btn = { x: cx - w / 2, y, w, h };
     }
   }
