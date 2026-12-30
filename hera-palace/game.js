@@ -996,7 +996,7 @@ function drawEnd() {
   const f = fin, t = f.t - f.title; ctx.save(); ctx.save(); ctx.beginPath(); ctx.rect(0, BH, VW, VH); ctx.clip();
   if (!f.all) {
     ctx.fillStyle = `rgba(22,18,50,${.34 * smooth(f.t / f.pan)})`; ctx.fillRect(0, BH, VW, VH);
-    for (const p of f.pale) { const k = Math.max(0, Math.min(1, (f.t - p.at) / .5)); if (!k) continue; const q = toScreen(p.x, p.y), z = T * ENDZ; ctx.globalAlpha = k * (.38 + .1 * Math.sin(time * 2.4 + p.x * 9)); drawFeet(sprite("boerIdle"), q.x, q.y + z * .32, z * ASSETS.tall.goat, false); ctx.globalAlpha = 1; }
+    for (const p of f.pale) { const k = Math.max(0, Math.min(1, (f.t - p.at) / .5)); if (!k) continue; const q = toScreen(p.x, p.y), z = T * ENDZ; ctx.globalAlpha = k * (.38 + .1 * Math.sin(time * 2.4 + p.x * 9)); drawFeet(sprite("boerIdle"), q.x, q.y + z * .32, z * ASSETS.tall.goat.boerIdle, false); ctx.globalAlpha = 1; }
   }
   for (const p of f.fall || []) { const x = p.x * VW + Math.sin(p.r) * T * .3, y = BH + p.y * VH, r = T * .1; ctx.fillStyle = ["#ffd34a", "#ffffff", "#2f8fd0"][p.c]; ctx.strokeStyle = "#0b0805"; ctx.lineWidth = 1.2; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + Math.cos(k * 1.257 + p.r) * r, y + Math.sin(k * 1.257 + p.r) * r, r * .82, 0, 7); ctx.fill(); ctx.stroke(); } ctx.fillStyle = "#f2c230"; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 7); ctx.fill(); }
   ctx.restore();

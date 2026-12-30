@@ -1,6 +1,6 @@
 # Gods N Goats: Hera's palace, the rules
 
-December 29, 2026. Branch `hera-palace-3` of RRLHAE42/godsNgoats, folder `hera-palace/`. Built on Hades' final level (`hades-final/`), which is
+December 29, 2026. Branch `hera-palace-4` of RRLHAE42/godsNgoats, folder `hera-palace/`. Built on Hades' final level (`hades-final/`), which is
 Persephone's final-level engine. Easy, Medium and Hard. Nothing here is live. **Everything not in quotes is an AI assumption.**
 
 ## Kelly's words (all Dec 29)
