@@ -13,6 +13,7 @@ jobs:
         part: [first, persephone, hades, hera, persephone-a, goat-tilt, battle]
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env: { ANDROID_AVD_HOME: /home/runner/avd }
     steps:
       - uses: actions/checkout@v4
       - name: Let the emulator use the machine's own speed-up
@@ -23,8 +24,9 @@ jobs:
         run: |
           S="$ANDROID_HOME/cmdline-tools/latest/bin"; yes | "$S/sdkmanager" --licenses > /dev/null || true
           "$S/sdkmanager" "platform-tools" "emulator" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$S/avdmanager" create avd -n phone -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_6
-          printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> ~/.android/avd/phone.avd/config.ini
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> "$ANDROID_AVD_HOME"/phone.avd/config.ini
       - name: Start it
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > emu.log 2>&1 &
@@ -36,8 +38,10 @@ jobs:
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" node test/play.mjs ${{ matrix.part }} pictures
       - name: What the phone wrote down
         if: always()
+        timeout-minutes: 1
         run: |
-          PATH="$ANDROID_HOME/platform-tools:$PATH"; adb logcat -d -s AndroidRuntime:E ActivityManager:E chromium:W cr_AwContents:W DEBUG:F | grep -iE "godsngoats|chromium|FATAL|crash" | tail -40 || true
+          tail -5 emu.log || exit 0
+          PATH="$ANDROID_HOME/platform-tools:$PATH"; timeout 40 adb logcat -d -s AndroidRuntime:E ActivityManager:E chromium:W cr_AwContents:W DEBUG:F | grep -iE "godsngoats|chromium|FATAL|crash" | tail -40 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "pictures-${{ matrix.api }}-${{ matrix.part }}", path: pictures, retention-days: 3 }
