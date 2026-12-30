@@ -42,7 +42,8 @@ jobs:
         timeout-minutes: 1
         run: |
           tail -5 emu.log || exit 0
-          PATH="$ANDROID_HOME/platform-tools:$PATH"; timeout 40 adb logcat -d -s AndroidRuntime:E ActivityManager:E chromium:W cr_AwContents:W DEBUG:F | grep -iE "godsngoats|chromium|FATAL|crash" | tail -40 || true
+          PATH="$ANDROID_HOME/platform-tools:$PATH"; timeout 40 adb logcat -b main,system,events,crash -d > all.log || true
+          grep -E "godsngoats|lowmemorykiller|FATAL|Fatal signal|START u0|wm_finish|am_proc_died|am_kill" all.log | grep -vE "dex2oat|artd|ActivityThread: Loading|installd|PackageManager" | cut -c1-230 | tail -90
       - name: Small pictures
         if: always()
         timeout-minutes: 3
