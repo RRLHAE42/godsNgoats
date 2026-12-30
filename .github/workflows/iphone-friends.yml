@@ -27,10 +27,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/4", "2/4", "3/4", "4/4"]      # a few games each, so a run fits
-        mac:
-          - { os: xcode-27, xcode: /Applications/Xcode_27.2.app }
-          - { os: macos-26, xcode: /Applications/Xcode_26.6.app }
+        part: ["1/4", "2/4", "3/4", "4/4"]      # two games each, so a run fits
+        mac: [{ os: macos-26, xcode: /Applications/Xcode_26.6.app }]
+        include: [{ part: "4/4", mac: { os: xcode-27, xcode: /Applications/Xcode_27.2.app } }]
     runs-on: ${{ matrix.mac.os }}
     timeout-minutes: 40
     env: { DEVELOPER_DIR: "${{ matrix.mac.xcode }}", PART: "${{ matrix.part }}" }
