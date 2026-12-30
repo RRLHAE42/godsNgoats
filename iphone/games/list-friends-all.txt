@@ -1,0 +1,10 @@
+# the friends' four games with Hera and battle mode switched on
+# id | name on the list | one line about it | how it's steered with no TV (tilt or thumb) | maps (one or many) | which list it's in
+persephone-b | Persephone B | The newest version. | thumb | many | One player
+hades | Hades | His palace and garden, with Cerberus on guard. | thumb | many | One player
+hera | Hera | Her palace: get the goats out before she rages. | thumb | many | One player
+persephone-a | Persephone A | The first version with full art. | tilt | many | One player
+goat-tilt | Goat Tilt | The first rough version: plain shapes, one maze. | tilt | one | One player
+battle-persephone | Persephone | Shepherd or Siren, with a friend or the computer. | thumb | many | Battle mode
+battle-hades | Hades | Shepherd or Cerberus, with a friend or the computer. | thumb | many | Battle mode
+battle-hera | Hera | Shepherd or Hera, with a friend or the computer. | thumb | many | Battle mode

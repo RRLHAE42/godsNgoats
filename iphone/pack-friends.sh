@@ -1,14 +1,20 @@
 #!/bin/bash
 # The friends' release as one zip: a whole project to open in Xcode, with its games and its install steps, and nothing of how it was made.
-#   iphone/pack-friends.sh <a new or empty out folder>      LIST=list-friends.txt for the friends' four; without it, everything in games/list.txt
+#   iphone/pack-friends.sh <a new or empty out folder>      LIST=list-friends.txt for the friends' four, or list-friends-all.txt with Hera and battle mode; without it, everything in
+#   games/list.txt.   SHARE=1 for the smallest zip: a picture that several games use is packed once
 set -euo pipefail
 S="$(cd "$(dirname "$0")" && pwd)"; W="$(mktemp -d)"; mkdir -p "$1"; O="$(cd "$1" && pwd)"
 V="$(cat "$S/version.txt")"; n="$(echo "$V" | sed 's/Version \([0-9]*\).*/\1/')"; N="Gods N Goats $n"; P="$W/$N"; Z="$O/gods-n-goats-$n${LIST:+-friends}.zip"
 [ ! -e "$Z" ] || { echo "STOPPED: $Z is already there; use a new folder"; exit 1; }
 mkdir -p "$P"; "$S/get-levels.sh" "$P/Game" "$S/games" >/dev/null
+[ -z "${SHARE:-}" ] || python3 -I "$S/share-pictures.py" "$P/Game"
 cp -R "$S/App" "$S/Assets.xcassets" "$S/Info.plist" "$P/"; mkdir "$P/GodsNGoats.xcodeproj"
 cp -R "$S/GodsNGoats.xcodeproj/project.pbxproj" "$S/GodsNGoats.xcodeproj/xcshareddata" "$P/GodsNGoats.xcodeproj/"
-cp "$S/install-steps.txt" "$P/Install steps.txt"; [ -n "${LIST:-}" ] || { cat "$S/battle-steps.txt" >> "$P/Install steps.txt"; sed -i.bak -e "s/-friends\.zip/.zip/" -e "s/Persephone B and Hades/Persephone, Hades and Hera/" "$P/Install steps.txt"; rm "$P/Install steps.txt.bak"; }
+cp "$S/install-steps.txt" "$P/Install steps.txt"
+W1="$P/Install steps.txt"
+steps(){ sed -i.bak "$@" "$W1"; rm "$W1.bak"; }
+if grep -q "^battle-" "$S/games/${LIST:-list.txt}"; then cat "$S/battle-steps.txt" >> "$W1"; steps -e "s/Persephone B and Hades/Persephone B, Hades and Hera/"; fi
+[ -n "${LIST:-}" ] || steps -e "s/-friends\.zip/.zip/" -e "s/Persephone B/Persephone/"
 python3 -I - "$P" <<'PY'
 import re, sys
 from pathlib import Path
