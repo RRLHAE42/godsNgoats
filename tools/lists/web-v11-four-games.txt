@@ -1,0 +1,5 @@
+# Web version 11 (Dec 30, 2026): version 10 with Hades' fixed losing screen (branch hades-final-3-endcard). Opens besides Goat Tilt (the site's first page) and the original Persephone (--original 946b925).
+# Kelly, 3:05 PM: "my website should get those same four". 6:44 PM, after the test page: "These are looking good can we finish them up".
+# id | name on the button | commit of RRLHAE42/godsNgoats, or a folder, that holds the level | its folder name there, when it isn't <id> or <id>-v2
+persephone | Persephone | d27433f202383e36ee0ef15d9da642d595648e8d
+hades | Hades | e919853db545b999d1e10530fadaffa622dc5e96 | hades-final
