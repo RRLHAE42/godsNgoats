@@ -1,6 +1,6 @@
 // play.mjs <part> <pictures folder> : installs the app on the running phone and plays it with the phone's own touches (adb), looking into the page only to see what happened
 import { execFileSync } from "child_process"; import fs from "fs";
-const [part, pics] = process.argv.slice(2), APK = "gods-n-goats-8-friends.apk", PKG = "app.godsngoats.friends.v8", ACT = PKG + "/app.godsngoats.friends.MainActivity"; fs.mkdirSync(pics, { recursive: true });
+const [part, pics] = process.argv.slice(2), APK = "gods-n-goats-9-friends.apk", PKG = "app.godsngoats.friends.v9", ACT = PKG + "/app.godsngoats.friends.MainActivity"; fs.mkdirSync(pics, { recursive: true });
 const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 1 << 28, timeout: 120000 }), sh = c => adb("shell", c).trim(), wait = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (n, y, m = "") => { if (!y) fails++; console.log((y ? "ok   " : "FAIL ") + n + (m === "" || m == null ? "" : ": " + m)); return y; }, say = m => console.log("     " + m);
 const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await f()) return true; } catch (_) { /* not yet */ } await wait(250); } return false; };
