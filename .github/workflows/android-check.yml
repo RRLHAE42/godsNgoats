@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 36]
-        part: [persephone-a, goat-tilt]
+        part: [goat-tilt, persephone-a, first, persephone, hades, hera, battle]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: { ANDROID_AVD_HOME: /home/runner/avd }
