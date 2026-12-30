@@ -17,7 +17,7 @@ _, no = join("ZZZZ"); print("wrong code:", no.split(b"\r\n")[0])
 s, head = join(code); print("joined:", head.split(b"\r\n")[0], flush=True)
 def say(m):
     d = json.dumps(m).encode(); mask = os.urandom(4); s.sendall(bytes([0x81, 0x80 | len(d)]) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(d)))
-time.sleep(4); told = s.recv(8192); print("told", told[-300:]); names = re.search(rb'"names":\{"shepherd":"[^"]*","(\w+)"', told); say({"role": names.group(1).decode() if names else "siren"}); s.settimeout(0.05); end = time.time() + 400; t = 0
+time.sleep(1); told = s.recv(8192); print("told", told[-300:]); names = re.search(rb'"names":\{"shepherd":"[^"]*","(\w+)"', told); say({"role": names.group(1).decode() if names else "siren"}); s.settimeout(0.05); end = time.time() + 400; t = 0
 while time.time() < end:
     if t % 6 == 0: a = random.choice([(1, 0), (-1, 0), (0, 1), (0, -1)]); say({"x": a[0], "y": a[1], "a": t % 12 == 0})
     t += 1

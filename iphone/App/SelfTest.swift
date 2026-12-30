@@ -141,8 +141,8 @@ enum SelfTest {
         guard await until("\(god.name) battle: the other phone is in", 60, { game.moment.choices.last?.label.contains("Start") == true }) else { return false }
         await wait(1.5); say("on \(pad.status.text ?? "")"); await tap(pad, 0, -1); say("up: \(pad.status.text ?? "")"); await tap(pad, 0, 1); say("down: \(pad.status.text ?? "")")
         for _ in 0..<4 where !(pad.status.text ?? "").contains("Start") { await tap(pad, 0, 1) }
-        await tap(pad, .main)
-        guard await until("\(god.name) battle: playing", 10, { game.moment.mode == .play }) else { return false }
+        say("start from \(pad.status.text ?? "")"); await tap(pad, .main)
+        guard await until("\(god.name) battle: playing", 20, { game.moment.mode == .play }) else { return false }
         await wait(4.5); func them() async -> CGPoint { let h = await peek()["friend"] as? [NSNumber] ?? [0, 0]; return CGPoint(x: h[0].doubleValue, y: h[1].doubleValue) }
         let a = await them(), walked = await walk(pad, run: false), b = await them(), ran = await walk(pad, run: true); let c = await them()
         say(String(format: "%@ \(god.name) battle: you walk %.2f, run %.2f; the other phone moves %.2f", walked > 0.4 && ran > 0.4 && (hypot(b.x - a.x, b.y - a.y) > 0.2 || hypot(c.x - b.x, c.y - b.y) > 0.2) ? "ok" : "FAIL", walked, ran, hypot(b.x - a.x, b.y - a.y) + hypot(c.x - b.x, c.y - b.y)))

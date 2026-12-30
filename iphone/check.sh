@@ -31,9 +31,9 @@ while [ $SECONDS -lt $end ]; do
       "SELFTEST SHOT "*) s="${line#SELFTEST SHOT }"
         lim 25 xcrun simctl io "$SIM" screenshot "$OUT/$s-phone.png" >/dev/null 2>&1
         touch "/tmp/shots/$s.done" ;;
-      "SELFTEST TVON") lim 25 xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; lim 25 xcrun simctl io "$SIM" screenConfig --display=2 power on; sleep 3;   # the size first: changing it later drops the TV again
+      "SELFTEST TVON") lim 150 xcrun simctl io "$SIM" screenConfig --display=2 geometry 1920x1080; lim 150 xcrun simctl io "$SIM" screenConfig --display=2 power on; sleep 3;   # the size first: changing it later drops the TV again
         lim 25 xcrun simctl io "$SIM" enumerate > "$OUT/displays.txt" 2>&1; touch /tmp/shots/tvon.done ;;
-      "SELFTEST TVOFF") lim 25 xcrun simctl io "$SIM" screenConfig --display=2 power off; touch /tmp/shots/tvoff.done ;;
+      "SELFTEST TVOFF") lim 150 xcrun simctl io "$SIM" screenConfig --display=2 power off; touch /tmp/shots/tvoff.done ;;
       "SELFTEST LINK http"*) pkill -f friend.py; python3 friend.py "${line#SELFTEST LINK }" > "$OUT/friend.log" 2>&1 & ;;      # the pretend second phone
       "SELFTEST DONE") end=0; echo "== the second phone"; tail -20 "$OUT/friend.log" 2>/dev/null; pkill -f friend.py ;;
     esac

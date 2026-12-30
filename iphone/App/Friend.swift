@@ -64,7 +64,7 @@ final class Friend {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in MainActor.assumeIsolated {
             guard let self else { return }
-            if self.friend != nil && Date().timeIntervalSince(self.heard) > 5 { self.lose() }      // its page is gone without a word
+            if self.friend != nil && Date().timeIntervalSince(self.heard) > 8 { self.lose() }      // its page is gone without a word
             self.look()
         } }
     }
