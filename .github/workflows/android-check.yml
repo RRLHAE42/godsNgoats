@@ -23,16 +23,17 @@ jobs:
       - name: Get a simulated phone
         run: |
           S="$ANDROID_HOME/cmdline-tools/latest/bin"; yes | "$S/sdkmanager" --licenses > /dev/null || true
-          "$S/sdkmanager" "platform-tools" "emulator" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
+          for t in 1 2 3 4; do "$S/sdkmanager" "platform-tools" "emulator" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null && break; sleep 15; done
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$S/avdmanager" create avd -n phone -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_6
-          printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\n' >> "$ANDROID_AVD_HOME"/phone.avd/config.ini
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\nhw.cpu.ncore=4\nhw.lcd.width=720\nhw.lcd.height=1600\nhw.lcd.density=280\n' >> "$ANDROID_AVD_HOME"/phone.avd/config.ini
       - name: Start it
         run: |
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > emu.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 -camera-back none > emu.log 2>&1 &
           "$ANDROID_HOME/platform-tools/adb" wait-for-device
           for i in $(seq 150); do [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
           "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" shell settings put secure immersive_mode_confirmations confirmed
           sleep 20
       - name: Play
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" node test/play.mjs ${{ matrix.part }} pictures
@@ -42,6 +43,10 @@ jobs:
         run: |
           tail -5 emu.log || exit 0
           PATH="$ANDROID_HOME/platform-tools:$PATH"; timeout 40 adb logcat -d -s AndroidRuntime:E ActivityManager:E chromium:W cr_AwContents:W DEBUG:F | grep -iE "godsngoats|chromium|FATAL|crash" | tail -40 || true
-      - uses: actions/upload-artifact@v4
+      - name: Small pictures
         if: always()
-        with: { name: "pictures-${{ matrix.api }}-${{ matrix.part }}", path: pictures, retention-days: 3 }
+        timeout-minutes: 3
+        run: |
+          ls pictures/*.png || exit 0
+          sudo apt-get install -y -q imagemagick > /dev/null 2>&1 || true
+          montage pictures/*.png -tile 3x -geometry 520x234+4+4 -label '%f' sheet.jpg && convert sheet.jpg -quality 55 small.jpg && echo PICTURES && base64 -w 180 small.jpg && echo THE END
