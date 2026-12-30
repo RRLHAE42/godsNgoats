@@ -1,0 +1,5 @@
+# Web version 10 (Dec 29, 2026, 6:45 PM: "get me ... a new web build"), the levels that open besides Goat Tilt (the site's first page) and the original Persephone (--original 946b925).
+# Kelly, 3:05 PM: "my website should get those same four". 6:44 PM, after the test page: "These are looking good can we finish them up".
+# id | name on the button | commit of RRLHAE42/godsNgoats, or a folder, that holds the level | its folder name there, when it isn't <id> or <id>-v2
+persephone | Persephone | d27433f202383e36ee0ef15d9da642d595648e8d
+hades | Hades | 8807bfbbc49a8ba9f91a21a6bdd36201a32b1b51 | hades-final
