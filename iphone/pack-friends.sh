@@ -8,7 +8,7 @@ V="$(cat "$S/version.txt")"; n="$(echo "$V" | sed 's/Version \([0-9]*\).*/\1/')"
 mkdir -p "$P"; "$S/get-levels.sh" "$P/Game" "$S/games" >/dev/null
 cp -R "$S/App" "$S/Assets.xcassets" "$S/Info.plist" "$P/"; mkdir "$P/GodsNGoats.xcodeproj"
 cp -R "$S/GodsNGoats.xcodeproj/project.pbxproj" "$S/GodsNGoats.xcodeproj/xcshareddata" "$P/GodsNGoats.xcodeproj/"
-cp "$S/install-steps.txt" "$P/Install steps.txt"; [ -n "${LIST:-}" ] || { cat "$S/battle-steps.txt" >> "$P/Install steps.txt"; sed -i.bak -e "s/-friends\.zip/.zip/" -e "s/Persephone B and Hades/Persephone and Hades/" "$P/Install steps.txt"; rm "$P/Install steps.txt.bak"; }
+cp "$S/install-steps.txt" "$P/Install steps.txt"; [ -n "${LIST:-}" ] || { cat "$S/battle-steps.txt" >> "$P/Install steps.txt"; sed -i.bak -e "s/-friends\.zip/.zip/" -e "s/Persephone B and Hades/Persephone, Hades and Hera/" "$P/Install steps.txt"; rm "$P/Install steps.txt.bak"; }
 python3 -I - "$P" <<'PY'
 import re, sys
 from pathlib import Path
