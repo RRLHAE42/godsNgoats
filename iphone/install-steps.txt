@@ -1,4 +1,4 @@
-Gods N Goats 8: how to put it on your iPhone
+Gods N Goats 9: how to put it on your iPhone
 
 It isn't in the App Store. You install it once from a Mac with Xcode, Apple's free app for making apps. It costs nothing.
 
@@ -13,7 +13,7 @@ Get Xcode ready (once)
 2. In the menu bar, choose Xcode, then Settings, then Apple Accounts. Add your Apple Account.
 
 Install the game
-3. Unzip gods-n-goats-8-friends.zip. In the folder, double-click GodsNGoats.xcodeproj. If Xcode asks, click Trust and Open.
+3. Unzip gods-n-goats-9-friends.zip. In the folder, double-click GodsNGoats.xcodeproj. If Xcode asks, click Trust and Open.
 4. Click the blue GodsNGoats icon at the top left, then GodsNGoats under Targets, then Signing & Capabilities.
 5. Next to Team, pick your own name. It says Personal Team. If you see a Set Up Signing button, click it first.
 6. If Xcode says the bundle identifier isn't available, add a few letters of your own to the end of it.
@@ -26,7 +26,7 @@ Install the game
 Good to know
 - With a free account the game stops opening after 7 days. Plug the iPhone in, open the project and click Run again.
 - A free account can have 3 apps like this on one iPhone.
-- The icon has a yellow 8 on it.
+- The icon has a yellow 9 on it.
 
 Play on the TV
 1. Open the game on the iPhone.

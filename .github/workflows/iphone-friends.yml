@@ -6,7 +6,7 @@ on:
     paths: ["iphone/**", ".github/workflows/iphone-friends.yml"]
 permissions:
   contents: read
-concurrency: { group: iphone-friends-8, cancel-in-progress: true }
+concurrency: { group: iphone-friends-9, cancel-in-progress: true }
 jobs:
   packed:
     strategy:

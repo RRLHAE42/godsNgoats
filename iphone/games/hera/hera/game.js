@@ -2466,7 +2466,7 @@
                 if (!k) continue;
                 const q = toScreen(p.x, p.y), z = T * ENDZ;
                 ctx.globalAlpha = k * (.38 + .1 * Math.sin(time * 2.4 + p.x * 9));
-                drawFeet(sprite("boerIdle"), q.x, q.y + z * .32, z * ASSETS.tall.goat, false);
+                drawFeet(sprite("boerIdle"), q.x, q.y + z * .32, z * ASSETS.tall.goat.boerIdle, false);
                 ctx.globalAlpha = 1;
             }
         }
@@ -2490,72 +2490,91 @@
         if (t > 0) {
             const R0 = toScreen(penBox.x - 2.35, 0).x, right = Math.min(R0, VW * .56), cx = right / 2, room = right - 24;
             const words = endText(), big = words.big, small = words.small;
-            const bounce = t < .35 ? .6 + Math.sin(t / .35 * 2.1) * .52 : 1, font = s => `800 ${s}px Fredoka, Inter, system-ui, sans-serif`;
-            let fs = VH * .15;
-            ctx.font = font(fs);
-            fs *= Math.min(1, room / ctx.measureText(big).width);
-            let rows = [ big ];
-            if (fs < VH * .1) {
-                const ws = big.split(" "), h = Math.ceil(ws.length / 2);
-                rows = [ ws.slice(0, h).join(" "), ws.slice(h).join(" ") ];
-                fs = VH * .15;
+            const bounce = t < .35 ? .6 + Math.sin(t / .35 * 2.1) * .52 : 1, font = s => `800 ${s}px Fredoka, Inter, system-ui, sans-serif`, inter = (w, s) => `${w} ${s}px Inter, system-ui, sans-serif`;
+            const fb = Math.max(16, Math.min(24, T * .34)), h = Math.max(46, fb * 2.4), top = BH + 8, foot = f.all ? BH + VH - T * 1.15 - h : BH + VH - 14 - h;
+            const lay = z => {
+                let fs = VH * .15;
                 ctx.font = font(fs);
-                fs *= Math.min(1, room / Math.max(...rows.map(r => ctx.measureText(r).width)));
-            }
+                fs *= Math.min(1, room / ctx.measureText(big).width);
+                let rows = [ big ];
+                if (fs < VH * .1) {
+                    const ws = big.split(" "), n = Math.ceil(ws.length / 2);
+                    rows = [ ws.slice(0, n).join(" "), ws.slice(n).join(" ") ];
+                    fs = VH * .15;
+                    ctx.font = font(fs);
+                    fs *= Math.min(1, room / Math.max(...rows.map(r => ctx.measureText(r).width)));
+                }
+                fs *= z;
+                let f1 = Math.max(15, Math.min(fs * .62, VH * .085));
+                ctx.font = inter(700, f1);
+                f1 *= Math.min(1, room / ctx.measureText(small).width);
+                const f3 = Math.max(12, Math.min(fs * .4, VH * .055)), line = [];
+                if (words.more) {
+                    ctx.font = inter(600, f3);
+                    line.push("");
+                    for (const wd of words.more.split(" ")) {
+                        const c = (line[line.length - 1] + " " + wd).trim();
+                        if (ctx.measureText(c).width > room) line.push(wd); else line[line.length - 1] = c;
+                    }
+                }
+                let y0 = BH + VH * .32;
+                const ys = rows.length * fs * .55 + f1 * .8, last = ys + (line.length ? f3 * (.5 + 1.25 * line.length) : 0), under = last + (line.length ? f3 : f1) * 1.3;
+                const up = Math.max(0, y0 + under - foot);
+                y0 -= up;
+                return {
+                    fs: fs,
+                    rows: rows,
+                    f1: f1,
+                    f3: f3,
+                    line: line,
+                    y0: y0,
+                    y1: y0 + ys,
+                    by: y0 + under,
+                    fits: y0 - rows.length * fs * .55 >= top
+                };
+            };
+            let o = lay(1);
+            for (let z = .94; !o.fits && z > .4; z -= .06) o = lay(z);
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.lineJoin = "round";
-            const y0 = BH + VH * .32;
             ctx.save();
-            ctx.translate(cx, y0);
+            ctx.translate(cx, o.y0);
             ctx.scale(bounce, bounce);
-            ctx.font = font(fs);
-            ctx.lineWidth = fs * .2;
+            ctx.font = font(o.fs);
+            ctx.lineWidth = o.fs * .2;
             ctx.strokeStyle = "#0b0805";
             ctx.fillStyle = "#ffd34a";
-            rows.forEach((r, i) => {
-                const y = (i - (rows.length - 1) / 2) * fs * 1.02;
+            o.rows.forEach((r, i) => {
+                const y = (i - (o.rows.length - 1) / 2) * o.fs * 1.02;
                 ctx.strokeText(r, 0, y);
                 ctx.fillText(r, 0, y);
             });
             ctx.restore();
-            let f2 = Math.max(15, Math.min(fs * .62, VH * .085)), y1 = y0 + rows.length * fs * .55 + f2 * .8;
             ctx.globalAlpha = Math.max(0, Math.min(1, (t - .4) / .3));
-            ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`;
-            {
-                const w = ctx.measureText(small).width;
-                if (w > room) {
-                    f2 *= room / w;
-                    ctx.font = `700 ${f2}px Inter, system-ui, sans-serif`;
-                }
-            }
-            ctx.lineWidth = f2 * .3;
+            ctx.font = inter(700, o.f1);
+            ctx.lineWidth = o.f1 * .3;
             ctx.strokeStyle = "#0b0805";
             ctx.fillStyle = "#fbf6e6";
-            ctx.strokeText(small, cx, y1);
-            ctx.fillText(small, cx, y1);
-            if (words.more) {
-                f2 = Math.max(12, Math.min(fs * .4, VH * .055));
-                ctx.font = `600 ${f2}px Inter, system-ui, sans-serif`;
-                ctx.lineWidth = f2 * .3;
-                ctx.globalAlpha = Math.max(0, Math.min(1, (t - .9) / .3));
-                const line = [ "" ];
-                for (const wd of words.more.split(" ")) {
-                    const c = (line[line.length - 1] + " " + wd).trim();
-                    if (ctx.measureText(c).width > room) line.push(wd); else line[line.length - 1] = c;
-                }
-                y1 += f2 * .5;
-                for (const r of line) {
-                    y1 += f2 * 1.25;
-                    ctx.strokeText(r, cx, y1);
-                    ctx.fillText(r, cx, y1);
-                }
-            }
+            ctx.strokeText(small, cx, o.y1);
+            ctx.fillText(small, cx, o.y1);
+            ctx.globalAlpha = Math.max(0, Math.min(1, (t - .9) / .3));
+            ctx.font = inter(600, o.f3);
+            ctx.lineWidth = o.f3 * .3;
+            const ly = k => o.y1 + o.f3 * (.5 + 1.25 * (k + 1));
+            o.line.forEach((r, k) => {
+                ctx.strokeText(r, cx, ly(k));
+                ctx.fillText(r, cx, ly(k));
+            });
+            f.words = {
+                top: o.y0 - o.rows.length * o.fs * .55,
+                bottom: o.line.length ? ly(o.line.length - 1) + o.f3 * .6 : o.y1 + o.f1 * .6
+            };
             if (f.t >= f.ready) {
-                const fb = Math.max(16, Math.min(24, T * .34)), h = Math.max(46, fb * 2.4), k = Math.min(1, (f.t - f.ready) / .25);
+                const k = Math.min(1, (f.t - f.ready) / .25);
                 ctx.globalAlpha = k;
-                ctx.font = `700 ${fb}px Inter, system-ui, sans-serif`;
-                const w = ctx.measureText(ENDING.button).width + h * 1.1, y = Math.min(y1 + f2 * 1.3, BH + VH - T * 1.15 - h);
+                ctx.font = inter(700, fb);
+                const w = ctx.measureText(ENDING.button).width + h * 1.1, y = o.by;
                 ctx.fillStyle = "#f2c230";
                 ctx.strokeStyle = "#0b0805";
                 ctx.lineWidth = 3;
@@ -4137,7 +4156,9 @@
                 t: fin.t,
                 ready: fin.t >= fin.ready,
                 btn: fin.btn,
-                all: fin.all
+                all: fin.all,
+                words: fin.words,
+                bottom: BH + VH
             } : null;
         },
         get stick() {
